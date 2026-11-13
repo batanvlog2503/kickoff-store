@@ -1,0 +1,42 @@
+1. Authentication & User Management
+Nền tảng cần có
+STT
+Nghiệp vụ
+Nội dung xử lý
+1
+Đăng ký
+Kiểm tra email đã tồn tại, định dạng email, mật kh  ẩu
+2
+Đăng nhập
+Kiểm tra tài khoản, mật khẩu, trạng thái tài khoản
+3
+Refresh Token
+Cấp access token mới, kiểm tra refresh token
+4
+Logout
+Thu hồi refresh token hoặc session
+5
+Quên mật khẩu
+Tạo token reset, gửi email, đặt thời hạn
+6
+Đổi mật khẩu
+Kiểm tra mật khẩu cũ, cập nhật mật khẩu mới
+7
+Phân quyền
+Kiểm tra quyền User, Admin
+8
+Khóa tài khoản
+Không cho tài khoản bị khóa đăng nhập hoặc thao tác
+9
+Quản lý phiên đăng nhập
+Đăng xuất một hoặc tất cả thiết bị
+10
+Cập nhật hồ sơ
+Kiểm tra dữ liệu cá nhân, email, số điện thoại
+11
+Quản lý địa chỉ
+Thêm, sửa, xóa, đặt địa chỉ mặc định
+12
+Xóa tài khoản
+Xử lý dữ liệu liên quan và bảo toàn lịch sử đơn hàng
+

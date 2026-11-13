@@ -1,0 +1,98 @@
+Vậy mình sẽ bổ sung thanh toán chuyển khoản ngân hàng qua SePay Webhook vào thiết kế database của KickOff Store.
+
+Với luồng này, khách đặt hàng trên website, hệ thống tạo đơn hàng và thông tin thanh toán, hiển thị mã QR chuyển khoản. Khi khách chuyển tiền, SePay gửi webhook về NestJS. Backend xác minh thông báo, đối chiếu giao dịch và cập nhật trạng thái thanh toán của đơn hàng.
+
+Nguyên tắc quan trọng: không cập nhật đơn hàng thành đã thanh toán chỉ vì frontend báo thành công. Backend phải xác minh webhook và kiểm tra số tiền, mã tham chiếu cùng giao dịch đã xử lý hay chưa.
+1. Bổ sung bảng payments
+Bảng này lưu thông tin thanh toán cho từng đơn hàng. Mình đề xuất không chỉ dùng payment_status trong orders, mà tạo bảng riêng để theo dõi giao dịch thanh toán và đối soát.
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID thanh toán
+order_id	BIGINT FK	Đơn hàng cần thanh toán
+payment_code	VARCHAR(50) UQ	Mã chuyển khoản, ví dụ KOF123456
+provider	VARCHAR(30)	Nhà cung cấp, ví dụ SEPAY
+method	ENUM	BANK_TRANSFER
+amount	DECIMAL(12,2)	Số tiền cần thanh toán
+status	ENUM	PENDING, PAID, FAILED, EXPIRED, REFUNDED
+bank_name	VARCHAR(100) NULL	Ngân hàng nhận tiền
+bank_account_number	VARCHAR(100) NULL	Tài khoản nhận tiền
+qr_url	VARCHAR(2048) NULL	URL QR chuyển khoản nếu có
+paid_at	DATETIME NULL	Thời điểm thanh toán thành công
+expires_at	DATETIME NULL	Thời hạn thanh toán
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+Quan hệ: orders 1 — N payments nếu bạn cho phép thử thanh toán lại hoặc có nhiều lần thanh toán. Nếu mỗi đơn chỉ có một bản ghi thanh toán, có thể thêm UNIQUE(order_id); tuy nhiên mình khuyên giữ khả năng nhiều bản ghi để xử lý thực tế linh hoạt hơn.
+2. Bổ sung bảng payment_transactions
+Đây là bảng ghi nhận các giao dịch ngân hàng do SePay gửi đến. Mỗi giao dịch SePay cần được nhận diện duy nhất bằng ID giao dịch của SePay để tránh webhook gửi lại khiến đơn hàng bị cập nhật hoặc cộng tiền hai lần. 
+
+SePay Developer
++1
+
+
+
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID bản ghi nội bộ
+sepay_transaction_id	BIGINT UQ	ID giao dịch do SePay cung cấp
+payment_id	BIGINT FK NULL	Thanh toán được đối soát
+gateway	VARCHAR(100)	Ngân hàng
+account_number	VARCHAR(100)	Tài khoản nhận tiền
+transfer_type	ENUM	IN, OUT
+transfer_amount	DECIMAL(15,2)	Số tiền giao dịch
+transfer_content	TEXT	Nội dung chuyển khoản
+payment_code	VARCHAR(100) NULL	Mã thanh toán trích xuất
+reference_code	VARCHAR(255) NULL	Mã tham chiếu ngân hàng
+transaction_date	DATETIME NULL	Thời điểm giao dịch
+raw_payload	JSON NULL	Payload nhận được để kiểm tra
+processing_status	ENUM	RECEIVED, MATCHED, IGNORED, REVIEW_REQUIRED
+created_at	DATETIME	Ngày ghi nhận
+Quan hệ: payments 1 — N payment_transactions. Một khoản thanh toán có thể được đối chiếu với một hoặc nhiều giao dịch ngân hàng; ví dụ khách chuyển thiếu tiền nhiều lần. Mỗi giao dịch SePay chỉ được xử lý một lần.
+3. Luồng thanh toán SePay Webhook
+1. Khách đặt hàng
+
+React gửi yêu cầu tới NestJS
+
+2. Backend tạo orders + payments
+
+Sinh mã chuyển khoản riêng cho đơn
+
+3. Khách chuyển khoản bằng QR
+
+Nội dung chuyển khoản chứa mã thanh toán
+
+4. SePay gửi webhook tới NestJS
+
+Endpoint công khai, xác thực webhook
+
+5. Đối soát và lưu giao dịch
+
+Kiểm tra ID, mã thanh toán, chiều tiền và số tiền
+
+6. Cập nhật trạng thái
+
+payments.status = PAID, cập nhật trạng thái đơn phù hợp
+
+
+SePay yêu cầu endpoint phản hồi HTTP 200 hoặc 201 cùng JSON {"success": true} trong vòng 30 giây. Nên chống trùng giao dịch bằng unique constraint và xác thực webhook trước khi xử lý. 
+
+SePay Developer
++1
+
+
+
+4. Các quy tắc thanh toán phải có
+- Chỉ nhận tiền vào: bỏ qua giao dịch có transfer_type = OUT.
+- Đúng mã thanh toán: mã trong nội dung chuyển khoản phải khớp với mã của khoản thanh toán hoặc được SePay nhận diện đúng.
+- Đúng số tiền: chỉ tự động xác nhận đã thanh toán khi số tiền đáp ứng quy tắc thanh toán của đơn.
+- Chống webhook trùng: đặt UNIQUE cho sepay_transaction_id.
+- Giao dịch thiếu tiền hoặc thừa tiền: ghi nhận và xử lý theo chính sách, không tự động kết luận đã thanh toán đủ nếu chưa thỏa quy tắc.
+- Bảo mật: ưu tiên xác thực HMAC-SHA256 hoặc phương thức xác thực được SePay hỗ trợ; không dùng webhook không xác thực cho môi trường production. 
+  
+  SePay
+  +1
+5. Database sau khi bổ sung
+Từ 22 bảng ban đầu, database sẽ có 24 bảng:
+- 22 bảng hiện tại.
+- payments.
+- payment_transactions.
+Từ giờ, khi thiết kế Entity TypeORM và module NestJS, hãy đưa thêm module payments và endpoint nhận webhook, chẳng hạn POST /api/webhooks/sepay.
+
+Tài liệu chính thức để triển khai: Hướng dẫn tích hợp SePay Webhook và Hướng dẫn xác thực webhook.

@@ -1,0 +1,23 @@
+Client
+  │
+  │ GET /user_catalogues?page=2&limit=10
+  │     &search=nam
+  │     &publish=1
+  │     &sortBy=name
+  │     &sortOrder=asc
+  ↓
+Controller
+  ↓
+FindAllRequest
+  ↓
+Service.findAll(query)
+  │
+  ├── Search
+  ├── Filter
+  ├── Sort
+  ├── Pagination
+  └── Convert Entity → Response DTO
+  ↓
+Database
+  ↓
+Response

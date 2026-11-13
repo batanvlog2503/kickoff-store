@@ -1,0 +1,546 @@
+
+CREATE DATABASE IF NOT EXISTS kickoff_store
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE kickoff_store;
+
+-- =====================================================
+-- 1. USERS
+-- =====================================================
+
+CREATE TABLE users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(150) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  phone VARCHAR(30) NULL,
+  avatar_url VARCHAR(2048) NULL,
+  role ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',
+  status ENUM('ACTIVE', 'INACTIVE', 'BANNED')
+    NOT NULL DEFAULT 'ACTIVE',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE user_addresses (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  recipient_name VARCHAR(150) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  province VARCHAR(100) NOT NULL,
+  district VARCHAR(100) NOT NULL,
+  ward VARCHAR(100) NOT NULL,
+  address_line VARCHAR(255) NOT NULL,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_address_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 2. FOOTBALL DATA
+-- =====================================================
+
+CREATE TABLE competitions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  slug VARCHAR(180) NOT NULL UNIQUE,
+  country VARCHAR(100) NULL,
+  competition_type ENUM('LEAGUE', 'CUP', 'INTERNATIONAL')
+    NOT NULL DEFAULT 'LEAGUE',
+  logo_asset_id BIGINT UNSIGNED NULL,
+  description TEXT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE teams (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  slug VARCHAR(180) NOT NULL UNIQUE,
+  team_type ENUM('CLUB', 'NATIONAL') NOT NULL,
+  country VARCHAR(100) NULL,
+  city VARCHAR(100) NULL,
+  founded_year SMALLINT UNSIGNED NULL,
+  logo_asset_id BIGINT UNSIGNED NULL,
+  banner_asset_id BIGINT UNSIGNED NULL,
+  description TEXT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE team_competitions (
+  team_id BIGINT UNSIGNED NOT NULL,
+  competition_id BIGINT UNSIGNED NOT NULL,
+  season_label VARCHAR(30) NULL,
+
+  PRIMARY KEY (team_id, competition_id, season_label),
+
+  CONSTRAINT fk_tc_team
+    FOREIGN KEY (team_id) REFERENCES teams(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_tc_competition
+    FOREIGN KEY (competition_id) REFERENCES competitions(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE seasons (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(30) NOT NULL UNIQUE,
+  start_year SMALLINT UNSIGNED NULL,
+  end_year SMALLINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE players (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(150) NOT NULL,
+  slug VARCHAR(180) NOT NULL UNIQUE,
+  nationality VARCHAR(100) NULL,
+  date_of_birth DATE NULL,
+  portrait_asset_id BIGINT UNSIGNED NULL,
+  description TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 3. MEDIA ASSETS
+-- Lưu metadata, không lưu file ảnh trực tiếp trong MySQL
+-- =====================================================
+
+CREATE TABLE media_assets (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  storage_key VARCHAR(512) NOT NULL UNIQUE,
+  public_url VARCHAR(2048) NULL,
+  original_filename VARCHAR(255) NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  file_size BIGINT UNSIGNED NOT NULL,
+  width INT UNSIGNED NULL,
+  height INT UNSIGNED NULL,
+  uploaded_by BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_media_uploader
+    FOREIGN KEY (uploaded_by) REFERENCES users(id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 4. KIT DESIGNS: MẪU ÁO
+-- =====================================================
+
+CREATE TABLE kit_designs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  team_id BIGINT UNSIGNED NOT NULL,
+  season_id BIGINT UNSIGNED NULL,
+  competition_id BIGINT UNSIGNED NULL,
+  name VARCHAR(200) NOT NULL,
+  slug VARCHAR(220) NOT NULL UNIQUE,
+
+  kit_type ENUM('HOME', 'AWAY', 'THIRD', 'GOALKEEPER', 'SPECIAL')
+    NOT NULL DEFAULT 'HOME',
+
+  design_type ENUM('OFFICIAL', 'RETRO', 'CUSTOM', 'REPLICA')
+    NOT NULL DEFAULT 'OFFICIAL',
+
+  manufacturer VARCHAR(100) NULL,
+  release_year SMALLINT UNSIGNED NULL,
+  description TEXT NULL,
+  is_historical BOOLEAN NOT NULL DEFAULT FALSE,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_kit_team
+    FOREIGN KEY (team_id) REFERENCES teams(id),
+
+  CONSTRAINT fk_kit_season
+    FOREIGN KEY (season_id) REFERENCES seasons(id)
+    ON DELETE SET NULL,
+
+  CONSTRAINT fk_kit_competition
+    FOREIGN KEY (competition_id) REFERENCES competitions(id)
+    ON DELETE SET NULL,
+
+  INDEX idx_kit_team_season (team_id, season_id),
+  INDEX idx_kit_type (kit_type),
+  INDEX idx_kit_published (is_published)
+) ENGINE=InnoDB;
+
+CREATE TABLE kit_players (
+  kit_design_id BIGINT UNSIGNED NOT NULL,
+  player_id BIGINT UNSIGNED NOT NULL,
+  shirt_number TINYINT UNSIGNED NULL,
+  note VARCHAR(255) NULL,
+
+  PRIMARY KEY (kit_design_id, player_id),
+
+  CONSTRAINT fk_kp_kit
+    FOREIGN KEY (kit_design_id) REFERENCES kit_designs(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_kp_player
+    FOREIGN KEY (player_id) REFERENCES players(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE kit_images (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kit_design_id BIGINT UNSIGNED NOT NULL,
+  media_asset_id BIGINT UNSIGNED NOT NULL,
+
+  image_type ENUM(
+    'FRONT', 'BACK', 'LEFT', 'RIGHT',
+    'DETAIL', 'PLAYER', 'CAMPAIGN', 'OTHER'
+  ) NOT NULL DEFAULT 'FRONT',
+
+  alt_text VARCHAR(255) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+
+  CONSTRAINT fk_ki_kit
+    FOREIGN KEY (kit_design_id) REFERENCES kit_designs(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_ki_asset
+    FOREIGN KEY (media_asset_id) REFERENCES media_assets(id),
+
+  INDEX idx_kit_images_order (kit_design_id, sort_order)
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 5. PRODUCTS AND VARIANTS
+-- =====================================================
+
+CREATE TABLE products (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kit_design_id BIGINT UNSIGNED NULL,
+  name VARCHAR(200) NOT NULL,
+  slug VARCHAR(220) NOT NULL UNIQUE,
+  description TEXT NULL,
+
+  product_type ENUM('JERSEY', 'CUSTOM_JERSEY', 'ACCESSORY')
+    NOT NULL DEFAULT 'JERSEY',
+
+  status ENUM('DRAFT', 'ACTIVE', 'INACTIVE', 'ARCHIVED')
+    NOT NULL DEFAULT 'DRAFT',
+
+  is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_product_kit
+    FOREIGN KEY (kit_design_id) REFERENCES kit_designs(id)
+    ON DELETE SET NULL,
+
+  INDEX idx_product_status (status),
+  INDEX idx_product_featured (is_featured)
+) ENGINE=InnoDB;
+
+CREATE TABLE product_variants (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id BIGINT UNSIGNED NOT NULL,
+  sku VARCHAR(100) NOT NULL UNIQUE,
+
+  version_type ENUM('FAN', 'PLAYER', 'RETRO', 'CUSTOM')
+    NOT NULL DEFAULT 'FAN',
+
+  size VARCHAR(20) NOT NULL,
+  color VARCHAR(50) NULL,
+  sleeve_type ENUM('SHORT', 'LONG', 'NA')
+    NOT NULL DEFAULT 'SHORT',
+
+  price DECIMAL(12,2) NOT NULL,
+  compare_at_price DECIMAL(12,2) NULL,
+  stock_quantity INT UNSIGNED NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_variant_product
+    FOREIGN KEY (product_id) REFERENCES products(id)
+    ON DELETE CASCADE,
+
+  INDEX idx_variant_product_size (product_id, size),
+  INDEX idx_variant_stock (stock_quantity)
+) ENGINE=InnoDB;
+
+CREATE TABLE product_images (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id BIGINT UNSIGNED NOT NULL,
+  media_asset_id BIGINT UNSIGNED NOT NULL,
+  image_type ENUM('MAIN', 'GALLERY', 'DETAIL', 'PLAYER', 'OTHER')
+    NOT NULL DEFAULT 'GALLERY',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+
+  CONSTRAINT fk_pi_product
+    FOREIGN KEY (product_id) REFERENCES products(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_pi_asset
+    FOREIGN KEY (media_asset_id) REFERENCES media_assets(id),
+
+  INDEX idx_product_images_order (product_id, sort_order)
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 6. CART
+-- =====================================================
+
+CREATE TABLE carts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_cart_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE cart_items (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  cart_id BIGINT UNSIGNED NOT NULL,
+  product_variant_id BIGINT UNSIGNED NOT NULL,
+  quantity INT UNSIGNED NOT NULL DEFAULT 1,
+  custom_name VARCHAR(20) NULL,
+  custom_number VARCHAR(3) NULL,
+  customization_json JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_cart_item_cart
+    FOREIGN KEY (cart_id) REFERENCES carts(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_cart_item_variant
+    FOREIGN KEY (product_variant_id) REFERENCES product_variants(id),
+
+  UNIQUE KEY uq_cart_variant_custom (
+    cart_id, product_variant_id, custom_name, custom_number
+  )
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 7. ORDERS
+-- =====================================================
+
+CREATE TABLE orders (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_code VARCHAR(40) NOT NULL UNIQUE,
+  user_id BIGINT UNSIGNED NOT NULL,
+
+  status ENUM(
+    'PENDING', 'CONFIRMED', 'PROCESSING',
+    'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED'
+  ) NOT NULL DEFAULT 'PENDING',
+
+  payment_method ENUM('COD', 'BANK_TRANSFER', 'ONLINE')
+    NOT NULL DEFAULT 'COD',
+
+  payment_status ENUM('UNPAID', 'PENDING', 'PAID', 'REFUNDED')
+    NOT NULL DEFAULT 'UNPAID',
+
+  recipient_name VARCHAR(150) NOT NULL,
+  recipient_phone VARCHAR(30) NOT NULL,
+  shipping_address TEXT NOT NULL,
+
+  subtotal DECIMAL(12,2) NOT NULL,
+  discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+  shipping_fee DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_amount DECIMAL(12,2) NOT NULL,
+
+  customer_note TEXT NULL,
+  placed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_order_user
+    FOREIGN KEY (user_id) REFERENCES users(id),
+
+  INDEX idx_orders_user_date (user_id, placed_at),
+  INDEX idx_orders_status_date (status, placed_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE order_items (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT UNSIGNED NOT NULL,
+  product_variant_id BIGINT UNSIGNED NULL,
+
+  product_name VARCHAR(200) NOT NULL,
+  sku VARCHAR(100) NULL,
+  size VARCHAR(20) NULL,
+  version_type VARCHAR(30) NULL,
+
+  custom_name VARCHAR(20) NULL,
+  custom_number VARCHAR(3) NULL,
+
+  unit_price DECIMAL(12,2) NOT NULL,
+  quantity INT UNSIGNED NOT NULL,
+  line_total DECIMAL(12,2) NOT NULL,
+
+  CONSTRAINT fk_order_item_order
+    FOREIGN KEY (order_id) REFERENCES orders(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_order_item_variant
+    FOREIGN KEY (product_variant_id) REFERENCES product_variants(id)
+    ON DELETE SET NULL,
+
+  INDEX idx_order_items_order (order_id)
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 8. WISHLIST AND REVIEWS
+-- =====================================================
+
+CREATE TABLE wishlists (
+  user_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  PRIMARY KEY (user_id, product_id),
+
+  CONSTRAINT fk_wishlist_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_wishlist_product
+    FOREIGN KEY (product_id) REFERENCES products(id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE reviews (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  product_id BIGINT UNSIGNED NOT NULL,
+  order_item_id BIGINT UNSIGNED NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  comment TEXT NULL,
+  status ENUM('PENDING', 'PUBLISHED', 'HIDDEN')
+    NOT NULL DEFAULT 'PENDING',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_review_user
+    FOREIGN KEY (user_id) REFERENCES users(id),
+
+  CONSTRAINT fk_review_product
+    FOREIGN KEY (product_id) REFERENCES products(id),
+
+  CONSTRAINT fk_review_order_item
+    FOREIGN KEY (order_item_id) REFERENCES order_items(id)
+    ON DELETE SET NULL,
+
+  CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5),
+
+  INDEX idx_reviews_product_status (product_id, status)
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 9. CUSTOM JERSEY DESIGNS
+-- =====================================================
+
+CREATE TABLE custom_designs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  base_product_id BIGINT UNSIGNED NULL,
+  design_name VARCHAR(150) NOT NULL,
+  custom_name VARCHAR(20) NULL,
+  custom_number VARCHAR(3) NULL,
+  options_json JSON NOT NULL,
+  preview_asset_id BIGINT UNSIGNED NULL,
+
+  status ENUM('DRAFT', 'SAVED', 'ORDERED')
+    NOT NULL DEFAULT 'DRAFT',
+
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_custom_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_custom_product
+    FOREIGN KEY (base_product_id) REFERENCES products(id)
+    ON DELETE SET NULL,
+
+  CONSTRAINT fk_custom_preview
+    FOREIGN KEY (preview_asset_id) REFERENCES media_assets(id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 10. AI VIRTUAL TRY-ON JOBS
+-- =====================================================
+
+CREATE TABLE try_on_jobs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  kit_design_id BIGINT UNSIGNED NULL,
+  product_id BIGINT UNSIGNED NULL,
+
+  input_asset_id BIGINT UNSIGNED NOT NULL,
+  result_asset_id BIGINT UNSIGNED NULL,
+
+  provider VARCHAR(100) NULL,
+  provider_job_id VARCHAR(255) NULL,
+
+  status ENUM(
+    'PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED'
+  ) NOT NULL DEFAULT 'PENDING',
+
+  error_message TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at DATETIME NULL,
+
+  CONSTRAINT fk_tryon_user
+    FOREIGN KEY (user_id) REFERENCES users(id)
+    ON DELETE CASCADE,
+
+  CONSTRAINT fk_tryon_kit
+    FOREIGN KEY (kit_design_id) REFERENCES kit_designs(id)
+    ON DELETE SET NULL,
+
+  CONSTRAINT fk_tryon_product
+    FOREIGN KEY (product_id) REFERENCES products(id)
+    ON DELETE SET NULL,
+
+  CONSTRAINT fk_tryon_input
+    FOREIGN KEY (input_asset_id) REFERENCES media_assets(id),
+
+  CONSTRAINT fk_tryon_result
+    FOREIGN KEY (result_asset_id) REFERENCES media_assets(id)
+    ON DELETE SET NULL,
+
+  INDEX idx_tryon_user_date (user_id, created_at),
+  INDEX idx_tryon_status (status)
+) ENGINE=InnoDB;
+
+
+// có thêm player images
+1. Cấu trúc bảng player_images
+Field	Type	Ràng buộc	Ý nghĩa
+id	BIGINT	PK, AUTO_INCREMENT	ID bản ghi ảnh
+player_id	BIGINT	FK → players.id, NOT NULL	Cầu thủ sở hữu ảnh
+media_asset_id	BIGINT	FK → media_assets.id, NOT NULL	File ảnh được sử dụng
+image_type	ENUM	NOT NULL	Loại ảnh cầu thủ
+is_primary	BOOLEAN	DEFAULT FALSE	Có phải ảnh đại diện chính không
+sort_order	INT	DEFAULT 0	Thứ tự hiển thị
+created_at	DATETIME	NOT NULL	Thời điểm tạo
+updated_at	DATETIME	NOT NULL	Thời điểm cập nhật

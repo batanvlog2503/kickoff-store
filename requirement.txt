@@ -1,0 +1,11 @@
+node -v
+npm -v
+npm install -g @nestjs/cli
+nest new backend
+npm install @nestjs/typeorm typeorm mysql2
+npm install class-validator class-transformer
+npm install @nestjs/config 
+npm i --save class-validator class-transformer 
+npm install @nestjs/passport @nestjs/jwt passport passport-local passport-jwt bcrypt 
+npm install @types/passport-jwt @types/passport-local --save-dev 
+npm install -D @types/bcrypt

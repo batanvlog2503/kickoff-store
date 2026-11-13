@@ -1,0 +1,46 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { TestModule } from './modules/test/test.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { User } from './entities/user.entity.js';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
+@Module({
+  imports: [
+    UsersModule,
+    TestModule,
+    AuthModule,
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        type: 'mysql',
+
+        host: configService.get<string>('DATABASE_HOST'),
+
+        port: Number(configService.get<string>('DATABASE_PORT')),
+
+        username: configService.get<string>('DATABASE_USERNAME'),
+
+        password: configService.get<string>('DATABASE_PASSWORD'),
+
+        database: configService.get<string>('DATABASE_NAME'),
+
+        entities: ['dist/entities/**/*.entity{.ts,.js}'],
+        autoLoadEntities: true,
+        synchronize: true,
+        logging: true,
+      }),
+    }),
+  ],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
+
+// luồng hoạt động
+//src/entities/user.entity.ts   →  (nest build / tsc)  →  dist/entities/user.entity.js

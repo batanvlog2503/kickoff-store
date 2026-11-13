@@ -1,0 +1,1642 @@
+À, nếu backend của bạn chạy ở localhost:3000 và lưu ảnh trong thư mục uploads/product/ thì bạn có thể thiết kế như sau nhé.
+
+Ví dụ bạn upload ảnh mu-home-front.jpg.
+1. Phân biệt hai cột trong trường hợp của bạn
+Giả sử cấu trúc thư mục backend NestJS như sau:
+backend/
+├── uploads/
+│   └── product/
+│       └── mu-home-front.jpg
+└── src/
+
+
+Trong bảng media_assets, bạn lưu:
+Cột	Giá trị
+storage_key	product/mu-home-front.jpg
+public_url	http://localhost:3000/uploads/product/mu-home-front.jpg
+original_filename	mu-home-front.jpg
+mime_type	image/jpeg
+- storage_key: đường dẫn tương đối để backend xác định file trong thư mục lưu trữ.
+- public_url: đường dẫn mà frontend dùng để hiển thị ảnh.
+2. Frontend hiển thị ảnh thế nào?
+Ví dụ React:
+<img
+  src="http://localhost:3000/uploads/product/mu-home-front.jpg"
+  alt="Áo MU sân nhà"
+/>
+
+
+Để URL này hoạt động, NestJS phải cấu hình cho phép truy cập thư mục uploads. Ví dụ trong main.ts:
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { join } from 'path';
+import { NestExpressApplication } from '@nestjs/platform-express';
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule,
+  );
+
+  app.useStaticAssets(join(process.cwd(), 'uploads'), {
+    prefix: '/uploads/',
+  });
+
+  await app.listen(3000);
+}
+
+bootstrap();
+
+
+Với cấu hình này, file uploads/product/mu-home-front.jpg sẽ được truy cập tại URL /uploads/product/mu-home-front.jpg.
+3. Lưu ý khi đưa website lên thật
+localhost:3000 chỉ dùng cho môi trường phát triển trên máy của bạn. Khi deploy, bạn nên lấy địa chỉ backend từ biến môi trường, chẳng hạn:
+BACKEND_URL=http://localhost:3000
+
+
+Khi triển khai, đổi thành domain backend thật. Bạn cũng có thể chỉ lưu storage_key trong database rồi để backend tạo URL từ cấu hình domain; cách này giúp dễ chuyển môi trường hơn.
+
+Mình khuyên: Với KickOff Store hiện tại, bạn có thể giữ cả storage_key và public_url. Tuy nhiên, hãy lưu storage_key theo đường dẫn tương đối như product/mu-home-front.jpg, không lưu đường dẫn vật lý tuyệt đối trên máy như C:\....
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+04
+Thiết kế API
+
+Xác định endpoint, request và response.
+
+thiết kế cho tôi thật chi tiết requeset, responseDto, endpoint api
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+04. Thiết kế API — KickOff Store
+Với dự án KickOff Store sử dụng React + NestJS + TypeORM + MySQL, mình đề xuất thiết kế API theo RESTful API, chia thành các module rõ ràng để frontend dễ tích hợp, backend dễ bảo trì và sau này dễ mở rộng.
+
+Tài liệu này sẽ đi từ quy ước chung đến endpoint, Request DTO, Response DTO, xác thực quyền và luồng nghiệp vụ. Phạm vi bao gồm website bán áo bóng đá, trang Admin, upload ảnh, tùy chỉnh áo, AI virtual try-on và thanh toán qua SePay webhook.
+1. Quy ước API chung
+Base URL khi phát triển
+http://localhost:3000/api/v1
+
+ Sao chép
+
+Request và Response
+
+Dữ liệu trao đổi dùng JSON, ngoại trừ upload file dùng multipart/form-data.
+
+
+Authentication
+
+JWT Bearer Token cho các endpoint cần đăng nhập; phân quyền CUSTOMER và ADMIN.
+
+
+Kiến trúc NestJS
+
+Controller → DTO validation → Service → TypeORM Repository → MySQL.
+
+
+
+1.1. HTTP methods
+Method	Mục đích	Ví dụ
+GET	Lấy dữ liệu	GET /products
+POST	Tạo dữ liệu hoặc thực hiện hành động	POST /orders
+PATCH	Cập nhật một phần	PATCH /admin/products/10
+PUT	Thay thế toàn bộ tài nguyên, nếu cần	PUT /users/me/addresses/5
+DELETE	Xóa tài nguyên	DELETE /users/me/wishlist/10
+1.2. Quy ước dữ liệu
+- Dùng camelCase trong JSON: productId, stockQuantity, createdAt.
+- ID trả về dưới dạng string nếu muốn an toàn khi xử lý BIGINT của MySQL trong JavaScript.
+- Giá tiền dùng số nguyên theo đơn vị tiền tệ nhỏ nhất khi phù hợp, hoặc decimal string nếu cần bảo toàn chính xác DECIMAL từ MySQL. Với giá VND, có thể trả 650000 dưới dạng number.
+- Thời gian trả theo ISO 8601, ví dụ 2026-10-19T12:00:00.000Z.
+- Mọi endpoint danh sách hỗ trợ phân trang nên dùng thống nhất page, limit, sortBy, sortOrder.
+2. Định dạng Response thống nhất
+Thành công
+{
+  "success": true,
+  "message": "Lấy danh sách sản phẩm thành công",
+  "data": [],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 120,
+    "totalPages": 6
+  }
+}
+
+
+meta chỉ xuất hiện với các API danh sách có phân trang.
+Lỗi
+{
+  "success": false,
+  "statusCode": 400,
+  "message": "Dữ liệu không hợp lệ",
+  "error": "Bad Request",
+  "details": [
+    {
+      "field": "email",
+      "messages": ["email must be an email"]
+    }
+  ],
+  "timestamp": "2026-10-19T12:00:00.000Z",
+  "path": "/api/v1/auth/register"
+}
+
+
+Trong NestJS, có thể triển khai bằng ValidationPipe, exception filter và interceptor để chuẩn hóa Response. Không nhất thiết mọi endpoint phải tự viết lại cấu trúc này.
+3. Danh sách endpoint tổng thể
+API được chia thành 14 nhóm. Các endpoint /admin/* chỉ dành cho ADMIN; những endpoint /users/me/* thao tác với tài khoản đang đăng nhập.
+Nhóm	Prefix	Chức năng
+Authentication	/auth	Đăng ký, đăng nhập, refresh token
+Users	/users	Hồ sơ, địa chỉ, đổi mật khẩu
+Catalog	/teams, /competitions, /seasons, /players	Đội bóng, giải đấu, mùa giải, cầu thủ
+Kits	/kit-designs	Mẫu áo theo mùa, loại áo, lịch sử
+Products	/products	Danh sách, chi tiết, tìm kiếm sản phẩm
+Cart & Wishlist	/users/me/cart, /users/me/wishlist	Giỏ hàng, yêu thích
+Orders	/orders	Tạo đơn, lịch sử, chi tiết đơn
+Payments	/payments, /webhooks/sepay	Thanh toán và nhận webhook
+Reviews	/products/:id/reviews	Đánh giá sản phẩm
+Media	/admin/media	Upload, xem và quản lý ảnh
+Custom Design	/custom-designs	Tùy chỉnh tên, số, thiết kế áo
+AI Try-On	/try-on	Tạo ảnh thử áo bằng AI
+Admin	/admin/*	Quản trị dữ liệu, kho, đơn hàng
+Dashboard	/admin/dashboard	Thống kê doanh thu, đơn hàng, sản phẩm
+Các endpoint trong tài liệu dưới đây là thiết kế đề xuất, chưa phải API đã triển khai. Có thể điều chỉnh sau khi hoàn thiện schema database và UI.
+4. Authentication API
+Prefix: /api/v1/auth
+4.1. Endpoint
+Method	Endpoint	Quyền	Mô tả
+POST	/auth/register	Public	Đăng ký
+POST	/auth/login	Public	Đăng nhập
+POST	/auth/refresh	Refresh token	Cấp access token mới
+POST	/auth/logout	Đăng nhập	Đăng xuất / thu hồi refresh token
+GET	/auth/me	Đăng nhập	Lấy thông tin tài khoản hiện tại
+POST	/auth/forgot-password	Public	Yêu cầu khôi phục mật khẩu
+POST	/auth/reset-password	Public + token reset	Đặt lại mật khẩu
+POST	/auth/change-password	Đăng nhập	Đổi mật khẩu
+4.2. Request DTO — Đăng ký
+RegisterDto
+{
+  "fullName": "Nguyen Van A",
+  "email": "a@example.com",
+  "password": "StrongPassword123!",
+  "phone": "0901234567"
+}
+
+
+Validation đề xuất:
+- fullName: bắt buộc, 2–100 ký tự.
+- email: bắt buộc, đúng định dạng, không trùng.
+- password: bắt buộc, tối thiểu 8 ký tự, theo chính sách mật khẩu.
+- phone: tùy chọn, định dạng số điện thoại hợp lệ.
+4.3. Response DTO — Đăng ký thành công
+AuthResponseDto
+{
+  "success": true,
+  "message": "Đăng ký thành công",
+  "data": {
+    "user": {
+      "id": "12",
+      "fullName": "Nguyen Van A",
+      "email": "a@example.com",
+      "phone": "0901234567",
+      "avatarUrl": null,
+      "role": "CUSTOMER",
+      "status": "ACTIVE",
+      "createdAt": "2026-10-19T12:00:00.000Z"
+    },
+    "accessToken": "<access-token>",
+    "expiresIn": 900
+  }
+}
+
+
+<access-token> là giá trị minh họa. Không bao giờ trả passwordHash về frontend.
+4.4. Request DTO — Đăng nhập
+LoginDto
+{
+  "email": "a@example.com",
+  "password": "StrongPassword123!"
+}
+
+
+Response trả về AuthResponseDto tương tự đăng ký.
+4.5. Refresh token và logout
+RefreshTokenDto
+{
+  "refreshToken": "<refresh-token>"
+}
+
+
+LogoutDto
+{
+  "refreshToken": "<refresh-token>"
+}
+
+
+Response logout:
+{
+  "success": true,
+  "message": "Đăng xuất thành công",
+  "data": null
+}
+
+
+Khuyến nghị bảo mật: Nếu frontend là trình duyệt, cân nhắc lưu refresh token trong cookie HttpOnly, Secure, SameSite phù hợp thay vì lưu trong localStorage. Khi dùng cookie, cần thiết kế luồng refresh/logout tương ứng và bảo vệ CSRF nếu cần.
+
+5. Users API — Hồ sơ và địa chỉ
+Prefix: /api/v1/users
+5.1. Endpoint
+Method	Endpoint	Mô tả
+GET	/users/me	Xem hồ sơ
+PATCH	/users/me	Cập nhật hồ sơ
+PATCH	/users/me/change-password	Đổi mật khẩu
+GET	/users/me/addresses	Danh sách địa chỉ
+POST	/users/me/addresses	Thêm địa chỉ
+GET	/users/me/addresses/:addressId	Chi tiết địa chỉ
+PATCH	/users/me/addresses/:addressId	Sửa địa chỉ
+DELETE	/users/me/addresses/:addressId	Xóa địa chỉ
+PATCH	/users/me/addresses/:addressId/default	Đặt địa chỉ mặc định
+5.2. Request DTO — Cập nhật hồ sơ
+UpdateProfileDto
+{
+  "fullName": "Nguyen Van A",
+  "phone": "0901234567",
+  "avatarUrl": "http://localhost:3000/uploads/avatar/user-12.jpg"
+}
+
+
+Chỉ các trường được gửi lên mới được cập nhật. Không cho khách tự cập nhật role, status hoặc passwordHash.
+5.3. Request DTO — Thêm địa chỉ
+CreateAddressDto
+{
+  "recipientName": "Nguyen Van A",
+  "phone": "0901234567",
+  "province": "Ha Noi",
+  "district": "Cau Giay",
+  "ward": "Dich Vong",
+  "addressLine": "12 Duong Cau Giay",
+  "isDefault": true
+}
+
+
+5.4. Response DTO — Địa chỉ
+{
+  "success": true,
+  "message": "Lấy danh sách địa chỉ thành công",
+  "data": [
+    {
+      "id": "5",
+      "recipientName": "Nguyen Van A",
+      "phone": "0901234567",
+      "province": "Ha Noi",
+      "district": "Cau Giay",
+      "ward": "Dich Vong",
+      "addressLine": "12 Duong Cau Giay",
+      "isDefault": true,
+      "createdAt": "2026-10-19T12:00:00.000Z"
+    }
+  ]
+}
+
+
+Backend phải kiểm tra addressId thuộc tài khoản đang đăng nhập. Không được cho người dùng sửa hoặc xóa địa chỉ của người khác bằng cách đổi ID trên URL.
+
+6. Catalog API — Đội bóng, giải đấu, mùa giải và cầu thủ
+Nhóm này phục vụ việc duyệt áo theo câu lạc bộ, đội tuyển quốc gia, giải đấu và mùa giải.
+6.1. Endpoint công khai
+Method	Endpoint	Mô tả
+GET	/teams	Danh sách đội bóng
+GET	/teams/:slug	Chi tiết đội bóng
+GET	/teams/:slug/products	Sản phẩm của đội bóng
+GET	/competitions	Danh sách giải đấu
+GET	/competitions/:slug	Chi tiết giải đấu
+GET	/seasons	Danh sách mùa giải
+GET	/players	Tìm cầu thủ
+GET	/players/:slug	Chi tiết cầu thủ
+GET	/players/:slug/kits	Mẫu áo liên quan cầu thủ
+GET	/teams/:slug/seasons	Các mùa áo của đội bóng
+6.2. Query parameters — Danh sách đội bóng
+Ví dụ:
+
+GET /api/v1/teams?teamType=CLUB&country=England&page=1&limit=20
+
+Các query được hỗ trợ:
+Query	Kiểu	Ý nghĩa
+keyword	string	Tìm theo tên đội bóng
+teamType	CLUB / NATIONAL	Câu lạc bộ hoặc đội tuyển
+country	string	Quốc gia
+page	number	Trang, mặc định 1
+limit	number	Số bản ghi, mặc định 20, tối đa 100
+sortBy	string	Trường sắp xếp được cho phép
+sortOrder	ASC / DESC	Thứ tự sắp xếp
+6.3. Response DTO — Đội bóng
+{
+  "success": true,
+  "message": "Lấy danh sách đội bóng thành công",
+  "data": [
+    {
+      "id": "1",
+      "name": "Manchester United",
+      "slug": "manchester-united",
+      "teamType": "CLUB",
+      "country": "England",
+      "city": "Manchester",
+      "foundedYear": 1878,
+      "logoUrl": "http://localhost:3000/uploads/teams/man-utd-logo.png",
+      "bannerUrl": "http://localhost:3000/uploads/teams/man-utd-banner.jpg",
+      "isActive": true
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}
+
+
+6.4. Admin quản lý catalog
+Các endpoint này chỉ ADMIN được gọi.
+Method	Endpoint	Mô tả
+POST	/admin/teams	Tạo đội bóng
+PATCH	/admin/teams/:id	Sửa đội bóng
+DELETE	/admin/teams/:id	Xóa/ẩn đội bóng
+POST	/admin/competitions	Tạo giải đấu
+PATCH	/admin/competitions/:id	Sửa giải đấu
+POST	/admin/seasons	Tạo mùa giải
+PATCH	/admin/seasons/:id	Sửa mùa giải
+POST	/admin/players	Tạo cầu thủ
+PATCH	/admin/players/:id	Sửa cầu thủ
+Với dữ liệu đã được sản phẩm tham chiếu, nên ưu tiên chuyển isActive thành false hoặc dùng trạng thái lưu trữ thay vì xóa cứng, để tránh lỗi khóa ngoại và mất lịch sử.
+
+7. Kit Designs API — Quản lý mẫu áo
+Bảng kit_designs là nơi mô tả thiết kế áo theo đội bóng, mùa giải, sân nhà/sân khách và loại thiết kế. Đây không phải bảng variant.
+7.1. Endpoint
+Method	Endpoint	Quyền	Mô tả
+GET	/kit-designs	Public	Tìm mẫu áo đã xuất bản
+GET	/kit-designs/:slug	Public	Chi tiết mẫu áo
+GET	/teams/:slug/kit-designs	Public	Mẫu áo của đội bóng
+GET	/admin/kit-designs	ADMIN	Quản lý tất cả mẫu áo
+POST	/admin/kit-designs	ADMIN	Tạo mẫu áo
+GET	/admin/kit-designs/:id	ADMIN	Xem chi tiết trong Admin
+PATCH	/admin/kit-designs/:id	ADMIN	Sửa mẫu áo
+DELETE	/admin/kit-designs/:id	ADMIN	Xóa hoặc lưu trữ
+POST	/admin/kit-designs/:id/images	ADMIN	Gắn ảnh vào mẫu áo
+DELETE	/admin/kit-designs/:id/images/:imageId	ADMIN	Gỡ ảnh
+PATCH	/admin/kit-designs/:id/publish	ADMIN	Xuất bản mẫu áo
+7.2. Request DTO — Tạo mẫu áo
+CreateKitDesignDto
+{
+  "teamId": "1",
+  "seasonId": "5",
+  "competitionId": "2",
+  "name": "Manchester United Home 2024-2025",
+  "slug": "manchester-united-home-2024-2025",
+  "kitType": "HOME",
+  "designType": "OFFICIAL",
+  "manufacturer": "Adidas",
+  "releaseYear": 2024,
+  "description": "Áo sân nhà mùa giải 2024-2025",
+  "isHistorical": false
+}
+
+
+teamId bắt buộc; seasonId và competitionId có thể nullable tùy thiết kế. Backend phải xác minh các ID tham chiếu thực sự tồn tại.
+7.3. Response DTO — Chi tiết mẫu áo
+{
+  "success": true,
+  "message": "Lấy mẫu áo thành công",
+  "data": {
+    "id": "10",
+    "name": "Manchester United Home 2024-2025",
+    "slug": "manchester-united-home-2024-2025",
+    "team": {
+      "id": "1",
+      "name": "Manchester United",
+      "slug": "manchester-united"
+    },
+    "season": {
+      "id": "5",
+      "name": "2024-2025"
+    },
+    "competition": {
+      "id": "2",
+      "name": "Premier League"
+    },
+    "kitType": "HOME",
+    "designType": "OFFICIAL",
+    "manufacturer": "Adidas",
+    "releaseYear": 2024,
+    "isHistorical": false,
+    "images": [
+      {
+        "id": "51",
+        "imageType": "FRONT",
+        "url": "http://localhost:3000/uploads/kits/mu-home-front.jpg",
+        "altText": "Mặt trước áo MU",
+        "sortOrder": 0,
+        "isPrimary": true
+      },
+      {
+        "id": "52",
+        "imageType": "BACK",
+        "url": "http://localhost:3000/uploads/kits/mu-home-back.jpg",
+        "altText": "Mặt sau áo MU",
+        "sortOrder": 1,
+        "isPrimary": false
+      }
+    ],
+    "isPublished": true
+  }
+}
+
+
+
+8. Products API — Danh sách và chi tiết sản phẩm
+Đây là nhóm API quan trọng nhất cho trang chủ, trang danh mục, trang chi tiết sản phẩm và tìm kiếm.
+8.1. Endpoint công khai
+Method	Endpoint	Mô tả
+GET	/products	Danh sách sản phẩm
+GET	/products/featured	Sản phẩm nổi bật
+GET	/products/:slug	Chi tiết sản phẩm
+GET	/products/:id/variants	Các variant của sản phẩm
+GET	/products/:id/reviews	Danh sách đánh giá
+GET	/products/search	Tìm kiếm nâng cao, nếu muốn tách riêng
+8.2. Query parameters — Danh sách sản phẩm
+Ví dụ:
+
+GET /api/v1/products?keyword=Manchester&teamId=1&seasonId=5&kitType=HOME&versionType=FAN&size=M&minPrice=500000&maxPrice=1500000&page=1&limit=20
+Query	Kiểu	Mô tả
+keyword	string	Tìm theo tên sản phẩm
+teamId	string	Lọc theo đội bóng
+competitionId	string	Lọc theo giải đấu
+seasonId	string	Lọc theo mùa giải
+kitType	enum	HOME, AWAY, THIRD, GOALKEEPER, SPECIAL
+designType	enum	OFFICIAL, RETRO, CUSTOM, REPLICA
+versionType	enum	FAN, PLAYER, RETRO, CUSTOM theo schema hiện tại
+size	string	Lọc size có bán
+minPrice / maxPrice	number	Khoảng giá
+isFeatured	boolean	Sản phẩm nổi bật
+sortBy	string	Ví dụ price, createdAt, name
+sortOrder	enum	ASC / DESC
+page / limit	number	Phân trang
+Chỉ cho phép sortBy thuộc danh sách whitelist ở backend, không đưa trực tiếp chuỗi do người dùng gửi vào câu SQL.
+8.3. Response DTO — Danh sách sản phẩm
+ProductListItemDto
+{
+  "success": true,
+  "message": "Lấy danh sách sản phẩm thành công",
+  "data": [
+    {
+      "id": "20",
+      "name": "Áo MU sân nhà 2024-2025 Fan",
+      "slug": "ao-mu-san-nha-2024-2025-fan",
+      "productType": "JERSEY",
+      "team": {
+        "id": "1",
+        "name": "Manchester United",
+        "slug": "manchester-united",
+        "logoUrl": "http://localhost:3000/uploads/teams/man-utd-logo.png"
+      },
+      "season": {
+        "id": "5",
+        "name": "2024-2025"
+      },
+      "kitType": "HOME",
+      "designType": "OFFICIAL",
+      "thumbnailUrl": "http://localhost:3000/uploads/products/mu-home-main.jpg",
+      "priceFrom": 650000,
+      "priceTo": 650000,
+      "isFeatured": true,
+      "availableSizes": ["S", "M", "L", "XL"],
+      "availableVersionTypes": ["FAN"]
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}
+
+
+priceFrom và priceTo là giá thấp nhất/cao nhất của các variant đang hoạt động và được phép bán. Không tính variant hết hàng nếu logic hiển thị của cửa hàng muốn chỉ hiển thị lựa chọn còn hàng.
+8.4. Response DTO — Chi tiết sản phẩm
+ProductDetailDto
+{
+  "success": true,
+  "message": "Lấy chi tiết sản phẩm thành công",
+  "data": {
+    "id": "20",
+    "name": "Áo MU sân nhà 2024-2025 Fan",
+    "slug": "ao-mu-san-nha-2024-2025-fan",
+    "description": "Áo sân nhà Manchester United mùa giải 2024-2025.",
+    "productType": "JERSEY",
+    "status": "ACTIVE",
+    "isFeatured": true,
+    "kitDesign": {
+      "id": "10",
+      "name": "Manchester United Home 2024-2025",
+      "kitType": "HOME",
+      "designType": "OFFICIAL",
+      "season": {
+        "id": "5",
+        "name": "2024-2025"
+      },
+      "team": {
+        "id": "1",
+        "name": "Manchester United"
+      }
+    },
+    "images": [
+      {
+        "id": "101",
+        "imageType": "MAIN",
+        "url": "http://localhost:3000/uploads/products/mu-home-main.jpg",
+        "sortOrder": 0,
+        "isPrimary": true
+      },
+      {
+        "id": "102",
+        "imageType": "GALLERY",
+        "url": "http://localhost:3000/uploads/products/mu-home-back.jpg",
+        "sortOrder": 1,
+        "isPrimary": false
+      }
+    ],
+    "variants": [
+      {
+        "id": "201",
+        "sku": "MU2425-HOME-FAN-M",
+        "versionType": "FAN",
+        "size": "M",
+        "color": "Red",
+        "sleeveType": "SHORT",
+        "price": 650000,
+        "compareAtPrice": 750000,
+        "stockQuantity": 20,
+        "isAvailable": true
+      },
+      {
+        "id": "202",
+        "sku": "MU2425-HOME-FAN-L",
+        "versionType": "FAN",
+        "size": "L",
+        "color": "Red",
+        "sleeveType": "SHORT",
+        "price": 650000,
+        "compareAtPrice": 750000,
+        "stockQuantity": 15,
+        "isAvailable": true
+      }
+    ],
+    "rating": {
+      "average": 4.8,
+      "count": 32
+    },
+    "createdAt": "2026-10-19T12:00:00.000Z"
+  }
+}
+
+
+Lưu ý: Nếu không muốn công khai tồn kho chính xác, hãy chỉ trả isAvailable hoặc trạng thái còn hàng thay vì stockQuantity. Đối với sản phẩm DRAFT, INACTIVE hoặc ARCHIVED, API công khai nên trả 404 hoặc không liệt kê.
+8.5. Admin quản lý sản phẩm
+Method	Endpoint	Mô tả
+GET	/admin/products	Danh sách tất cả sản phẩm, kể cả bản nháp
+POST	/admin/products	Tạo sản phẩm
+GET	/admin/products/:id	Chi tiết Admin
+PATCH	/admin/products/:id	Sửa sản phẩm
+PATCH	/admin/products/:id/status	Đổi trạng thái
+DELETE	/admin/products/:id	Lưu trữ hoặc xóa theo chính sách
+POST	/admin/products/:id/images	Gắn ảnh vào sản phẩm
+PATCH	/admin/products/:id/images/:imageId	Sửa loại/thứ tự ảnh
+DELETE	/admin/products/:id/images/:imageId	Gỡ ảnh
+POST	/admin/products/:id/variants	Thêm variant
+PATCH	/admin/products/:id/variants/:variantId	Sửa giá, size, trạng thái
+PATCH	/admin/products/:id/variants/:variantId/stock	Điều chỉnh tồn kho
+8.6. Request DTO — Tạo sản phẩm
+CreateProductDto
+{
+  "kitDesignId": "10",
+  "name": "Áo MU sân nhà 2024-2025 Fan",
+  "slug": "ao-mu-san-nha-2024-2025-fan",
+  "description": "Áo sân nhà phiên bản Fan.",
+  "productType": "JERSEY",
+  "isFeatured": true,
+  "status": "DRAFT"
+}
+
+
+kitDesignId có thể nullable nếu đó là sản phẩm thiết kế tùy chỉnh không dựa trên một mẫu áo có sẵn.
+8.7. Request DTO — Thêm variant
+CreateProductVariantDto
+{
+  "sku": "MU2425-HOME-FAN-M",
+  "versionType": "FAN",
+  "size": "M",
+  "color": "Red",
+  "sleeveType": "SHORT",
+  "price": 650000,
+  "compareAtPrice": 750000,
+  "stockQuantity": 20,
+  "isActive": true
+}
+
+
+Validation:
+- sku phải duy nhất.
+- price không âm.
+- compareAtPrice có thể nullable, nếu có thì nên lớn hơn hoặc bằng giá bán.
+- stockQuantity là số nguyên không âm.
+- versionType, size, sleeveType phải thuộc giá trị được phép.
+8.8. Request DTO — Cập nhật tồn kho
+AdjustStockDto
+{
+  "operation": "INCREASE",
+  "quantity": 10,
+  "reason": "Nhập thêm hàng từ nhà cung cấp"
+}
+
+
+Response:
+{
+  "success": true,
+  "message": "Điều chỉnh tồn kho thành công",
+  "data": {
+    "variantId": "201",
+    "previousStock": 20,
+    "quantityChanged": 10,
+    "currentStock": 30
+  }
+}
+
+
+Trong thực tế, nên ghi lịch sử nhập/xuất kho vào bảng riêng như inventory_transactions; nếu chưa có bảng này, ít nhất hãy xử lý điều chỉnh tồn kho trong transaction và ghi log để truy vết.
+
+9. Cart API — Giỏ hàng
+Prefix: /api/v1/users/me/cart
+
+Mỗi tài khoản có một giỏ hàng. Giỏ hàng gồm các variant khách đã chọn và thông tin tùy chỉnh như tên, số áo.
+9.1. Endpoint
+Method	Endpoint	Mô tả
+GET	/users/me/cart	Xem giỏ hàng
+POST	/users/me/cart/items	Thêm sản phẩm
+PATCH	/users/me/cart/items/:itemId	Sửa số lượng/tùy chỉnh
+DELETE	/users/me/cart/items/:itemId	Xóa một sản phẩm
+DELETE	/users/me/cart/items	Xóa toàn bộ giỏ hàng
+9.2. Request DTO — Thêm vào giỏ
+AddCartItemDto
+{
+  "productVariantId": "201",
+  "quantity": 2,
+  "customName": "TAN",
+  "customNumber": "10",
+  "customization": {
+    "patch": "PREMIER_LEAGUE",
+    "fontStyle": "CLASSIC"
+  }
+}
+
+
+Các trường tên, số và customization là tùy chọn. Nếu sản phẩm không hỗ trợ in tên/số, backend phải từ chối tùy chỉnh không hợp lệ.
+
+productVariantId xác định chính xác phiên bản bán hàng, gồm size, loại Fan/Player, giá và tồn kho.
+9.3. Request DTO — Cập nhật giỏ hàng
+UpdateCartItemDto
+{
+  "quantity": 3,
+  "customName": "TAN",
+  "customNumber": "7"
+}
+
+
+9.4. Response DTO — Giỏ hàng
+{
+  "success": true,
+  "message": "Lấy giỏ hàng thành công",
+  "data": {
+    "id": "5",
+    "items": [
+      {
+        "id": "30",
+        "product": {
+          "id": "20",
+          "name": "Áo MU sân nhà 2024-2025 Fan",
+          "slug": "ao-mu-san-nha-2024-2025-fan",
+          "imageUrl": "http://localhost:3000/uploads/products/mu-home-main.jpg"
+        },
+        "variant": {
+          "id": "201",
+          "sku": "MU2425-HOME-FAN-M",
+          "versionType": "FAN",
+          "size": "M",
+          "price": 650000
+        },
+        "quantity": 2,
+        "customName": "TAN",
+        "customNumber": "10",
+        "unitPrice": 650000,
+        "lineTotal": 1300000,
+        "isAvailable": true
+      }
+    ],
+    "summary": {
+      "totalItems": 2,
+      "subtotal": 1300000
+    },
+    "updatedAt": "2026-10-19T12:00:00.000Z"
+  }
+}
+
+
+Quy tắc quan trọng: Giá trong giỏ hàng chỉ để hiển thị. Khi tạo đơn, backend phải đọc lại giá hiện hành, kiểm tra tồn kho và tính lại tổng tiền. Không tin giá hoặc tổng tiền do React gửi lên.
+
+Nếu cho khách mua không cần đăng nhập, cần bổ sung giỏ hàng guest dựa trên session/cookie hoặc mã giỏ hàng an toàn. Thiết kế hiện tại giả định người dùng đăng nhập.
+
+10. Wishlist API — Sản phẩm yêu thích
+Prefix: /api/v1/users/me/wishlist
+Method	Endpoint	Mô tả
+GET	/users/me/wishlist	Xem danh sách yêu thích
+POST	/users/me/wishlist/:productId	Thêm sản phẩm yêu thích
+DELETE	/users/me/wishlist/:productId	Bỏ yêu thích
+Request thêm yêu thích không cần body.
+
+Response:
+{
+  "success": true,
+  "message": "Đã thêm sản phẩm vào yêu thích",
+  "data": {
+    "productId": "20",
+    "isWishlisted": true
+  }
+}
+
+
+Nếu khách thêm cùng sản phẩm nhiều lần, API nên xử lý idempotent: không tạo bản ghi trùng. Database đã có khóa chính kết hợp (user_id, product_id) để hỗ trợ việc này.
+
+11. Orders API — Đặt hàng và lịch sử đơn hàng
+Đây là nhóm cần thiết kế cẩn thận nhất vì liên quan đến giá, tồn kho, địa chỉ giao hàng và thanh toán.
+11.1. Endpoint
+Method	Endpoint	Quyền	Mô tả
+POST	/orders	CUSTOMER	Tạo đơn hàng
+GET	/orders	CUSTOMER	Lịch sử mua hàng
+GET	/orders/:orderCode	Chủ đơn / ADMIN	Chi tiết đơn
+POST	/orders/:orderCode/cancel	Chủ đơn	Yêu cầu hủy đơn
+POST	/orders/:orderCode/reorder	CUSTOMER	Mua lại đơn cũ
+GET	/admin/orders	ADMIN	Danh sách đơn hàng
+PATCH	/admin/orders/:orderCode/status	ADMIN	Cập nhật trạng thái
+PATCH	/admin/orders/:orderCode/note	ADMIN	Cập nhật ghi chú nội bộ
+11.2. Request DTO — Tạo đơn hàng
+CreateOrderDto
+{
+  "addressId": "5",
+  "recipientName": "Nguyen Van A",
+  "recipientPhone": "0901234567",
+  "shippingAddress": {
+    "province": "Ha Noi",
+    "district": "Cau Giay",
+    "ward": "Dich Vong",
+    "addressLine": "12 Duong Cau Giay"
+  },
+  "paymentMethod": "BANK_TRANSFER",
+  "customerNote": "Giao giờ hành chính",
+  "items": [
+    {
+      "productVariantId": "201",
+      "quantity": 2,
+      "customName": "TAN",
+      "customNumber": "10"
+    }
+  ]
+}
+
+
+Bạn có thể hỗ trợ hai cách chọn địa chỉ:
+- Gửi addressId để dùng địa chỉ đã lưu.
+- Gửi shippingAddress để chụp lại địa chỉ giao hàng cho đơn này.
+Nên quy định rõ một trong hai cách được dùng. Nếu nhận cả hai, backend phải xác định trường nào ưu tiên và xác thực chúng nhất quán.
+
+Không nhận subtotal, discountAmount, shippingFee, totalAmount, unitPrice hoặc paymentStatus từ client. Các giá trị này phải được backend tính toán và quản lý.
+11.3. Response DTO — Tạo đơn thành công
+CreateOrderResponseDto
+{
+  "success": true,
+  "message": "Tạo đơn hàng thành công",
+  "data": {
+    "id": "80",
+    "orderCode": "KOF202610190001",
+    "status": "PENDING",
+    "paymentMethod": "BANK_TRANSFER",
+    "paymentStatus": "UNPAID",
+    "recipient": {
+      "name": "Nguyen Van A",
+      "phone": "0901234567",
+      "shippingAddress": "12 Duong Cau Giay, Dich Vong, Cau Giay, Ha Noi"
+    },
+    "items": [
+      {
+        "id": "301",
+        "productName": "Áo MU sân nhà 2024-2025 Fan",
+        "sku": "MU2425-HOME-FAN-M",
+        "size": "M",
+        "versionType": "FAN",
+        "customName": "TAN",
+        "customNumber": "10",
+        "unitPrice": 650000,
+        "quantity": 2,
+        "lineTotal": 1300000
+      }
+    ],
+    "summary": {
+      "subtotal": 1300000,
+      "discountAmount": 0,
+      "shippingFee": 30000,
+      "totalAmount": 1330000,
+      "currency": "VND"
+    },
+    "payment": {
+      "paymentCode": "KOF123456",
+      "status": "PENDING",
+      "amount": 1330000,
+      "qrUrl": "https://payment.example/qr/abc",
+      "expiresAt": "2026-10-19T12:30:00.000Z"
+    },
+    "placedAt": "2026-10-19T12:00:00.000Z"
+  }
+}
+
+
+Đây là ví dụ response minh họa. qrUrl thực tế phải được backend tạo theo phương thức tích hợp thanh toán đã chọn; không được tự tạo URL giả và coi đó là QR thanh toán hợp lệ.
+11.4. Response DTO — Danh sách đơn hàng
+{
+  "success": true,
+  "message": "Lấy lịch sử đơn hàng thành công",
+  "data": [
+    {
+      "orderCode": "KOF202610190001",
+      "status": "PENDING",
+      "paymentStatus": "UNPAID",
+      "totalAmount": 1330000,
+      "currency": "VND",
+      "itemCount": 2,
+      "thumbnailUrl": "http://localhost:3000/uploads/products/mu-home-main.jpg",
+      "placedAt": "2026-10-19T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}
+
+
+11.5. Cập nhật trạng thái đơn trong Admin
+UpdateOrderStatusDto
+{
+  "status": "PROCESSING",
+  "internalNote": "Đã kiểm tra và đóng gói"
+}
+
+
+Các trạng thái dự kiến trong schema hiện tại:
+
+PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED
+
+Các nhánh hủy hoặc trả hàng phải tuân theo quy tắc nghiệp vụ, không cho phép chuyển trạng thái tùy ý. Ví dụ, đơn đã giao không nên được chuyển thẳng về PENDING.
+
+Lưu ý: Trạng thái đơn hàng và trạng thái thanh toán là hai thứ riêng biệt. Webhook báo đã thanh toán không tự động có nghĩa đơn đã giao hoặc hoàn tất.
+
+12. Payments API — SePay và thanh toán chuyển khoản
+Prefix: /api/v1/payments
+
+Với SePay, cần tách endpoint cho khách xem thông tin thanh toán và endpoint webhook cho hệ thống thanh toán thông báo giao dịch. Webhook không được gọi theo cách thông thường từ React.
+12.1. Endpoint
+Method	Endpoint	Quyền	Mô tả
+GET	/payments/:paymentCode	Chủ đơn / ADMIN	Xem trạng thái thanh toán
+POST	/payments/:paymentCode/refresh	Chủ đơn	Kiểm tra/cập nhật trạng thái theo luồng hỗ trợ
+POST	/payments/:paymentCode/cancel	Chủ đơn	Hủy yêu cầu thanh toán nếu còn cho phép
+POST	/webhooks/sepay	SePay server	Nhận thông báo giao dịch
+12.2. Request DTO — Tạo yêu cầu thanh toán
+Trong thiết kế này, tạo đơn hàng sẽ đồng thời tạo bản ghi payments ở trạng thái PENDING. Không cần cho frontend tự gửi số tiền để tạo thanh toán.
+
+Nếu muốn tạo yêu cầu thanh toán riêng, có thể dùng:
+
+CreatePaymentDto
+{
+  "orderCode": "KOF202610190001"
+}
+
+
+Backend xác minh đơn thuộc khách hàng, chưa thanh toán và còn đủ điều kiện thanh toán. Backend tự lấy số tiền từ đơn hàng.
+12.3. Response DTO — Thông tin chuyển khoản
+{
+  "success": true,
+  "message": "Lấy thông tin thanh toán thành công",
+  "data": {
+    "paymentCode": "KOF123456",
+    "orderCode": "KOF202610190001",
+    "provider": "SEPAY",
+    "method": "BANK_TRANSFER",
+    "status": "PENDING",
+    "amount": 1330000,
+    "currency": "VND",
+    "bankName": "Example Bank",
+    "bankAccountNumber": "0123456789",
+    "qrUrl": "https://payment.example/qr/abc",
+    "expiresAt": "2026-10-19T12:30:00.000Z"
+  }
+}
+
+
+Dữ liệu ngân hàng ở trên chỉ là minh họa. Backend phải trả thông tin tài khoản và QR thực tế từ cấu hình đã được kiểm chứng.
+12.4. Webhook DTO — SePay
+Payload chính xác phải được đối chiếu với phiên bản webhook SePay mà bạn cấu hình. Ví dụ payload theo cấu trúc thường dùng:
+{
+  "id": 123456789,
+  "gateway": "MBBank",
+  "transactionDate": "2026-10-19 19:05:00",
+  "accountNumber": "0123456789",
+  "subAccount": null,
+  "code": "KOF123456",
+  "content": "KOF123456 thanh toan don hang",
+  "transferType": "in",
+  "description": "KOF123456 thanh toan don hang",
+  "transferAmount": 1330000,
+  "accumulated": 10000000,
+  "referenceCode": "FT2610190001"
+}
+
+
+Webhook có thể chứa thêm trường tùy cấu hình. Nên giữ raw_payload để đối soát, nhưng phải hạn chế quyền truy cập và không ghi thông tin nhạy cảm không cần thiết vào log.
+12.5. Response DTO — Webhook
+{
+  "success": true
+}
+
+
+Endpoint webhook cần phản hồi nhanh, theo yêu cầu của nhà cung cấp. Tuy nhiên, chỉ trả thành công sau khi hệ thống đã tiếp nhận an toàn theo thiết kế xử lý của bạn; không được cập nhật đơn là đã thanh toán chỉ vì request webhook đến.
+12.6. Quy trình xác nhận thanh toán
+1. Khách tạo đơn hàng
+
+Backend tạo orders và payments
+
+
+2. Khách chuyển khoản
+
+Nội dung chuyển khoản chứa mã thanh toán duy nhất
+
+
+3. SePay gửi webhook
+
+Backend xác thực nguồn gửi và kiểm tra dữ liệu
+
+
+4. Kiểm tra và chống xử lý trùng
+
+Kiểm tra transaction ID, chiều tiền vào, mã thanh toán, số tiền và trạng thái hiện tại
+
+
+5. Cập nhật thanh toán và đơn
+
+Trong database transaction, ghi giao dịch và cập nhật trạng thái hợp lệ
+
+
+Các nguyên tắc bắt buộc:
+- Xác thực webhook theo hướng dẫn SePay; dùng cơ chế xác thực/chữ ký phù hợp với cấu hình thực tế.
+- sepay_transaction_id phải unique để webhook gửi lại không làm cộng tiền hoặc cập nhật hai lần.
+- Chỉ xử lý giao dịch tiền vào (IN/in) hợp lệ.
+- Đối chiếu mã thanh toán và số tiền theo chính sách rõ ràng.
+- Giao dịch sai mã, sai số tiền hoặc không khớp cần đưa vào trạng thái rà soát, không tự đánh dấu thanh toán thành công.
+- Không tin trạng thái thanh toán do frontend gửi lên.
+- Dùng database transaction để đảm bảo cập nhật giao dịch và trạng thái thanh toán nhất quán.
+
+13. Reviews API — Đánh giá sản phẩm
+Method	Endpoint	Quyền	Mô tả
+GET	/products/:productId/reviews	Public	Xem đánh giá đã công khai
+POST	/products/:productId/reviews	CUSTOMER	Gửi đánh giá
+PATCH	/users/me/reviews/:reviewId	Chủ đánh giá	Sửa đánh giá nếu được phép
+DELETE	/users/me/reviews/:reviewId	Chủ đánh giá	Xóa/ẩn đánh giá theo chính sách
+GET	/admin/reviews	ADMIN	Danh sách đánh giá cần duyệt
+PATCH	/admin/reviews/:reviewId/status	ADMIN	Duyệt, ẩn đánh giá
+13.1. Request DTO
+CreateReviewDto
+{
+  "rating": 5,
+  "comment": "Áo đẹp, chất liệu tốt, giao hàng nhanh.",
+  "orderItemId": "301"
+}
+
+
+orderItemId có thể nullable nếu bạn cho phép đánh giá mọi khách hàng. Nếu muốn chỉ khách đã mua được đánh giá, hãy bắt buộc trường này và xác minh order item thuộc đơn đã mua của tài khoản.
+13.2. Response DTO
+{
+  "success": true,
+  "message": "Gửi đánh giá thành công",
+  "data": {
+    "id": "90",
+    "productId": "20",
+    "user": {
+      "id": "12",
+      "fullName": "Nguyen Van A",
+      "avatarUrl": null
+    },
+    "rating": 5,
+    "comment": "Áo đẹp, chất liệu tốt, giao hàng nhanh.",
+    "status": "PENDING",
+    "createdAt": "2026-10-19T12:00:00.000Z"
+  }
+}
+
+
+Đánh giá có thể được lưu ở PENDING trước khi xuất hiện công khai. API public chỉ trả review ở trạng thái PUBLISHED.
+
+14. Media API — Upload ảnh áo và quản lý file
+Vì bạn muốn Admin tải ảnh lên backend, nên cần endpoint upload độc lập. Các bảng media_assets, product_images, kit_images sẽ liên kết với nhau thông qua ID ảnh.
+14.1. Endpoint
+Method	Endpoint	Mô tả
+POST	/admin/media/upload	Upload một file
+POST	/admin/media/upload-multiple	Upload nhiều file
+GET	/admin/media	Danh sách file
+GET	/admin/media/:id	Chi tiết file
+DELETE	/admin/media/:id	Xóa file nếu không còn được tham chiếu
+14.2. Request — Upload file
+Dùng multipart/form-data, không phải JSON:
+file: [binary image file]
+
+
+Có thể hỗ trợ thêm các trường:
+folder: product
+altText: Áo MU sân nhà
+
+
+Backend cần kiểm tra MIME type thực tế, phần mở rộng, kích thước file, quyền truy cập và giới hạn số lượng. Không chỉ tin Content-Type do trình duyệt gửi.
+14.3. Response DTO — Upload thành công
+{
+  "success": true,
+  "message": "Upload ảnh thành công",
+  "data": {
+    "id": "101",
+    "storageKey": "product/2026/10/a8c4f2.jpg",
+    "publicUrl": "http://localhost:3000/uploads/product/2026/10/a8c4f2.jpg",
+    "originalFilename": "mu-home-front.jpg",
+    "mimeType": "image/jpeg",
+    "fileSize": 245000,
+    "width": 1200,
+    "height": 1500,
+    "uploadedBy": "1",
+    "createdAt": "2026-10-19T12:00:00.000Z"
+  }
+}
+
+
+storageKey và publicUrl là hai giá trị khác nhau: một giá trị dùng định danh file trong kho lưu trữ, một giá trị dùng truy cập ảnh. Ví dụ trên dùng cấu trúc URL localhost của bạn.
+14.4. Gắn ảnh đã upload vào sản phẩm
+Sau khi upload thành công, frontend lấy mediaAssetId để gọi:
+
+POST /api/v1/admin/products/20/images
+
+Request DTO:
+{
+  "mediaAssetId": "101",
+  "imageType": "MAIN",
+  "sortOrder": 0,
+  "isPrimary": true
+}
+
+
+Response:
+{
+  "success": true,
+  "message": "Gắn ảnh vào sản phẩm thành công",
+  "data": {
+    "id": "501",
+    "productId": "20",
+    "mediaAssetId": "101",
+    "imageType": "MAIN",
+    "sortOrder": 0,
+    "isPrimary": true,
+    "url": "http://localhost:3000/uploads/product/2026/10/a8c4f2.jpg"
+  }
+}
+
+
+Nên đảm bảo mỗi sản phẩm chỉ có một ảnh chính theo chính sách của bạn. Khi đổi ảnh chính, backend cần bỏ isPrimary = true khỏi ảnh cũ trong cùng transaction.
+
+15. Custom Design API — Tùy chỉnh áo
+Nhóm API này phục vụ chức năng cho phép khách đặt tên, số áo hoặc lưu một thiết kế cá nhân hóa.
+15.1. Endpoint
+Method	Endpoint	Mô tả
+GET	/custom-designs	Danh sách thiết kế của khách
+POST	/custom-designs	Tạo bản thiết kế
+GET	/custom-designs/:id	Chi tiết thiết kế
+PATCH	/custom-designs/:id	Sửa thiết kế
+DELETE	/custom-designs/:id	Xóa bản nháp
+POST	/custom-designs/:id/preview	Tạo/cập nhật ảnh preview
+POST	/custom-designs/:id/add-to-cart	Thêm thiết kế vào giỏ
+Tất cả endpoint cá nhân phải xác minh người dùng sở hữu thiết kế.
+15.2. Request DTO — Tạo thiết kế
+CreateCustomDesignDto
+{
+  "baseProductId": "20",
+  "designName": "Áo MU của tôi",
+  "customName": "TAN",
+  "customNumber": "10",
+  "options": {
+    "fontStyle": "CLASSIC",
+    "fontColor": "WHITE",
+    "patches": ["PREMIER_LEAGUE"]
+  }
+}
+
+
+15.3. Response DTO — Thiết kế đã lưu
+{
+  "success": true,
+  "message": "Lưu thiết kế thành công",
+  "data": {
+    "id": "70",
+    "baseProductId": "20",
+    "designName": "Áo MU của tôi",
+    "customName": "TAN",
+    "customNumber": "10",
+    "options": {
+      "fontStyle": "CLASSIC",
+      "fontColor": "WHITE",
+      "patches": ["PREMIER_LEAGUE"]
+    },
+    "previewUrl": null,
+    "status": "SAVED",
+    "createdAt": "2026-10-19T12:00:00.000Z",
+    "updatedAt": "2026-10-19T12:00:00.000Z"
+  }
+}
+
+
+Nếu thiết kế có giá in tên/số riêng, hãy để backend tính phụ phí. Khi thêm vào giỏ hoặc đặt hàng, cần lưu lại thông tin tùy chỉnh để đơn hàng không thay đổi nếu khách sửa bản thiết kế sau đó.
+
+16. AI Virtual Try-On API — Thử áo bằng ảnh AI
+Đây là chức năng cho khách tải ảnh của bản thân lên để tạo ảnh mô phỏng đang mặc chiếc áo đã chọn.
+
+Do việc tạo ảnh có thể mất nhiều thời gian, nên thiết kế API theo kiểu bất đồng bộ: tạo job, sau đó truy vấn trạng thái.
+16.1. Endpoint
+Method	Endpoint	Mô tả
+POST	/try-on	Tạo job thử áo
+GET	/try-on/:jobId	Kiểm tra trạng thái
+GET	/try-on	Lịch sử job của người dùng
+POST	/try-on/:jobId/cancel	Hủy job nếu nhà cung cấp hỗ trợ
+DELETE	/try-on/:jobId	Xóa bản ghi/kết quả theo chính sách
+16.2. Request — Tạo job thử áo
+Dùng multipart/form-data:
+personImage: [binary image file]
+productId: 20
+kitDesignId: 10
+
+
+Có thể cho phép chỉ gửi productId hoặc chỉ kitDesignId, nhưng cần quy định rõ trường nào được dùng làm mẫu áo đầu vào. Nếu gửi cả hai, backend phải xác minh chúng tương thích.
+
+Một phương án khác là upload ảnh người dùng trước qua Media API, sau đó gửi inputAssetId trong JSON. Tuy nhiên, ảnh riêng tư của người dùng không nên được công khai chỉ vì nó được lưu trong media_assets.
+16.3. Response DTO — Job vừa tạo
+{
+  "success": true,
+  "message": "Đã tiếp nhận yêu cầu thử áo",
+  "data": {
+    "id": "900",
+    "status": "PENDING",
+    "productId": "20",
+    "kitDesignId": "10",
+    "resultUrl": null,
+    "errorMessage": null,
+    "createdAt": "2026-10-19T12:00:00.000Z",
+    "completedAt": null
+  }
+}
+
+
+16.4. Response DTO — Đã hoàn thành
+{
+  "success": true,
+  "message": "Tạo ảnh thử áo thành công",
+  "data": {
+    "id": "900",
+    "status": "COMPLETED",
+    "productId": "20",
+    "kitDesignId": "10",
+    "resultUrl": "http://localhost:3000/uploads/try-on/result-900.jpg",
+    "errorMessage": null,
+    "createdAt": "2026-10-19T12:00:00.000Z",
+    "completedAt": "2026-10-19T12:00:15.000Z"
+  }
+}
+
+
+Các trạng thái: PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED.
+
+Yêu cầu bảo mật và riêng tư:
+- Giới hạn dung lượng, loại file và số lần thử để tránh lạm dụng dịch vụ AI.
+- Chỉ người tạo job hoặc ADMIN có quyền xem kết quả.
+- Không công khai ảnh người dùng nếu không có sự đồng ý.
+- Xác định thời hạn lưu và cơ chế xóa ảnh gốc/kết quả.
+- API phải xử lý timeout và lỗi từ nhà cung cấp AI, không để job mãi ở PROCESSING.
+
+17. Admin Dashboard API — Thống kê quản trị
+Prefix: /api/v1/admin/dashboard
+Method	Endpoint	Mô tả
+GET	/admin/dashboard/overview	Thống kê tổng quan
+GET	/admin/dashboard/revenue	Doanh thu theo thời gian
+GET	/admin/dashboard/orders	Thống kê trạng thái đơn
+GET	/admin/dashboard/top-products	Sản phẩm bán chạy
+GET	/admin/dashboard/low-stock	Variant sắp hết hàng
+GET	/admin/dashboard/recent-orders	Đơn hàng mới nhất
+17.1. Query parameters
+Ví dụ:
+
+GET /api/v1/admin/dashboard/revenue?from=2026-10-01&to=2026-10-31&groupBy=day
+- from: ngày bắt đầu.
+- to: ngày kết thúc.
+- groupBy: day, week, month.
+- Chỉ ADMIN được truy cập.
+17.2. Response DTO — Tổng quan
+{
+  "success": true,
+  "message": "Lấy thống kê thành công",
+  "data": {
+    "totalRevenue": 125000000,
+    "paidOrderCount": 85,
+    "pendingOrderCount": 12,
+    "totalCustomers": 450,
+    "activeProductCount": 120,
+    "lowStockVariantCount": 8,
+    "currency": "VND",
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    }
+  }
+}
+
+
+Cần định nghĩa chính xác totalRevenue: ví dụ chỉ tính các đơn đã thanh toán, trừ hoàn tiền hay không, và sử dụng thời điểm thanh toán hay thời điểm đặt hàng. Nên thống nhất với nghiệp vụ kế toán thay vì chỉ cộng tất cả orders.total_amount.
+
+18. Admin API — Quản lý người dùng và đơn hàng
+18.1. Người dùng
+Method	Endpoint	Mô tả
+GET	/admin/users	Danh sách tài khoản
+GET	/admin/users/:id	Chi tiết tài khoản
+PATCH	/admin/users/:id/status	Khóa, mở khóa tài khoản
+PATCH	/admin/users/:id/role	Thay đổi quyền, nếu chính sách cho phép
+UpdateUserStatusDto
+{
+  "status": "BANNED",
+  "reason": "Vi phạm chính sách sử dụng"
+}
+
+
+Việc đổi role ADMIN nên được bảo vệ chặt chẽ; không để một tài khoản tự nâng quyền thông qua API hồ sơ thông thường.
+18.2. Quản lý đơn hàng
+Method	Endpoint	Mô tả
+GET	/admin/orders	Tìm đơn theo mã, trạng thái, ngày
+GET	/admin/orders/:orderCode	Chi tiết đơn
+PATCH	/admin/orders/:orderCode/status	Cập nhật trạng thái
+GET	/admin/payments	Danh sách thanh toán
+GET	/admin/payments/:paymentCode	Chi tiết thanh toán
+GET	/admin/payment-transactions	Lịch sử webhook/giao dịch
+POST	/admin/payments/:paymentCode/reconcile	Yêu cầu rà soát/đối soát thủ công
+Với endpoint đối soát, không nên cho phép ADMIN tùy ý sửa trạng thái thành PAID mà không có bằng chứng giao dịch và audit log. Mọi thao tác thủ công nên ghi người thực hiện, thời điểm, lý do và dữ liệu trước/sau.
+
+19. Các Response DTO dùng chung
+Thay vì tạo một kiểu response hoàn toàn khác cho mỗi endpoint, hãy dùng những DTO chung cho phân trang, lỗi và các đối tượng lặp lại.
+19.1. PaginationMetaDto
+{
+  "page": 1,
+  "limit": 20,
+  "totalItems": 120,
+  "totalPages": 6
+}
+
+
+19.2. ProductImageDto
+{
+  "id": "101",
+  "imageType": "MAIN",
+  "url": "http://localhost:3000/uploads/products/mu-home-main.jpg",
+  "altText": "Áo MU sân nhà nhìn từ phía trước",
+  "sortOrder": 0,
+  "isPrimary": true
+}
+
+
+19.3. ProductVariantDto
+{
+  "id": "201",
+  "sku": "MU2425-HOME-FAN-M",
+  "versionType": "FAN",
+  "size": "M",
+  "color": "Red",
+  "sleeveType": "SHORT",
+  "price": 650000,
+  "compareAtPrice": 750000,
+  "isAvailable": true
+}
+
+
+DTO công khai không nhất thiết trả stockQuantity chính xác.
+19.4. OrderSummaryDto
+{
+  "orderCode": "KOF202610190001",
+  "status": "PROCESSING",
+  "paymentStatus": "PAID",
+  "totalAmount": 1330000,
+  "currency": "VND",
+  "placedAt": "2026-10-19T12:00:00.000Z"
+}
+
+
+19.5. Quy tắc xây dựng DTO trong NestJS
+- Request DTO dùng class-validator để kiểm tra dữ liệu.
+- Dùng class-transformer nếu cần chuyển đổi kiểu đầu vào.
+- Response DTO chỉ chứa trường được phép trả ra ngoài.
+- Không trả trực tiếp TypeORM Entity, vì Entity có thể chứa trường nội bộ như passwordHash, dữ liệu thanh toán hoặc quan hệ không cần thiết.
+- Dùng ValidationPipe với whitelist: true và forbidNonWhitelisted: true để từ chối trường ngoài hợp đồng API.
+
+20. Ví dụ triển khai Request DTO trong NestJS
+Đây là cách chuyển tài liệu API thành code thực tế.
+20.1. create-product-variant.dto.ts
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export enum VersionType {
+  FAN = 'FAN',
+  PLAYER = 'PLAYER',
+  RETRO = 'RETRO',
+  CUSTOM = 'CUSTOM',
+}
+
+export enum SleeveType {
+  SHORT = 'SHORT',
+  LONG = 'LONG',
+  NA = 'NA',
+}
+
+export class CreateProductVariantDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  sku: string;
+
+  @IsEnum(VersionType)
+  versionType: VersionType;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  size: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  color?: string;
+
+  @IsEnum(SleeveType)
+  sleeveType: SleeveType;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  price: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  compareAtPrice?: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  stockQuantity: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+
+Lưu ý: Với giá trị tiền có kiểu MySQL DECIMAL, nên cân nhắc xử lý tiền bằng số nguyên VND hoặc decimal string/thư viện decimal để tránh sai số số thực. DTO trên minh họa việc validate đầu vào, chưa phải toàn bộ xử lý tiền của hệ thống.
+20.2. create-order.dto.ts
+import {
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsEnum,
+  Min,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export enum PaymentMethod {
+  COD = 'COD',
+  BANK_TRANSFER = 'BANK_TRANSFER',
+  ONLINE = 'ONLINE',
+}
+
+export class CreateOrderItemDto {
+  @IsString()
+  @IsNotEmpty()
+  productVariantId: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  quantity: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  customName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  customNumber?: string;
+}
+
+export class CreateOrderDto {
+  @IsOptional()
+  @IsString()
+  addressId?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  recipientName: string;
+
+  @IsString()
+  @IsNotEmpty()
+  recipientPhone: string;
+
+  @IsEnum(PaymentMethod)
+  paymentMethod: PaymentMethod;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  customerNote?: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateOrderItemDto)
+  items: CreateOrderItemDto[];
+}
+
+
+Nếu sử dụng shippingAddress trực tiếp thay cho addressId, hãy bổ sung DTO địa chỉ lồng nhau và xác thực quy tắc chọn địa chỉ. Đồng thời kiểm tra danh sách items không rỗng và xử lý việc gửi trùng variant theo chính sách của bạn.
+20.3. Bật validation toàn cục trong main.ts
+import { ValidationPipe } from '@nestjs/common';
+
+app.setGlobalPrefix('api/v1');
+
+app.useGlobalPipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+);
+
+
+Nhờ vậy, các trường ngoài DTO sẽ không được chấp nhận âm thầm. Bạn cũng nên cấu hình exception filter và response interceptor nếu muốn toàn hệ thống dùng chung một cấu trúc response.
+
+21. HTTP status code cần thống nhất
+Status	Ý nghĩa	Trường hợp
+200 OK	Thành công	Lấy dữ liệu, cập nhật
+201 Created	Tạo thành công	Đăng ký, tạo sản phẩm, tạo đơn
+202 Accepted	Đã tiếp nhận xử lý bất đồng bộ	Tạo job AI try-on
+204 No Content	Thành công, không có body	Xóa tài nguyên
+400 Bad Request	Request không hợp lệ	Sai DTO, tham số sai
+401 Unauthorized	Chưa xác thực	Token thiếu/hết hạn
+403 Forbidden	Không đủ quyền	CUSTOMER gọi API Admin
+404 Not Found	Không tìm thấy	Sản phẩm, đơn hàng không tồn tại hoặc không được phép xem
+409 Conflict	Xung đột trạng thái/dữ liệu	SKU trùng, hết hàng, trạng thái không phù hợp
+413 Payload Too Large	File quá lớn	Upload ảnh vượt giới hạn
+422 Unprocessable Entity	Dữ liệu hợp lệ về cấu trúc nhưng không thỏa nghiệp vụ, nếu chọn dùng mã này	Tùy quy ước dự án
+429 Too Many Requests	Quá nhiều request	Giới hạn đăng nhập, AI try-on
+500 Internal Server Error	Lỗi nội bộ	Lỗi chưa xử lý
+Ví dụ lỗi hết hàng:
+{
+  "success": false,
+  "statusCode": 409,
+  "message": "Sản phẩm không đủ số lượng tồn kho",
+  "error": "Conflict",
+  "details": [
+    {
+      "field": "items[0].quantity",
+      "messages": [
+        "Số lượng yêu cầu vượt quá tồn kho hiện tại"
+      ]
+    }
+  ],
+  "timestamp": "2026-10-19T12:00:00.000Z",
+  "path": "/api/v1/orders"
+}
+
+
+
+22. Quyền truy cập API
+
+Public — Không cần đăng nhập
+
+Danh sách sản phẩm đã xuất bản, chi tiết đội bóng, mùa giải, giải đấu, mẫu áo, đánh giá công khai và đăng nhập/đăng ký.
+
+
+
+
+CUSTOMER — Khách hàng đăng nhập
+
+Hồ sơ, địa chỉ, giỏ hàng, yêu thích, đơn hàng của chính mình, thanh toán của mình, đánh giá và ảnh AI try-on của mình.
+
+
+
+
+ADMIN — Quản trị viên
+
+Quản lý sản phẩm, variant, tồn kho, ảnh, catalog, đơn hàng, người dùng, đánh giá, thanh toán và dashboard.
+
+
+
+
+SePay — Webhook hệ thống
+
+Endpoint riêng, xác thực theo cơ chế của nhà cung cấp và xử lý giao dịch an toàn. Không cấp quyền gọi webhook cho người dùng thông thường.
+
+
+
+23. Một số quy tắc nghiệp vụ phải chốt trước khi code
+Đây là các điểm dễ phát sinh lỗi nếu chỉ thiết kế endpoint mà chưa thống nhất cách xử lý.
+
+1. Giá và tồn kho: backend là nguồn dữ liệu có thẩm quyền. Khi tạo đơn, cần đọc lại giá, kiểm tra số lượng và cập nhật kho nguyên tử trong transaction để tránh hai khách mua cùng số hàng cuối cùng.
+
+2. Đơn hàng: order_items cần lưu snapshot tên sản phẩm, SKU, size, phiên bản, tên/số in và đơn giá tại thời điểm mua. Không phụ thuộc hoàn toàn vào dữ liệu sản phẩm hiện tại.
+
+3. Thanh toán: tách orders.status, orders.payment_status và payments.status. Không đánh dấu thanh toán thành công chỉ dựa vào request từ frontend.
+
+4. Webhook: xử lý idempotent, xác thực nguồn gửi, đối chiếu mã và số tiền, lưu giao dịch vào payment_transactions, xử lý webhook gửi lặp và có quy trình đối soát.
+
+5. Ảnh: file thật được lưu trong uploads/ ở môi trường phát triển; database lưu metadata. Khi xóa ảnh, cần kiểm tra ảnh có đang được sản phẩm hoặc mẫu áo tham chiếu không.
+
+6. Bảo mật dữ liệu: người dùng chỉ được truy cập địa chỉ, đơn hàng, wishlist và try-on job của mình. Dùng Guard và kiểm tra quyền sở hữu tài nguyên ở backend.
+
+7. AI try-on: đặt giới hạn upload, giới hạn tần suất, timeout, thời gian lưu ảnh và quyền truy cập kết quả.
+
+8. API list: mọi danh sách lớn phải có phân trang, lọc và sắp xếp. Không trả toàn bộ sản phẩm, cầu thủ hoặc đơn hàng trong một request.
+
+24. Thứ tự triển khai API đề xuất
+Để không bị quá tải khi xây dựng KickOff Store, nên chia công việc thành các giai đoạn sau:
+1. Giai đoạn 1 — Nền tảng: Authentication, Users, Media Upload.
+2. Giai đoạn 2 — Catalog: Teams, Competitions, Seasons, Players, Kit Designs.
+3. Giai đoạn 3 — Thương mại: Products, Product Variants, Product Images, Cart, Wishlist.
+4. Giai đoạn 4 — Đặt hàng: Orders, Order Items, tính phí giao hàng, kiểm soát tồn kho.
+5. Giai đoạn 5 — Thanh toán: Payments, SePay Webhook, Payment Transactions, đối soát.
+6. Giai đoạn 6 — Tính năng mở rộng: Reviews, Custom Designs, AI Try-On.
+7. Giai đoạn 7 — Quản trị: Admin Dashboard, báo cáo doanh thu, thống kê và nhật ký thao tác.
+Sau khi triển khai, nên mô tả API bằng Swagger/OpenAPI qua @nestjs/swagger để frontend React có tài liệu request/response cập nhật và có thể thử endpoint trực tiếp.
+
+Kết luận: Đây là bộ khung API khá đầy đủ cho KickOff Store. Trước khi code toàn bộ, nên khóa ba hợp đồng quan trọng nhất: ProductDetailDto, CreateOrderDto và luồng Payment/SePay Webhook. Chúng quyết định phần lớn cách frontend hiển thị lựa chọn áo, cách đặt hàng và cách xác nhận thanh toán an toàn.

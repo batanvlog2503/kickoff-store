@@ -1,0 +1,388 @@
+3. Chốt thiết kế database MySQL — KickOff Store
+Mình sẽ chốt database theo đúng phạm vi project của bạn: website bán áo bóng đá giao diện trắng đỏ, có kho áo lịch sử, trang chi tiết nhiều hình ảnh, chọn size và số áo, giỏ hàng, đặt hàng, trang Admin upload ảnh và tính năng AI thử áo.
+
+Database được chia thành 6 nhóm với 22 bảng. Thiết kế này đủ để bắt đầu xây dựng Entity TypeORM và API bằng NestJS, đồng thời vẫn có thể mở rộng sau này.
+
+Quy ước:
+- PK: khóa chính.
+- FK: khóa ngoại.
+- UQ: giá trị duy nhất.
+- NULL: trường có thể để trống.
+- Các trường id dùng BIGINT UNSIGNED AUTO_INCREMENT, trừ khi ghi chú khác.
+- Các trường thời gian thường dùng created_at, updated_at khi cần theo dõi thay đổi.
+1. Tổng quan 22 bảng
+Nhóm	Bảng
+Người dùng	users, user_addresses
+Dữ liệu bóng đá	competitions, teams, team_competitions, seasons, players
+Mẫu áo và hình ảnh	media_assets, kit_designs, kit_players, kit_images
+Cửa hàng	products, product_variants, product_images
+Giỏ hàng và đơn hàng	carts, cart_items, orders, order_items
+Cá nhân hóa	wishlists, reviews, custom_designs, try_on_jobs
+Các bảng này bao gồm cả chức năng cốt lõi và chức năng mở rộng. Không nhất thiết phải code tất cả trong đợt đầu.
+2. Chi tiết từng bảng và các field
+Nhóm A — Người dùng
+1. users — Tài khoản người dùng
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID người dùng
+full_name	VARCHAR(150)	Họ tên
+email	VARCHAR(255) UQ	Email đăng nhập
+password_hash	VARCHAR(255)	Mật khẩu đã hash
+phone	VARCHAR(30) NULL	Số điện thoại
+avatar_url	VARCHAR(2048) NULL	URL ảnh đại diện
+role	ENUM	CUSTOMER, ADMIN
+status	ENUM	ACTIVE, INACTIVE, BANNED
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+2. user_addresses — Địa chỉ giao hàng
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID địa chỉ
+user_id	BIGINT FK	Người sở hữu địa chỉ
+recipient_name	VARCHAR(150)	Tên người nhận
+phone	VARCHAR(30)	Số điện thoại nhận hàng
+province	VARCHAR(100)	Tỉnh/thành
+district	VARCHAR(100)	Quận/huyện
+ward	VARCHAR(100)	Phường/xã
+address_line	VARCHAR(255)	Địa chỉ cụ thể
+is_default	BOOLEAN	Địa chỉ mặc định
+created_at	DATETIME	Ngày tạo
+Quan hệ: một người dùng có nhiều địa chỉ.
+
+Nhóm B — Dữ liệu bóng đá
+3. competitions — Giải đấu
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID giải đấu
+name	VARCHAR(150)	Tên giải đấu
+slug	VARCHAR(180) UQ	Đường dẫn thân thiện
+country	VARCHAR(100) NULL	Quốc gia hoặc khu vực
+competition_type	ENUM	LEAGUE, CUP, INTERNATIONAL
+logo_asset_id	BIGINT FK NULL	Logo giải đấu
+description	TEXT NULL	Mô tả
+is_active	BOOLEAN	Đang sử dụng hay không
+created_at	DATETIME	Ngày tạo
+Ví dụ: Premier League, La Liga, World Cup, Euro.
+4. teams — Câu lạc bộ và đội tuyển
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID đội bóng
+name	VARCHAR(150)	Tên đội
+slug	VARCHAR(180) UQ	Đường dẫn
+team_type	ENUM	CLUB, NATIONAL
+country	VARCHAR(100) NULL	Quốc gia
+city	VARCHAR(100) NULL	Thành phố
+founded_year	SMALLINT NULL	Năm thành lập
+logo_asset_id	BIGINT FK NULL	Logo đội
+banner_asset_id	BIGINT FK NULL	Ảnh banner
+description	TEXT NULL	Mô tả
+is_active	BOOLEAN	Trạng thái
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+Ví dụ: Real Madrid là CLUB, Brazil là NATIONAL.
+5. seasons — Mùa giải
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID mùa giải
+name	VARCHAR(30) UQ	Tên, ví dụ 2024-2025
+start_year	SMALLINT NULL	Năm bắt đầu
+end_year	SMALLINT NULL	Năm kết thúc
+created_at	DATETIME	Ngày tạo
+6. team_competitions — Đội bóng tham gia giải đấu
+Bảng trung gian giải quyết quan hệ nhiều-nhiều giữa đội bóng và giải đấu.
+Field	Kiểu dữ liệu	Ý nghĩa
+team_id	BIGINT PK, FK	Đội bóng
+competition_id	BIGINT PK, FK	Giải đấu
+season_id	BIGINT PK, FK	Mùa giải
+Khóa chính ghép: (team_id, competition_id, season_id).
+
+Ví dụ: Real Madrid tham gia La Liga mùa 2024–2025 và Champions League mùa 2024–2025 sẽ có hai bản ghi phù hợp.
+7. players — Cầu thủ
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID cầu thủ
+full_name	VARCHAR(150)	Tên cầu thủ
+slug	VARCHAR(180) UQ	Đường dẫn
+nationality	VARCHAR(100) NULL	Quốc tịch
+date_of_birth	DATE NULL	Ngày sinh
+portrait_asset_id	BIGINT FK NULL	Ảnh chân dung
+description	TEXT NULL	Thông tin cầu thủ
+created_at	DATETIME	Ngày tạo
+
+Nhóm C — Mẫu áo và hình ảnh
+8. media_assets — File ảnh và tài nguyên media
+Bảng này quản lý file được Admin upload hoặc file ảnh đầu vào/kết quả AI.
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID tài nguyên
+storage_key	VARCHAR(512) UQ	Đường dẫn/key trong dịch vụ lưu trữ
+public_url	VARCHAR(2048) NULL	URL truy cập ảnh
+original_filename	VARCHAR(255) NULL	Tên file ban đầu
+mime_type	VARCHAR(100)	Loại file
+file_size	BIGINT	Dung lượng byte
+width	INT NULL	Chiều rộng ảnh
+height	INT NULL	Chiều cao ảnh
+uploaded_by	BIGINT FK NULL	Người upload
+created_at	DATETIME	Ngày upload
+Lưu file trong object storage hoặc dịch vụ media; MySQL lưu metadata và tham chiếu đến file.
+9. kit_designs — Mẫu áo đấu
+Bảng này đại diện cho mẫu áo lịch sử hoặc mẫu áo mới, kể cả khi chưa bán.
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID mẫu áo
+team_id	BIGINT FK	Câu lạc bộ/đội tuyển
+season_id	BIGINT FK NULL	Mùa giải
+competition_id	BIGINT FK NULL	Giải đấu liên quan
+name	VARCHAR(200)	Tên mẫu áo
+slug	VARCHAR(220) UQ	Đường dẫn
+kit_type	ENUM	HOME, AWAY, THIRD, GOALKEEPER, SPECIAL
+design_type	ENUM	OFFICIAL, RETRO, CUSTOM, REPLICA
+manufacturer	VARCHAR(100) NULL	Hãng sản xuất
+release_year	SMALLINT NULL	Năm phát hành
+description	TEXT NULL	Mô tả mẫu áo
+is_historical	BOOLEAN	Có thuộc kho lịch sử không
+is_published	BOOLEAN	Đã công khai chưa
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+Ví dụ: Real Madrid Home 2024–2025, Real Madrid Away 2024–2025.
+10. kit_players — Cầu thủ gắn với mẫu áo
+Field	Kiểu dữ liệu	Ý nghĩa
+kit_design_id	BIGINT PK, FK	Mẫu áo
+player_id	BIGINT PK, FK	Cầu thủ
+shirt_number	TINYINT NULL	Số áo cầu thủ
+note	VARCHAR(255) NULL	Ghi chú
+Khóa chính ghép: (kit_design_id, player_id).
+
+Một mẫu áo có thể liên quan tới nhiều cầu thủ; một cầu thủ có thể liên quan đến nhiều mẫu áo trong sự nghiệp.
+11. kit_images — Ảnh của mẫu áo
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID ảnh
+kit_design_id	BIGINT FK	Mẫu áo
+media_asset_id	BIGINT FK	File ảnh
+image_type	ENUM	FRONT, BACK, LEFT, RIGHT, DETAIL, PLAYER, CAMPAIGN, OTHER
+alt_text	VARCHAR(255) NULL	Mô tả ảnh
+sort_order	INT	Thứ tự hiển thị
+is_primary	BOOLEAN	Ảnh đại diện chính
+Bảng này phục vụ thư viện ảnh nhiều góc nhìn và ảnh cầu thủ ở trang chi tiết áo.
+
+Nhóm D — Sản phẩm bán
+12. products — Sản phẩm
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID sản phẩm
+kit_design_id	BIGINT FK NULL	Mẫu áo gốc
+name	VARCHAR(200)	Tên sản phẩm
+slug	VARCHAR(220) UQ	Đường dẫn
+description	TEXT NULL	Mô tả bán hàng
+product_type	ENUM	JERSEY, CUSTOM_JERSEY, ACCESSORY
+status	ENUM	DRAFT, ACTIVE, INACTIVE, ARCHIVED
+is_featured	BOOLEAN	Sản phẩm nổi bật
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+Một mẫu áo có thể chưa được bán; khi cửa hàng quyết định bán mẫu đó thì tạo bản ghi trong products.
+13. product_variants — Biến thể sản phẩm
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID biến thể
+product_id	BIGINT FK	Sản phẩm
+sku	VARCHAR(100) UQ	Mã hàng
+version_type	ENUM	FAN, PLAYER, RETRO, CUSTOM
+size	VARCHAR(20)	Size S, M, L, XL...
+color	VARCHAR(50) NULL	Màu
+sleeve_type	ENUM	SHORT, LONG, NA
+price	DECIMAL(12,2)	Giá bán
+compare_at_price	DECIMAL(12,2) NULL	Giá gốc/giá so sánh
+stock_quantity	INT UNSIGNED	Tồn kho
+is_active	BOOLEAN	Đang kinh doanh
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+Ví dụ: một sản phẩm có biến thể size M Fan version và size M Player version, mỗi biến thể có SKU, giá và tồn kho riêng.
+14. product_images — Ảnh sản phẩm bán
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID ảnh
+product_id	BIGINT FK	Sản phẩm
+media_asset_id	BIGINT FK	File ảnh
+image_type	ENUM	MAIN, GALLERY, DETAIL, PLAYER, OTHER
+sort_order	INT	Thứ tự ảnh
+is_primary	BOOLEAN	Ảnh chính
+kit_images dùng cho kho mẫu áo; product_images dùng cho trang bán hàng. Hai bảng có mục đích khác nhau nên không cần gộp làm một.
+
+Nhóm E — Giỏ hàng và đơn hàng
+15. carts — Giỏ hàng
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID giỏ hàng
+user_id	BIGINT FK, UQ	Người sở hữu
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+Thiết kế MVP này cho phép mỗi người dùng có một giỏ hàng đang hoạt động.
+16. cart_items — Sản phẩm trong giỏ
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID dòng giỏ hàng
+cart_id	BIGINT FK	Giỏ hàng
+product_variant_id	BIGINT FK	Biến thể được chọn
+quantity	INT UNSIGNED	Số lượng
+custom_name	VARCHAR(20) NULL	Tên in áo
+custom_number	VARCHAR(3) NULL	Số in áo
+customization_json	JSON NULL	Tùy chọn thiết kế bổ sung
+created_at	DATETIME	Ngày thêm
+updated_at	DATETIME	Ngày cập nhật
+Tên/số áo phải được lưu ở dòng giỏ hàng vì hai chiếc áo cùng size có thể được in tên và số khác nhau.
+17. orders — Đơn hàng
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID đơn hàng
+order_code	VARCHAR(40) UQ	Mã đơn hiển thị
+user_id	BIGINT FK	Người đặt
+status	ENUM	PENDING, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED, RETURNED
+payment_method	ENUM	COD, BANK_TRANSFER, ONLINE
+payment_status	ENUM	UNPAID, PENDING, PAID, REFUNDED
+recipient_name	VARCHAR(150)	Tên người nhận tại thời điểm đặt
+recipient_phone	VARCHAR(30)	Số điện thoại nhận hàng
+shipping_address	TEXT	Địa chỉ giao hàng dạng snapshot
+subtotal	DECIMAL(12,2)	Tổng tiền hàng
+discount_amount	DECIMAL(12,2)	Tiền giảm giá
+shipping_fee	DECIMAL(12,2)	Phí vận chuyển
+total_amount	DECIMAL(12,2)	Tổng thanh toán
+customer_note	TEXT NULL	Ghi chú khách hàng
+placed_at	DATETIME	Ngày đặt
+updated_at	DATETIME	Ngày cập nhật
+Thông tin nhận hàng được lưu trực tiếp trong đơn để địa chỉ thay đổi sau này không làm sai lịch sử đơn hàng.
+18. order_items — Chi tiết đơn hàng
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID dòng đơn hàng
+order_id	BIGINT FK	Đơn hàng
+product_variant_id	BIGINT FK NULL	Biến thể tham chiếu
+product_name	VARCHAR(200)	Tên sản phẩm tại lúc mua
+sku	VARCHAR(100) NULL	SKU tại lúc mua
+size	VARCHAR(20) NULL	Size tại lúc mua
+version_type	VARCHAR(30) NULL	Phiên bản áo
+custom_name	VARCHAR(20) NULL	Tên in
+custom_number	VARCHAR(3) NULL	Số in
+unit_price	DECIMAL(12,2)	Đơn giá tại lúc mua
+quantity	INT UNSIGNED	Số lượng
+line_total	DECIMAL(12,2)	Tổng tiền dòng hàng
+Giá, tên và SKU cần được lưu thành snapshot để lịch sử đơn hàng vẫn chính xác nếu sản phẩm được sửa hoặc ngừng kinh doanh.
+
+Nhóm F — Cá nhân hóa và AI
+19. wishlists — Sản phẩm yêu thích
+Field	Kiểu dữ liệu	Ý nghĩa
+user_id	BIGINT PK, FK	Người dùng
+product_id	BIGINT PK, FK	Sản phẩm
+created_at	DATETIME	Ngày yêu thích
+Khóa chính ghép: (user_id, product_id) để tránh lưu trùng cùng một sản phẩm.
+20. reviews — Đánh giá sản phẩm
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID đánh giá
+user_id	BIGINT FK	Người đánh giá
+product_id	BIGINT FK	Sản phẩm
+order_item_id	BIGINT FK NULL	Dòng hàng đã mua, nếu có
+rating	TINYINT UNSIGNED	Điểm 1–5
+comment	TEXT NULL	Nội dung đánh giá
+status	ENUM	PENDING, PUBLISHED, HIDDEN
+created_at	DATETIME	Ngày tạo
+Nếu muốn đảm bảo chỉ khách đã mua mới được đánh giá, backend cần kiểm tra đơn hàng đã giao và người dùng sở hữu đơn đó.
+21. custom_designs — Thiết kế áo riêng
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID thiết kế
+user_id	BIGINT FK	Người thiết kế
+base_product_id	BIGINT FK NULL	Sản phẩm nền
+design_name	VARCHAR(150)	Tên thiết kế
+custom_name	VARCHAR(20) NULL	Tên in áo
+custom_number	VARCHAR(3) NULL	Số in áo
+options_json	JSON	Màu sắc, font, tùy chọn thiết kế
+preview_asset_id	BIGINT FK NULL	Ảnh xem trước
+status	ENUM	DRAFT, SAVED, ORDERED
+created_at	DATETIME	Ngày tạo
+updated_at	DATETIME	Ngày cập nhật
+22. try_on_jobs — Tác vụ AI thử áo
+Field	Kiểu dữ liệu	Ý nghĩa
+id	BIGINT PK	ID tác vụ
+user_id	BIGINT FK	Người yêu cầu
+kit_design_id	BIGINT FK NULL	Mẫu áo được chọn
+product_id	BIGINT FK NULL	Sản phẩm được chọn
+input_asset_id	BIGINT FK	Ảnh người dùng upload
+result_asset_id	BIGINT FK NULL	Ảnh AI trả về
+provider	VARCHAR(100) NULL	Dịch vụ AI
+provider_job_id	VARCHAR(255) NULL	ID tác vụ ở nhà cung cấp
+status	ENUM	PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED
+error_message	TEXT NULL	Lỗi xử lý
+created_at	DATETIME	Ngày tạo
+completed_at	DATETIME NULL	Ngày hoàn tất
+
+3. Quan hệ giữa các bảng
+Đây là phần quan trọng nhất để bạn vẽ ERD và khai báo quan hệ trong TypeORM.
+3.1. Quan hệ dữ liệu bóng đá
+Bảng A	Quan hệ	Bảng B	Ý nghĩa
+teams	1 — N	kit_designs	Một đội có nhiều mẫu áo
+seasons	1 — N	kit_designs	Một mùa giải có nhiều mẫu áo
+competitions	1 — N	kit_designs	Một giải đấu có nhiều mẫu áo liên quan
+teams	N — N	competitions	Thông qua team_competitions theo mùa
+kit_designs	N — N	players	Thông qua kit_players
+kit_designs	1 — N	kit_images	Một mẫu áo có nhiều ảnh
+media_assets	1 — N	kit_images	Một file ảnh có thể được tham chiếu bởi nhiều bản ghi ảnh
+3.2. Quan hệ cửa hàng
+Bảng A	Quan hệ	Bảng B	Ý nghĩa
+kit_designs	1 — N	products	Một mẫu áo có thể có nhiều sản phẩm kinh doanh
+products	1 — N	product_variants	Một sản phẩm có nhiều biến thể
+products	1 — N	product_images	Một sản phẩm có nhiều ảnh
+media_assets	1 — N	product_images	Ảnh sản phẩm tham chiếu file đã upload
+users	1 — N	user_addresses	Một người dùng có nhiều địa chỉ
+users	1 — 1	carts	Một người dùng có một giỏ hàng hoạt động
+carts	1 — N	cart_items	Một giỏ hàng có nhiều dòng hàng
+product_variants	1 — N	cart_items	Một biến thể xuất hiện trong nhiều giỏ hàng
+users	1 — N	orders	Một người dùng có nhiều đơn hàng
+orders	1 — N	order_items	Một đơn hàng có nhiều dòng hàng
+product_variants	1 — N	order_items	Một biến thể có thể xuất hiện trong nhiều đơn hàng
+3.3. Quan hệ cá nhân hóa và AI
+Bảng A	Quan hệ	Bảng B	Ý nghĩa
+users	N — N	products	Thông qua wishlists
+users	1 — N	reviews	Người dùng có thể viết nhiều đánh giá
+products	1 — N	reviews	Một sản phẩm có nhiều đánh giá
+users	1 — N	custom_designs	Một người dùng có nhiều thiết kế riêng
+products	1 — N	custom_designs	Một sản phẩm có thể được dùng làm mẫu nền
+users	1 — N	try_on_jobs	Một người dùng có nhiều tác vụ AI
+kit_designs	1 — N	try_on_jobs	Một mẫu áo có thể được dùng để thử nhiều lần
+media_assets	1 — N	try_on_jobs	File ảnh có thể được tham chiếu làm ảnh đầu vào hoặc kết quả
+4. Sơ đồ ERD tổng quan
+#chatgpt-mermaid-_r_3mf_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_3mf_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_3mf_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_3mf_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-_r_3mf_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-_r_3mf_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_3mf_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_3mf_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_3mf_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_3mf_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_3mf_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_3mf_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_3mf_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_3mf_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-_r_3mf_ p{margin:0;}#chatgpt-mermaid-_r_3mf_ .entityBox{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_3mf_ .relationshipLabelBox{fill:rgb(243, 243, 243);opacity:0.7;background-color:rgb(243, 243, 243);}#chatgpt-mermaid-_r_3mf_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-_r_3mf_ .labelBkg{background-color:rgba(243, 243, 243, 0.5);}#chatgpt-mermaid-_r_3mf_ .edgeLabel{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-_r_3mf_ .edgeLabel .label rect{fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_3mf_ .edgeLabel .label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_3mf_ .edgeLabel .label{fill:rgb(83, 154, 248);font-size:14px;}#chatgpt-mermaid-_r_3mf_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_3mf_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-_r_3mf_ .node rect,#chatgpt-mermaid-_r_3mf_ .node circle,#chatgpt-mermaid-_r_3mf_ .node ellipse,#chatgpt-mermaid-_r_3mf_ .node polygon{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-_r_3mf_ .relationshipLine{stroke:rgb(143, 143, 143);stroke-width:1px;fill:none;}#chatgpt-mermaid-_r_3mf_ .marker{fill:none!important;stroke:rgb(143, 143, 143)!important;stroke-width:1;}#chatgpt-mermaid-_r_3mf_ [data-look=neo].labelBkg{background-color:rgba(243, 243, 243, 0.5);}#chatgpt-mermaid-_r_3mf_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_3mf_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_3mf_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_3mf_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_3mf_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_3mf_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_3mf_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_3mf_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_3mf_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}USERSUSER_ADDRESSESCARTSCART_ITEMSORDERSORDER_ITEMSCOMPETITIONSTEAM_COMPETITIONSTEAMSSEASONSKIT_DESIGNSKIT_IMAGESKIT_PLAYERSPLAYERSPRODUCTSPRODUCT_VARIANTSPRODUCT_IMAGESWISHLISTSREVIEWSCUSTOM_DESIGNSTRY_ON_JOBSMEDIA_ASSETShasownscontainsplacescontainsincludesparticipatesscheduleshasidentifiesrelateshasfeatureswearssourcesoffersdisplaysselectedpurchasedsavessavedwritesreceivescreatesrequestsreferencedreferenced
+
+
+
+
+
+Sơ đồ thể hiện các quan hệ chính. media_assets còn được tham chiếu bởi logo đội bóng, logo giải đấu, ảnh cầu thủ, ảnh xem trước thiết kế và ảnh đầu vào/kết quả AI.
+5. Các quy tắc database cần chốt thêm
+Để tránh lỗi khi triển khai thật, mình khuyên bạn áp dụng các quy tắc sau:
+1. Mỗi biến thể có SKU duy nhất. Giá và tồn kho được quản lý ở product_variants, không quản lý chung ở products.
+2. Đơn hàng lưu snapshot. order_items giữ tên, size, SKU và giá tại thời điểm mua, kể cả khi sản phẩm thay đổi sau này.
+3. Tạo đơn hàng bằng transaction. Kiểm tra tồn kho, trừ kho và lưu đơn hàng phải được xử lý nhất quán trong một transaction.
+4. Không xóa lịch sử đơn hàng tùy tiện. Sản phẩm ngừng kinh doanh nên chuyển trạng thái thay vì xóa cứng.
+5. Tách ảnh mẫu áo khỏi ảnh sản phẩm. Một bên phục vụ kho lưu trữ; bên kia phục vụ việc bán hàng.
+6. Bảo vệ dữ liệu AI. Người dùng chỉ được xem tác vụ và ảnh riêng của mình; có chính sách xóa ảnh đầu vào và ảnh kết quả.
+7. Thêm bảng inventory_movements trước khi quản lý kho thực tế. Bảng này ghi lại các lần nhập, xuất, hoàn hàng và điều chỉnh tồn kho.
+Một điểm nữa: team_competitions nên sử dụng season_id làm khóa ngoại bắt buộc như thiết kế ở trên, thay vì dùng chuỗi tên mùa giải. Cách này giúp tránh dữ liệu trùng và sai chính tả.
+6. Nên triển khai bảng nào trước?
+Thứ tự mình đề xuất để bắt đầu code NestJS + TypeORM:
+Đợt 1
+Dữ liệu hiển thị sản phẩm
+
+users, competitions, teams, seasons, players, media_assets, kit_designs, kit_images, products, product_variants, product_images.
+
+
+
+Đợt 2
+Mua hàng
+
+user_addresses, carts, cart_items, orders, order_items.
+
+
+
+Đợt 3
+Tính năng mở rộng
+
+team_competitions, kit_players, wishlists, reviews, custom_designs, try_on_jobs.
+
+
+
+Kết luận: đây là cấu trúc database đề xuất để chốt cho KickOff Store. Trước khi tạo Entity, cần rà soát kiểu dữ liệu, khóa ngoại, quy tắc xóa và migration theo đúng phiên bản MySQL bạn dùng. Sau đó có thể triển khai từng nhóm Entity và module NestJS mà không cần viết toàn bộ 22 bảng cùng lúc
+
+
+1. Cấu trúc bảng player_images
+Field	Type	Ràng buộc	Ý nghĩa
+id	BIGINT	PK, AUTO_INCREMENT	ID bản ghi ảnh
+player_id	BIGINT	FK → players.id, NOT NULL	Cầu thủ sở hữu ảnh
+media_asset_id	BIGINT	FK → media_assets.id, NOT NULL	File ảnh được sử dụng
+image_type	ENUM	NOT NULL	Loại ảnh cầu thủ
+is_primary	BOOLEAN	DEFAULT FALSE	Có phải ảnh đại diện chính không
+sort_order	INT	DEFAULT 0	Thứ tự hiển thị
+created_at	DATETIME	NOT NULL	Thời điểm tạo
+updated_at	DATETIME	NOT NULL	Thời điểm cập nhật
