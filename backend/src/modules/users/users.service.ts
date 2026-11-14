@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UserResponseDto } from './dto/user.response.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -6,6 +10,7 @@ import { User } from '../../entities/user.entity.js';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { plainToInstance } from 'class-transformer';
+import { UpdateUserDto } from './dto/update-user.dto.js';
 @Injectable()
 export class UsersService {
   constructor(
@@ -39,5 +44,49 @@ export class UsersService {
     return plainToInstance(UserResponseDto, users, {
       excludeExtraneousValues: true,
     });
+  }
+
+  async update(id: string, dto: UpdateUserDto): Promise<UserResponseDto> {
+    const user = await this.userRepository.findOneBy({ id });
+
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy người dùng');
+    }
+
+    Object.assign(user, dto); // chỉ ghi đè các field trong dto
+
+    const savedUser = await this.userRepository.save(user);
+
+    return plainToInstance(UserResponseDto, savedUser, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async findById(id: string): Promise<UserResponseDto> {
+    if (!id) {
+      throw new NotFoundException('Id không tồn tại');
+    }
+
+    const user = await this.userRepository.findOneBy({ id });
+
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy người dùng');
+    }
+    return plainToInstance(UserResponseDto, user, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  async findByEmail(email: string): Promise<User> {
+    if (!email) {
+      throw new NotFoundException('email không tồn tại');
+    }
+
+    const user = await this.userRepository.findOneBy({ email });
+
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy người dùng');
+    }
+    return user;
   }
 }

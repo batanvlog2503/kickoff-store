@@ -9,3 +9,14 @@ npm i --save class-validator class-transformer
 npm install @nestjs/passport @nestjs/jwt passport passport-local passport-jwt bcrypt 
 npm install @types/passport-jwt @types/passport-local --save-dev 
 npm install -D @types/bcrypt
+npm install @nestjs/jwt
+npm install @nestjs/passport passport passport-jwt
+npm install -D @types/passport-jwt
+npm install ioredis
+npm install @keyv/redis cacheable
+npm install @nestjs/cache-manager cache-manager
+npm list @nestjs/cache-manager cache-manager @keyv/redis keyv
+npm install multer
+npm install -D @types/multer
+npm install @nestjs/platform-express
+npm install -D @types/cookie-parser 

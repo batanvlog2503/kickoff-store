@@ -1,0 +1,51 @@
+
+
+1. Chi tiết phiên đăng nhập
+Key: session:<sessionId>:<role>
+Value: object ISessionData (lưu dạng JSON)
+
+json
+{
+  "userId": "12",
+  "deviceId": "TW96aWxsYS81LjAgLi4uOjo6MQ==",
+  "refreshToken": "9f3a...64 ký tự hex",
+  "csrfToken": "b71c...64 ký tự hex",
+  "createdAt": 1763131200000,
+  "lastUsed": 1763131200000,
+  "wasUsed": false,
+  "isRevoked": false,
+  "expiresAt": 1765723200000
+}
+
+2. Tra phiên từ RefreshToken
+
+Key: refresh_token:<refreshToken>:<role>
+Value: chuỗi sessionId
+
+"a41f09c2d7e3b8561f0c9a2e4d7b3c18"
+// lưu trong cookie
+Dùng khi gọi /auth/refresh: có refresh token (từ cookie) thì tra ra sessionId, rồi đọc key số 1.
+
+// có thể lấy sessionData thông qua session
+
+
+3. Danh sách phiên của một user
+
+Key: user:<userId>:sessions:<role>
+Value: mảng sessionId
+
+json
+["a41f09c2d7e3b8561f0c9a2e4d7b3c18", "c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8"]
+
+Dùng để biết user đang có những phiên nào (giới hạn 5, đăng xuất mọi thiết bị).
+
+Quan hệ giữa 3 key
+user:12:sessions:CUSTOMER  → [sid1, sid2]
+                               │
+session:sid1:CUSTOMER      ←───┘  (chi tiết phiên)
+                               ↑
+refresh_token:9f3a...:CUSTOMER → "sid1" 
+
+TTL
+
+Cả 3 key nên có TTL bằng thời hạn refresh token (30 ngày). Nhớ đổi sang mili giây nếu cache-manager v5+.

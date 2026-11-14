@@ -1,0 +1,31 @@
+revokeExistingDeviceSession có nghĩa là: trước khi tạo phiên đăng nhập mới, thu hồi phiên cũ của chính thiết bị này (nếu có).
+
+Vấn đề nó giải quyết
+
+Mỗi lần login, hệ thống tạo một phiên mới (session + refresh token) và lưu vào Redis. Nếu cùng một thiết bị đăng nhập nhiều lần mà không dọn phiên cũ thì:
+
+Redis tích tụ phiên rác của cùng một máy (mỗi lần login thêm một cái).
+Danh sách phiên của user phình ra, nhanh chạm giới hạn MAX_SESSION_PER_USER = 5 dù thực tế chỉ có 1 thiết bị.
+Refresh token cũ của thiết bị đó vẫn dùng được, tạo lỗ hổng không cần thiết.
+Ví dụ
+
+User A đăng nhập trên laptop (deviceId = X), tạo sid = 1. Hôm sau login lại trên chính laptop đó:
+
+Không revoke: có sid = 1 và sid = 2 cùng thuộc laptop, phiên 1 là rác.
+Có revoke: tìm phiên của deviceId = X, xóa sid = 1, rồi tạo sid = 2. Mỗi thiết bị chỉ giữ một phiên.
+Các bước bên trong hàm
+1. Lấy danh sách sid của user:  user:<id>:sessions
+2. Duyệt từng sid, đọc session:<sid>
+3. Nếu session.deviceId === context.deviceId → xóa session đó
+4. Cập nhật lại danh sách sid (bỏ sid vừa xóa)
+5. return context
+
+Vì vậy deviceId được tính từ user-agent + IP ở bước tạo context: để nhận ra “đây là cùng một thiết bị đăng nhập lại”.
+
+Liên quan tới MAX_SESSION_PER_USER
+
+Bước kế tiếp thường là giới hạn số phiên: nếu user đã có đủ 5 thiết bị khác nhau thì thu hồi phiên cũ nhất trước khi thêm cái mới. Revoke theo thiết bị chạy trước, giới hạn số phiên chạy sau.
+
+Lưu ý
+
+deviceId bằng user-agent + IP khá yếu: đổi mạng (wifi sang 4G) thì IP đổi, hệ thống coi là thiết bị mới. Với đồ án thì chấp nhận được, thực tế thường dùng một deviceId ngẫu nhiên do client sinh ra và lưu lại.

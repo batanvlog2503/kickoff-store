@@ -1,0 +1,37 @@
+Guard là lớp chặn cửa trước controller: nó quyết định request có được đi tiếp vào route hay không. Trả true thì cho qua, trả false hoặc ném lỗi thì request bị từ chối (401/403) và controller không chạy.
+
+Vị trí trong luồng
+Request → Guard → Pipe (ValidationPipe) → Controller → Service
+
+Guard chạy trước pipe validate, nên request chưa đăng nhập bị chặn từ sớm, không tốn công kiểm tra dữ liệu.
+
+Guard làm những việc gì
+Guard	Câu hỏi nó trả lời	Lỗi khi sai
+JwtAuthGuard	Bạn là ai? Token có hợp lệ, phiên còn sống không?	401 Unauthorized
+RolesGuard	Bạn có quyền làm việc này không (ví dụ ADMIN)?	403 Forbidden
+
+Phân biệt: 401 = chưa xác thực (không biết bạn là ai), 403 = đã biết bạn là ai nhưng không đủ quyền.
+
+Cách dùng
+ts
+@UseGuards(JwtAuthGuard)             // phải đăng nhập
+@Get('me')
+me(@CurrentUser() user: ITokenContext) { ... }
+
+@Roles(UserRole.ADMIN)
+@UseGuards(JwtAuthGuard, RolesGuard) // phải đăng nhập và là ADMIN
+@Get()
+findAll() { ... }
+
+Thứ tự trong @UseGuards quan trọng: JwtAuthGuard chạy trước để gắn req.user, rồi RolesGuard mới đọc req.user.role.
+
+Guard và Strategy khác nhau thế nào
+Strategy: cách kiểm tra (đọc token ở đâu, verify thế nào, kiểm tra Redis ra sao).
+Guard: công tắc gắn vào route để kích hoạt strategy đó. AuthGuard('jwt') gọi JwtStrategy.
+Có thể gắn ở các mức
+Một endpoint: @UseGuards(...) trên method.
+Cả controller: @UseGuards(...) trên class (mọi route trong đó đều bị bảo vệ).
+Toàn app: đăng ký global bằng APP_GUARD, rồi dùng decorator @Public() để mở riêng các route như login/register. Cách này an toàn hơn vì quên gắn guard thì route vẫn được bảo vệ.
+Vì sao cần guard mà không check trong service
+
+Guard tách việc “ai được vào” ra khỏi logic nghiệp vụ, nên controller/service chỉ lo nghiệp vụ, và nhìn decorator trên route là biết ngay route đó yêu cầu quyền gì. Đồng thời, Admin API phải được bảo vệ bằng guard ở backend, không chỉ ẩn nút trên giao diện (đúng như tài liệu yêu cầu của bạn đã ghi).

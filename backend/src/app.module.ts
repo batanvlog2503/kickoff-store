@@ -7,6 +7,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { CacheModule } from '@nestjs/cache-manager';
+import { createKeyv } from '@keyv/redis';
 
 @Module({
   imports: [
@@ -34,6 +36,17 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         autoLoadEntities: true,
         synchronize: true,
         logging: true,
+      }),
+    }),
+    CacheModule.registerAsync({
+      isGlobal: true,
+      // hãy tạo hệ thống cache cho application của tôi
+      useFactory: async () => ({
+        stores: [
+          createKeyv('redis://127.0.0.1:6379', {
+            namespace: 'kickoff',
+          }),
+        ],
       }),
     }),
   ],
