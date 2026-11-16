@@ -29,7 +29,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
   async validate(payload: IJwtPayload): Promise<AuthUser> {
     const session = await this.cacheManager.get<ISessionData>(
-      `session:${payload.sid}:${payload.role}`,
+      `session:${payload.sid}`,
     );
     if (!session || session.isRevoked) {
       throw new UnauthorizedException('Phiên đăng nhập đã bị thu hồi');

@@ -1,0 +1,71 @@
+Phần response.cookie(...) bảo server đặt một cookie vào trình duyệt của người dùng, chứa refresh token. Server gửi header Set-Cookie kèm response, trình duyệt tự lưu lại, và những lần sau tự gửi lên server khi gọi đúng đường dẫn được chỉ định.
+
+ts
+response.cookie(REFRESH_TOKEN_COOKIE_NAME, context.refreshToken, { ...options });
+//              tên cookie                  giá trị (refresh token)
+Từng option
+Option	Ý nghĩa
+httpOnly: true	JavaScript trên trang web không đọc được cookie này (document.cookie không thấy). Nếu web bị XSS, kẻ xấu cũng không lấy được refresh token.
+secure: false	Cookie được gửi cả qua HTTP. Chỉ ổn ở local; khi deploy HTTPS phải đặt true để cookie chỉ đi qua kết nối mã hóa.
+sameSite: 'lax'	Trình duyệt không gửi cookie trong request từ trang web khác (trừ điều hướng thông thường). Giảm nguy cơ CSRF.
+maxAge	Cookie sống bao lâu, tính bằng mili giây (ở đây 30 ngày). Hết hạn thì trình duyệt tự xóa.
+path	Cookie chỉ được gửi khi URL bắt đầu bằng đường dẫn này. Các API khác (/users, /products...) không mang theo cookie, giảm lộ token.
+Vì sao refresh token để trong cookie, còn access token trả trong JSON
+Access token (sống ngắn, 1h): frontend giữ trong bộ nhớ, tự gắn vào header Authorization: Bearer .... Lộ thì thiệt hại giới hạn.
+Refresh token (sống 30 ngày, giá trị cao): để trong cookie httpOnly để JavaScript không chạm tới được. Trình duyệt tự gửi nó khi frontend gọi /auth/refresh.
+
+Vì cookie tự động được gửi, nên mới cần csrfToken: frontend phải gửi kèm nó trong header khi refresh, chứng minh request xuất phát từ chính frontend của bạn chứ không phải trang lạ.
+
+Lỗi cần sửa
+
+path của bạn đang là '/v1/api/auth/refresh', nhưng URL thật là /api/v1/auth/refresh (prefix api/v1). Sai path thì trình duyệt không bao giờ gửi cookie khi gọi refresh. Sửa:
+
+ts
+path: '/api/v1/auth/refresh',
+
+Một lưu ý khi test: nếu frontend ở localhost:5173 gọi backend localhost:3000, fetch/axios phải bật withCredentials: true (và backend CORS bật credentials: true với origin cụ thể), nếu không trình duyệt sẽ không lưu/gửi cookie. Ngoài ra, expiresAt hiện là số giây còn lại, nên đặt tên expiresIn cho đúng nghĩa.
+
+Đúng, nhưng cần phân biệt: FE không bao giờ truy cập Redis. FE chỉ nhận csrfToken từ response login (do server trả), còn Redis là nơi server dùng để đối chiếu.
+
+Hai chiều của csrfToken
+
+Chiều 1: Server sinh, lưu Redis, trả cho FE (lúc login)
+
+generateCsrfToken → context.csrfToken = random 32 byte hex
+saveSession       → ghi vào Redis: session:<sid>:<role> = { ..., csrfToken }
+authResponse      → trả JSON { accessToken, csrfToken, ... } cho FE
+
+FE nhận csrfToken từ JSON này và giữ lại (state hoặc sessionStorage).
+
+Chiều 2: FE gửi lên, server đối chiếu với Redis (lúc refresh)
+
+FE gửi:   Cookie: kickoff_refresh_token=<rt>      (trình duyệt tự đính)
+          X-CSRF-Token: <csrfToken>               (FE tự gắn)
+
+Server:
+1. rt từ cookie  →  get refresh_token:<rt>:<role>  →  sessionId
+2. sessionId     →  get session:<sessionId>:<role> →  session
+3. so sánh header x-csrf-token === session.csrfToken
+   khác nhau → 403 Forbidden
+   khớp      → cấp access token mới
+
+   Cookie được dùng ở một chỗ duy nhất trong thiết kế của bạn: lúc gọi /auth/refresh (và logout). Các request khác không cần tới cookie.
+
+Khi nào cookie xuất hiện
+Tình huống	Có dùng cookie không
+Gọi API thường (/users/me, /products...)	Không. Chỉ dùng header Authorization: Bearer <accessToken>
+Access token hết hạn, cần cấp mới (/auth/refresh)	Có: trình duyệt tự gửi cookie chứa refresh token
+Logout (/auth/logout)	Có: cần refresh token để thu hồi phiên và xóa cookie
+Login	Không gửi cookie, mà server đặt cookie vào trình duyệt
+
+Nhờ path: '/api/v1/auth/refresh', trình duyệt chỉ gửi cookie khi URL bắt đầu bằng path đó. Nếu logout cũng cần cookie thì path nên bao cả hai route, ví dụ path: '/api/v1/auth'.
+
+Dòng thời gian ví dụ
+09:00  Login            → nhận accessToken (1h) + csrfToken; cookie refresh được đặt
+09:00-10:00  Gọi API   → chỉ Bearer accessToken, cookie không tham gia
+10:00  Token hết hạn → API trả 401
+10:00  FE gọi /auth/refresh → cookie tự gửi + header X-CSRF-Token
+        → server cấp accessToken mới
+Vì sao thiết kế như vậy
+Access token sống ngắn, gửi qua header: mỗi request đều mang theo nhưng lộ ra thì chỉ có hiệu lực tối đa 1 giờ.
+Refresh token sống lâu và giá trị cao nên chỉ cho phép đi qua một đường duy nhất (/auth/refresh) và được bảo vệ bằng httpOnly, path, cộng csrfToken. Càng ít nơi nó xuất hiện càng ít cơ hội bị lộ.

@@ -54,3 +54,9 @@ export interface IForgotPasswordContext {
   hashedToken?: string;
   expiresAt?: Date;
 }
+
+export interface AuthUser {
+  id: string;
+  role: UserRole;
+  sessionId: string;
+}

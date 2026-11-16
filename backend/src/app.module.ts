@@ -40,14 +40,13 @@ import { createKeyv } from '@keyv/redis';
     }),
     CacheModule.registerAsync({
       isGlobal: true,
-      // hãy tạo hệ thống cache cho application của tôi
-      useFactory: async () => ({
-        stores: [
-          createKeyv('redis://127.0.0.1:6379', {
-            namespace: 'kickoff',
-          }),
-        ],
-      }),
+      useFactory: () => {
+        const keyv = createKeyv('redis://localhost:6379', {
+          namespace: 'kickoff',
+        });
+        keyv.on('error', (err) => console.error('REDIS ERROR:', err));
+        return { stores: [keyv] };
+      },
     }),
   ],
   controllers: [AppController],

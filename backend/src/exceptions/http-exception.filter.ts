@@ -4,40 +4,41 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiResponse } from '../common/api-response.js';
 
-
 @Catch()
-// Nó chạy khi trong quá trình xử lý request có exception được
-// throw và exception đó đi lên mà không bị xử lý hết ở tầng bên dưới.
 export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost) {
-    console.log('🔥 GLOBAL FILTER RUN');
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse();
+    const response = host.switchToHttp().getResponse<Response>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Internal server error';
-    let errors = null;
+    let errors: unknown = null;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
-
       const exceptionResponse = exception.getResponse();
 
       if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
       } else if (typeof exceptionResponse === 'object') {
-        const data = exceptionResponse as any;
-
+        const data = exceptionResponse as Record<string, any>;
         message = data.message ?? message;
         errors = data.errors ?? null;
       }
+    } else {
+      // Lỗi runtime không lường trước: PHẢI log để biết nguyên nhân
+      this.logger.error(
+        exception instanceof Error ? exception.message : String(exception),
+        exception instanceof Error ? exception.stack : undefined,
+      );
     }
 
-    const result = ApiResponse.error(errors, message, status);
-
-    response.status(status).json(result);
+    response.status(status).json(ApiResponse.error(errors, message, status));
   }
 }

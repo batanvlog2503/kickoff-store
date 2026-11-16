@@ -82,7 +82,11 @@ export class UsersService {
       throw new NotFoundException('email không tồn tại');
     }
 
-    const user = await this.userRepository.findOneBy({ email });
+    const user = await this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email=:email', { email })
+      .getOne();
 
     if (!user) {
       throw new NotFoundException('Không tìm thấy người dùng');

@@ -19,6 +19,7 @@ import { UsersService } from '../users/users.service.js';
 import { ValidationPipe } from '../../pipes/validation.pipe.js';
 
 import {
+  AuthUser,
   IJwtPayload,
   ILoginResponse,
   ISessionData,
@@ -28,7 +29,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import { plainToInstance } from 'class-transformer';
 import { UserResponseDto } from '../users/dto/user.response.dto.js';
-import { UserStatus } from '../users/enums/user.enum.js';
+import { UserRole, UserStatus } from '../users/enums/user.enum.js';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import e, { Response } from 'express';
@@ -36,6 +37,7 @@ import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes } from 'crypto';
 import { AuthRequest } from './dto/auth.request.js';
+import { ExceptionsHandler } from '@nestjs/core/exceptions/exceptions-handler.js';
 
 const MAX_SESSION_PER_USER = 5;
 
@@ -111,14 +113,17 @@ export class AuthService {
   async validateUser(context: ITokenContext): Promise<ITokenContext> {
     const { email, password } = context.authRequest;
 
+    console.log('email: ', email);
+    console.log('password: ', password);
     const user = await this.usersService.findByEmail(email);
 
+    console.log(user.passwordHash);
     if (!user) {
       throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-
+    console.log('passwordHash: ', user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Email hoặc Mật khẩu không chính xác');
     }
@@ -153,9 +158,7 @@ export class AuthService {
       // không. Nếu có , sẽ đánh dấu session đó là bị thu hôi (isRevoked = true)
       // và cập nhật lại danh sách session của user trong cache
       const userSessions: string[] =
-        (await this.cacheManager.get(
-          `user:${user.id}:sessions:${context.role}`,
-        )) || [];
+        (await this.cacheManager.get(`user:${user.id}:sessions`)) || [];
 
       let updateSessions = [...userSessions];
 
@@ -163,7 +166,7 @@ export class AuthService {
         const sessionId = userSessions[i];
 
         const session: ISessionData | null | undefined =
-          await this.cacheManager.get(`session:${sessionId}:${context.role}`);
+          await this.cacheManager.get(`session:${sessionId}`);
         // trả về thông tin ISessionData
         i;
         if (session && session.deviceId === deviceId) {
@@ -173,7 +176,7 @@ export class AuthService {
           // biến cái session.isRevoked thành true để đánh dấu
           // đã thu hồi session này
           await this.cacheManager.set(
-            `session:${sessionId}:${context.role}`,
+            `session:${sessionId}`,
             session,
             REFRESH_TOKEN_TTL_MS,
           );
@@ -190,10 +193,7 @@ export class AuthService {
         // kiểm trâ danh sách session có thật sự thay đổi không
       }
       if (updateSessions.length !== userSessions.length) {
-        await this.cacheManager.set(
-          `user:${user.id}:sessions:${context.role}`,
-          updateSessions,
-        );
+        await this.cacheManager.set(`user:${user.id}:sessions`, updateSessions);
       }
       return context;
     } catch (error) {
@@ -214,7 +214,7 @@ export class AuthService {
 
     const payload = {
       sub: context.user.id.toString(),
-      role: context.role,
+      role: context.user.role,
       sid: context.sessionId,
     }; // tạo từ userId  và role
 
@@ -266,9 +266,7 @@ export class AuthService {
 
     // lấy danh sách session của user từ redis
     const userSessions: string[] =
-      (await this.cacheManager.get(
-        `user:${user.id}:sessions:${context.role}`,
-      )) || [];
+      (await this.cacheManager.get(`user:${user.id}:sessions`)) || [];
 
     if (userSessions.length >= MAX_SESSION_PER_USER) {
       // tối đa chỉ có 4 session nếu vượt quá thì xóa session cữ nhất
@@ -276,27 +274,24 @@ export class AuthService {
       await this.removeOldestSession(user.id, userSessions, context);
     }
 
-    console.log(
-      `Redis key: `,
-      `refresh_token:${context.refreshToken}:${context.role}`,
-    );
+    console.log(`Redis key: `, `refresh_token:${context.refreshToken}`);
 
     await Promise.all([
       // lưu sessionData
       this.cacheManager.set(
-        `session:${sessionId}:${context.role}`,
+        `session:${sessionId}`,
         sessionData,
         REFRESH_TOKEN_TTL_MS, // redis tự động hết hạn sau 30 ngày
       ),
       // lấy sessionId thông qua refreshToken
       this.cacheManager.set(
-        `refresh_token:${refreshToken}:${context.role}`, // có thể lây sessionid -> sessionData
+        `refresh_token:${refreshToken}`, // có thể lây sessionid -> sessionData
         sessionId,
         REFRESH_TOKEN_TTL_MS,
       ),
 
       // lưu danh sách id khi thêm session mới
-      this.cacheManager.set(`user:${user.id}:sessions:${context.role}`, [
+      this.cacheManager.set(`user:${user.id}:sessions`, [
         ...userSessions,
         sessionId, // lưu thêm vào sessionId đó
       ]),
@@ -329,9 +324,7 @@ export class AuthService {
 
     if (oldestSessionId) {
       const oldestSession: ISessionData | null | undefined =
-        await this.cacheManager.get(
-          `session:${oldestSessionId}:${context.role}`,
-        );
+        await this.cacheManager.get(`session:${oldestSessionId}`);
 
       // lấy dữ liệu oldestSession cũ nhất (sesion cũ nhất)
       if (oldestSession) {
@@ -340,12 +333,12 @@ export class AuthService {
         oldestSession.isRevoked = true; // đã thu hồi cái cũ
 
         await this.cacheManager.set(
-          `session:${oldestSessionId}:${context.role}`,
+          `session:${oldestSessionId}`,
           oldestSession,
           REFRESH_TOKEN_TTL_MS,
         );
         await this.cacheManager.set(
-          `user:${userId}:sessions:${context.role}`,
+          `user:${userId}:sessions`,
           sessions.filter((id) => id !== oldestSessionId), // lấy sessionId bỏ sessionId cũ nhất ra khỏi danh sách
         );
       } else {
@@ -408,4 +401,294 @@ export class AuthService {
       excludeExtraneousValues: true,
     });
   }
+
+  /// refresh
+
+  async refreshToken(
+    request: Request,
+
+    response: Response,
+  ): Promise<ILoginResponse> {
+    try {
+      const refreshToken: string | undefined = request.cookies[
+        REFRESH_TOKEN_COOKIE_NAME
+      ] as string | undefined;
+
+      const csrfToken = request.headers['x-csrf-token'] as string;
+      if (!refreshToken || !csrfToken) {
+        throw new UnauthorizedException(
+          'Yêu cầu không hợp lệ csrfToken or refreshToken',
+        );
+      }
+
+      const context: ITokenContext = {
+        refreshToken: refreshToken,
+        csrfToken: csrfToken,
+        role: undefined,
+        authRequest: {} as AuthRequest,
+        user: null,
+        deviceId: '',
+        request,
+      };
+
+      return await Promise.resolve(context)
+        .then((context) => this.checkSession(context))
+        .then((context) => this.generateAccessToken(context))
+        .then((context) => this.generateRefreshToken(context))
+        .then((context) => this.generateCsrfToken(context))
+        .then((context) => this.saveSession(context))
+        .then((context) => this.authResponse(context, response));
+    } catch (error) {
+      this.logger.error(
+        'Login thất bại',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw error; // ném lại để filter xử lý
+    }
+  }
+  // đã có refreshToken và csrfToken bên trong ITokenContext rồi
+  private async checkSession(context: ITokenContext): Promise<ITokenContext> {
+    if (!context.refreshToken || !context.csrfToken) {
+      throw new UnauthorizedException(
+        'Yêu cầu không hợp lệ csrfToken or refreshToken',
+      );
+    }
+
+    const sessionId: string | null | undefined = await this.cacheManager.get(
+      `refresh_token:${context.refreshToken}`,
+    );
+
+    if (!sessionId) {
+      throw new UnauthorizedException(
+        'Refresh Token không hợp lệ hoặc đã hết hạn!',
+      );
+    }
+    context.sessionId = sessionId;
+    // khi có sessionId lấy được sessionData
+
+    const session: ISessionData | undefined = await this.cacheManager.get(
+      `session:${sessionId}`,
+    );
+
+    if (!session) {
+      throw new UnauthorizedException('Không tìm thấy thông tin của phiên');
+    }
+
+    if (session.csrfToken !== context.csrfToken) {
+      throw new UnauthorizedException('Csrf token không chính xác');
+    }
+    if (session.isRevoked && session.wasUsed) {
+      throw new UnauthorizedException(
+        'Phát hiện RefreshToken đăng được sử dụng lại, vô hiệu hóa phiên',
+      );
+    }
+
+    if (session.expiresAt < Date.now()) {
+      throw new UnauthorizedException('Refresh Token  đã hết hạn');
+    }
+
+    const user = await this.usersService.findById(session.userId);
+
+    if (!user) {
+      throw new UnauthorizedException('Không tìm thấy user phù hợp');
+    }
+
+    context.user = user;
+
+    // đánh dấu isRevoked là đã sử dụng
+
+    session.isRevoked = true;
+
+    ((session.wasUsed = true), (session.lastUsed = Date.now()));
+
+    await this.cacheManager.set(`session:${sessionId}`, session);
+
+    context.deviceId = session.deviceId;
+
+    context.role = user.role;
+    return context;
+  }
+
+  async logout(request: Request, response: Response): Promise<void> {
+    const user = request.user as AuthUser; // { id, role, sessionId }
+    if (!user)
+      throw new UnauthorizedException('Không xác định được người dùng');
+
+    const context: ITokenContext = {
+      deviceId: this.generateDeviceId(request),
+      authRequest: {} as AuthRequest,
+      user: { id: user.id } as UserResponseDto,
+      sessionId: user.sessionId, // phiên hiện tại, chính xác hơn deviceId
+      request,
+    };
+
+    await this.findUserSessions(context)
+      .then((c) => this.loadCurrentSession(c))
+      .then((c) => this.revokeSession(c))
+      .then((c) => this.removeSessionFromUser(c))
+      .then((c) => this.clearRefreshTokenCookie(c, response));
+  }
+
+  //B1 findUserSessions lấy danh sách session của user này
+  async findUserSessions(context: ITokenContext): Promise<ITokenContext> {
+    if (!context.user) {
+      throw new UnauthorizedException('Không xác định được user hợp lệ');
+    }
+
+    const sessions: string[] | null | undefined = await this.cacheManager.get<
+      string[]
+    >(`user:${context.user.id}:sessions`);
+
+    context.userSessions = sessions;
+
+    return context;
+  }
+
+  //B2: tìm session phù hợp để gắn vào context
+  // là session hienej tại gắn với deviceId
+  private async loadCurrentSession(
+    context: ITokenContext,
+  ): Promise<ITokenContext> {
+    if (context.sessionId) {
+      context.session =
+        (await this.cacheManager.get<ISessionData>(
+          `session:${context.sessionId}`,
+        )) ?? null;
+    }
+    return context;
+  }
+
+  //B3: thu hồi session đso và xóa refreshToken và thay đối sesison đó thông qua sessionId trong redis
+
+  private async revokeSession(context: ITokenContext): Promise<ITokenContext> {
+    if (!context.session || !context.sessionId) {
+      // không tìm thấy phiên thì không revokeExistingDeviceSession
+      return context;
+
+      // do nó làm gì tìm thấy phiên nên cho chạy tiếp trong pipeline
+    }
+
+    if (!context.user) {
+      // cần biết session này của user nào
+      throw new UnauthorizedException('Không xác định được user hợp lệ'); // dừng hoàn toàn flow
+    }
+
+    context.session.isRevoked = true; // đánh dấu thu hồi và set lại trong redis
+
+    await this.cacheManager.set(
+      `session:${context.sessionId}`,
+      context.session,
+    );
+
+    // xóa refreshToken của session này vì đã bị vô hiệu hóa không dùng nữa
+
+    await this.cacheManager.del(
+      `refresh_token:${context.session.refreshToken}`,
+    );
+
+    this.logger.warn(
+      `Đã vô hiệu hóa phiên ${context.sessionId} của người dùng ${context.user.id} trên thiết bị ${context.deviceId}`,
+    );
+    return context;
+  }
+
+  // khi đã thu hồi phiên đó và xóa refreshToken trong redis
+  // thì tất nhiên phải thay đổi danh sách phiên trong user trongt redis
+  // bỏ sessionId của phiên đó ra khỏi sessions
+
+  private async removeSessionFromUser(
+    context: ITokenContext,
+  ): Promise<ITokenContext> {
+    if (!context.user) {
+      throw new UnauthorizedException('Không xác định được user hợp lệ');
+    }
+    if (!context.sessionId) {
+      return context;
+    }
+
+    const updateSessions = context.userSessions?.filter(
+      (id) => id !== context.sessionId,
+    );
+
+    await this.cacheManager.set(
+      `user:${context.user.id}:sessions`,
+      updateSessions,
+    );
+
+    this.logger.log(
+      `Đã cập nhật danh sách phiên của người dùng ${context.user.id}`,
+    );
+
+    return context;
+  }
+
+  // b5. Xóa cookie ở browser set value cho cookie  = " và maxage hết hạn ngay"
+
+  private async clearRefreshTokenCookie(
+    context: ITokenContext,
+    response: Response,
+  ): Promise<ITokenContext> {
+    response.cookie(REFRESH_TOKEN_COOKIE_NAME, '', {
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      maxAge: 0,
+      path: '/v1/api/auth/refresh',
+    });
+    return context;
+  }
+
+  //b6: Blacklist là danh sách những AccessToken thu hồi dù chưa hết hạn
+
+  private async addTokenToBlackList(context: ITokenContext) {
+    const authHeader = context?.request?.headers?.authorization;
+
+    // lấy "Bearer {{token}}"
+
+    if (!authHeader) {
+      return Promise.resolve(context);
+    }
+    const token = authHeader.substring(7); // bỏ Bearer
+
+    try {
+      const payload = this.jwtService.verify<IJwtPayload>(token); // verify token
+
+      const now = Math.floor(Date.now() / 1000);
+
+      const ttl = payload.exp - now;
+
+      if (ttl > 0) {
+        // blacklist:token:ABC → true cấm sử dụng ví dụ còn 10 phút accessToken hết hạn thì blacklist hết hạn theo ttl
+        await this.cacheManager.set(
+          `blacklist:token:${token}`,
+          true,
+          ttl * 1000,
+        );
+
+        this.logger.log(
+          `Đã thêm accessToken vào blacklis, hết hạn sau: ${ttl} giây`,
+        );
+
+        const blacklist = await this.cacheManager.get(
+          `blacklist:token:${token}`,
+        );
+
+        console.log('BLACKLIST CHECK:', blacklist);
+      }
+    } catch (error) {
+      this.logger.error(`Lỗi khi thêm AccessToken vào blacklist`);
+    }
+  }
 }
+
+// POST /v1/api/auth/login  { email, password }
+//   │
+//   ▼
+// 0. createAuthContext   tạo context ban đầu
+// 1. validateUser        kiểm tra email, mật khẩu, trạng thái
+// 2. revokeExistingDeviceSession   thu hồi phiên cũ của cùng thiết bị
+// 3. generateAccessToken ký JWT (sub, role, sid)
+// 4. generateRefreshToken  chuỗi ngẫu nhiên 64 hex
+// 5. generateCsrfToken   chuỗi ngẫu nhiên 64 hex
+// 6. saveSession         ghi Redis, giới hạn 5 phiên
+// 7. authResponse        set cookie + trả JSON

@@ -20,3 +20,7 @@ npm install multer
 npm install -D @types/multer
 npm install @nestjs/platform-express
 npm install -D @types/cookie-parser 
+
+docker run -d --name redis-kickoff -p 6379:6379 redis:7
+
+docker exec -it redis-kickoff redis-cli
