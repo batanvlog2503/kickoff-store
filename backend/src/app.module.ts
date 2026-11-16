@@ -9,6 +9,7 @@ import { User } from './entities/user.entity.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { createKeyv } from '@keyv/redis';
+import { QueueModule } from './modules/queue/queue.module.js';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { createKeyv } from '@keyv/redis';
         return { stores: [keyv] };
       },
     }),
+    QueueModule,
   ],
   controllers: [AppController],
   providers: [AppService],

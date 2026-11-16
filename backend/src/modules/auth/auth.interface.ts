@@ -49,6 +49,7 @@ export interface ISessionData {
 
 export interface IForgotPasswordContext {
   email: string;
+  ip?: string;
   user?: UserResponseDto;
   resetToken?: string;
   hashedToken?: string;
@@ -59,4 +60,13 @@ export interface AuthUser {
   id: string;
   role: UserRole;
   sessionId: string;
+}
+
+export interface IForgotPasswordContext {
+  email: string;
+  user?: UserResponseDto;
+  resetToken?: string;
+  hashedToken?: string;
+  expiresAt?: Date;
+  ip?: string;
 }

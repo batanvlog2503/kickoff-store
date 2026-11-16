@@ -8,6 +8,7 @@ import { User } from '../../entities/user.entity.js';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { JwtStrategy } from '../../strategy/jwt.strategy.js';
+import { PasswordResetService } from './password-reset.service.js';
 
 @Module({
   imports: [
@@ -27,6 +28,6 @@ import { JwtStrategy } from '../../strategy/jwt.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, PasswordResetService],
 })
 export class AuthModule {}
