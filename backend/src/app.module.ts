@@ -10,6 +10,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { createKeyv } from '@keyv/redis';
 import { QueueModule } from './modules/queue/queue.module.js';
+import { BullModule } from '@nestjs/bull';
+import { MailModule } from './modules/mail/mail.module.js';
 
 @Module({
   imports: [
@@ -50,6 +52,19 @@ import { QueueModule } from './modules/queue/queue.module.js';
       },
     }),
     QueueModule,
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        redis: {
+          host: config.get<string>('REDIS_HOST', 'localhost'),
+          port: Number(config.get('REDIS_PORT', 6379)),
+          password: config.get<string>('REDIS_PASSWORD') || undefined,
+        },
+        defaultJobOptions: { attempts: 3, removeOnComplete: true },
+      }),
+    }),
+    MailModule,
   ],
   controllers: [AppController],
   providers: [AppService],

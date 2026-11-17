@@ -93,4 +93,13 @@ export class UsersService {
     }
     return user;
   }
+
+  async updatePassword(userId: string, newPassword: string): Promise<void> {
+    const hashPassword = await bcrypt.hash(newPassword, 10);
+
+    await this.userRepository.update(
+      { id: userId },
+      { passwordHash: hashPassword },
+    );
+  }
 }

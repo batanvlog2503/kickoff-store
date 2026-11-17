@@ -1,5 +1,6 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import {
+  BadRequestException,
   HttpException,
   HttpStatus,
   Inject,
@@ -16,6 +17,9 @@ import type { Request } from 'express';
 import { ForgotPasswordRequest } from './dto/forgot-password.request.js';
 import { IForgotPasswordContext } from './auth.interface.js';
 import { randomBytes } from 'crypto';
+import { QueueService } from '../queue/queue.service.js';
+import { ResetPasswordRequest } from './dto/reset-password.request.js';
+import { AuthService } from './auth.service.js';
 // đầu file service
 const PASSWORD_RESET_MAX_ATTEMPTS_PER_IP = 10;
 const PASSWORD_RESET_WINDOW = 60 * 60; // trong 1h
@@ -29,7 +33,9 @@ export class PasswordResetService {
   private readonly logger = new Logger(PasswordResetService.name);
   constructor(
     private readonly usersService: UsersService,
+    private readonly queueService: QueueService,
 
+    private readonly authService: AuthService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
@@ -188,16 +194,22 @@ export class PasswordResetService {
     }
   }
 
-  //B5: sendResetMail
+  //B5: sendResetMail thêm email vào hàng đợi
 
   private async sendResetMail(
     context: IForgotPasswordContext,
   ): Promise<IForgotPasswordContext> {
     try {
+      if (!context.user || !context.resetToken) return context;
 
-        if(!context.user || !context.resetToken) return context
+      await this.queueService.addJob<{ email: string; token: string }>(
+        'send-reset-mail',
+        { email: context.email, token: context.resetToken },
 
-        await this.
+        undefined,
+      );
+      this.logger.log(`Đã thêm Email vào hàng đợi từ: AuthService`);
+      //
     } catch (error) {
       this.logger.error(
         'Không thể đưa mail đặt lại mật khẩu vào hàng đợi',
@@ -205,6 +217,55 @@ export class PasswordResetService {
       );
     }
     return context;
+  }
+
+  private async getResponse(
+    context: IForgotPasswordContext,
+  ): Promise<{ message: string }> {
+    if (context.hashedToken) delete context.hashedToken;
+    if (context.resetToken) delete context.resetToken;
+
+    return Promise.resolve({
+      message: 'Nếu email tồn tại, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu',
+    });
+  }
+
+  // bấm vào link → FE gửi { token: "abc", newPassword }
+  async resetPassword(
+    dto: ResetPasswordRequest, // token là resetToken, newPassword
+  ): Promise<{ message: string }> {
+    const { userId, hashedToken } = await this.verifyResetToken(dto.token);
+
+    // 1. đổi mật khẩu (bcrypt hash trong UsersService)
+    await this.usersService.updatePassword(userId, dto.newPassword);
+
+    // 2. token chỉ dùng một lần
+    await Promise.all([
+      this.cacheManager.del(`password_reset:${hashedToken}`),
+      this.cacheManager.del(`password_reset:user:${userId}`),
+    ]);
+
+    // 3. đăng xuất mọi thiết bị
+    await this.authService.revokeAllSessions(userId);
+
+    return { message: 'Đặt lại mật khẩu thành công, hãy đăng nhập lại' };
+  }
+
+  // bấm vào link
+  private async verifyResetToken(
+    token: string,
+  ): Promise<{ userId: string; hashedToken: string }> {
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+    const data = await this.cacheManager.get<{ userId: string }>(
+      `password_reset:${hashedToken}`,
+    );
+
+    // kkhoong cần phải hash rôi  check giống nhau mà chỉ cần hashed
+    // xem kiểm tra token đó có userId nào không là được
+    if (!data) {
+      throw new BadRequestException('Token không hợp lệ hoặc đã hết hạn');
+    }
+    return { userId: data.userId, hashedToken };
   }
 }
 

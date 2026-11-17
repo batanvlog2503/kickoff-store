@@ -679,6 +679,32 @@ export class AuthService {
       this.logger.error(`Lỗi khi thêm AccessToken vào blacklist`);
     }
   }
+
+  async revokeAllSessions(userId: string): Promise<void> {
+    const listKey = `user:${userId}:sessions`; // tát cả các sessionId
+    const sessionIds =
+      (await this.cacheManager.get<string[]>(`user:${userId}:sessions`)) ?? [];
+
+    await Promise.all([
+      sessionIds.map(async (sid) => {
+        const session = await this.cacheManager.get<ISessionData>(
+          `session:${sid}`,
+        ); // tìm từng session
+        if (!session) return;
+
+        await this.cacheManager.del(`refresh_token:${session.refreshToken}`);
+
+        // xóa refreshToken đi hiểu đơn giản là thay đổi mật khẩu là k có chuyện vào lại
+        // đánh dấu thu hồi để JwtStrategy từ chối access token ngay
+        session.isRevoked = true;
+        await this.cacheManager.set(
+          `session:${sid}`,
+          session,
+          Math.max(session.expiresAt - Date.now(), 1000),
+        );
+      }),
+    ]);
+  }
 }
 
 // POST /v1/api/auth/login  { email, password }

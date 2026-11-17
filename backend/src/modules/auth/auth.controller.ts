@@ -16,9 +16,15 @@ import { ILoginResponse } from './auth.interface.js';
 
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { PasswordResetService } from './password-reset.service.js';
+import { ForgotPasswordRequest } from './dto/forgot-password.request.js';
+import { ResetPasswordRequest } from './dto/reset-password.request.js';
 @Controller('v1/api/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService,
+  ) {}
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -52,18 +58,36 @@ export class AuthController {
     return ApiResponse.ok(res, 'refreshToken thành công !', HttpStatus.OK);
   }
 
-  @Post("/logout")
+  @Post('/logout')
   @HttpCode(HttpStatus.OK)
-
   @UseGuards(JwtAuthGuard)
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<TApiResponse<string>> {
+    const result = await this.authService.logout(request, response);
 
-  async logout(@Req() request: Request, @Res({passthrough:true}) response:Response) :  Promise<TApiResponse<string>>{
-
-    const result = await this.authService.logout(request, response)
-
-    return ApiResponse.message("Đăng xuất thành công", HttpStatus.OK)
-
-
+    return ApiResponse.message('Đăng xuất thành công', HttpStatus.OK);
   }
-  
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(
+    @Body(new ValidationPipe()) dto: ForgotPasswordRequest,
+    @Req() request: Request,
+  ): Promise<TApiResponse<string>> {
+    const result = await this.passwordResetService.forgotPassword(dto, request);
+
+    return ApiResponse.message('Đã quên mật khẩu thành công', HttpStatus.OK);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body(new ValidationPipe()) dto: ResetPasswordRequest,
+  ): Promise<TApiResponse<string>> {
+    const result = await this.passwordResetService.resetPassword(dto);
+
+    return ApiResponse.message('Đổi mật khẩu thành công', HttpStatus.OK);
+  }
 }

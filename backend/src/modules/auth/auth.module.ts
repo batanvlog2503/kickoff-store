@@ -9,9 +9,12 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { JwtStrategy } from '../../strategy/jwt.strategy.js';
 import { PasswordResetService } from './password-reset.service.js';
+import { QueueModule } from '../queue/queue.module.js';
+import { BullModule } from '@nestjs/bull';
 
 @Module({
   imports: [
+    QueueModule,
     UsersModule,
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forFeature([User]),
@@ -26,6 +29,7 @@ import { PasswordResetService } from './password-reset.service.js';
         },
       }),
     }),
+    BullModule.registerQueue({ name: 'emails' }),
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, PasswordResetService],
