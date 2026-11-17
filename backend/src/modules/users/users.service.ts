@@ -46,7 +46,10 @@ export class UsersService {
     });
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<UserResponseDto> {
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+  ): Promise<UserResponseDto> {
     const user = await this.userRepository.findOneBy({ id });
 
     if (!user) {
@@ -102,4 +105,30 @@ export class UsersService {
       { passwordHash: hashPassword },
     );
   }
+
+    // Admin: đổi trạng thái (khóa/mở). Sau đó nhớ revokeAllSessions ở AuthService
+  // async updateStatus(id: string, status: UserStatus): Promise<UserResponseDto> {
+  //   const user = await this.userRepository.findOneBy({ id });
+  //   if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+  //   user.status = status;
+  //   return toDt(await this.userRepository.save(user)) as UserResponseDto;
+  // }
+
+  // // Admin: đổi role
+  // async updateRole(id: string, role: UserRole): Promise<UserResponseDto> {
+  //   const user = await this.userRepository.findOneBy({ id });
+  //   if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+  //   user.role = role;
+  //   return toDto(await this.userRepository.save(user)) as UserResponseDto;
+  // }
+
+  // // ---------- DELETE (xóa mềm) ----------
+  // // Không xóa cứng để giữ lịch sử đơn hàng
+  // async remove(id: string): Promise<void> {
+  //   const result = await this.userRepository.update(
+  //     { id },
+  //     { status: UserStatus.INACTIVE },
+  //   );
+  //   if (!result.affected) throw new NotFoundException('Không tìm thấy người dùng');
+  // }
 }
