@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { UserRole, UserStatus } from '../modules/users/enums/user.enum.js';
 import { UserAddress } from './user-address.entity.js';
+import { MediaAsset } from './media-asset.entity.js';
 
 @Entity('users')
 export class User {
@@ -46,6 +47,8 @@ export class User {
 
   //   @OneToMany(() => UserAddress, (address) => address.user)
   //   addresses: UserAddress[];
+  @OneToMany('MediaAsset', (asset: MediaAsset) => asset.uploadedBy)
+  uploadedAssets: MediaAsset[];
   @CreateDateColumn({ name: 'created_at', type: 'datetime' })
   createdAt: Date;
 

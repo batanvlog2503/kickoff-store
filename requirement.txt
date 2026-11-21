@@ -35,3 +35,5 @@ npm i @nestjs-modules/mailer nodemailer
 npm i -D @types/nodemailer
 
 npm i -D @types/multer
+
+npm install multer

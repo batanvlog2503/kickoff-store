@@ -13,6 +13,7 @@ import { QueueModule } from './modules/queue/queue.module.js';
 import { BullModule } from '@nestjs/bull';
 import { MailModule } from './modules/mail/mail.module.js';
 import { UserAddressesModule } from './modules/user-addresses/user-addresses.module.js';
+import { MediaAssetsModule } from './modules/media-assets/media-assets.module.js';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { UserAddressesModule } from './modules/user-addresses/user-addresses.mod
     }),
     MailModule,
     UserAddressesModule,
+    MediaAssetsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
