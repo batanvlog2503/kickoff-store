@@ -33,3 +33,5 @@ npm i -D @types/bull
 
 npm i @nestjs-modules/mailer nodemailer
 npm i -D @types/nodemailer
+
+npm i -D @types/multer

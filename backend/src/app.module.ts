@@ -12,6 +12,7 @@ import { createKeyv } from '@keyv/redis';
 import { QueueModule } from './modules/queue/queue.module.js';
 import { BullModule } from '@nestjs/bull';
 import { MailModule } from './modules/mail/mail.module.js';
+import { UserAddressesModule } from './modules/user-addresses/user-addresses.module.js';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { MailModule } from './modules/mail/mail.module.js';
       }),
     }),
     MailModule,
+    UserAddressesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

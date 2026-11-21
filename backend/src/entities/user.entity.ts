@@ -7,6 +7,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { UserRole, UserStatus } from '../modules/users/enums/user.enum.js';
+import { UserAddress } from './user-address.entity.js';
 
 @Entity('users')
 export class User {
@@ -40,8 +41,11 @@ export class User {
   @Column({ type: 'enum', enum: UserStatus, default: UserStatus.ACTIVE })
   status: UserStatus;
 
-//   @OneToMany(() => UserAddress, (address) => address.user)
-//   addresses: UserAddress[];
+  @OneToMany('UserAddress', (address: UserAddress) => address.user)
+  addresses: UserAddress[];
+
+  //   @OneToMany(() => UserAddress, (address) => address.user)
+  //   addresses: UserAddress[];
   @CreateDateColumn({ name: 'created_at', type: 'datetime' })
   createdAt: Date;
 
