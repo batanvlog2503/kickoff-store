@@ -14,6 +14,7 @@ import { BullModule } from '@nestjs/bull';
 import { MailModule } from './modules/mail/mail.module.js';
 import { UserAddressesModule } from './modules/user-addresses/user-addresses.module.js';
 import { MediaAssetsModule } from './modules/media-assets/media-assets.module.js';
+import { SeasonsModule } from './modules/seasons/seasons.module.js';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { MediaAssetsModule } from './modules/media-assets/media-assets.module.js
     MailModule,
     UserAddressesModule,
     MediaAssetsModule,
+    SeasonsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

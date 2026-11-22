@@ -18,7 +18,7 @@ import type { Request } from 'express';
 import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { MediaAssetsService } from './media-assets.service.js';
 
-@Controller('media-assets')
+@Controller('api/v1/media-assets')
 export class MediaAssetsController {
   constructor(private readonly service: MediaAssetsService) {}
 
