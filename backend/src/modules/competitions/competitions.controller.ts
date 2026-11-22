@@ -1,0 +1,102 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { IsEnum, IsOptional } from 'class-validator';
+
+import { UserRole } from '../users/enums/user.enum.js';
+import { CompetitionsService } from './competitions.service.js';
+import { CreateCompetitionDto } from './dto/create-competition.dto.js';
+import { UpdateCompetitionDto } from './dto/update-competition.dto.js';
+import { CompetitionType } from './enums/competition-type.enum.js';
+import { ApiResponse, TApiResponse } from '../../common/api-response.js';
+import { TeamType } from './enums/team-type.enum.js';
+import { CompetitionResponseDto } from './dto/competition.response.dto.js';
+
+class QueryCompetitionDto {
+  @IsOptional()
+  @IsEnum(CompetitionType)
+  type?: CompetitionType;
+
+  @IsOptional()
+  @IsEnum(TeamType)
+  teamType?: TeamType;
+}
+
+@Controller('competitions')
+export class CompetitionsController {
+  constructor(private readonly service: CompetitionsService) {}
+
+  @Get()
+  async findAll(
+    @Query() query: QueryCompetitionDto,
+  ): Promise<TApiResponse<CompetitionResponseDto[]>> {
+    const result = await this.service.findAll({
+      type: query.type,
+      teamType: query.teamType,
+      activeOnly: true,
+    });
+    return ApiResponse.ok(
+      result,
+      'Lấy danh sách giải đấu thành công',
+      HttpStatus.OK,
+    );
+  }
+
+  @Get('slug/:slug')
+  async findBySlug(
+    @Param('slug') slug: string,
+  ): Promise<TApiResponse<CompetitionResponseDto>> {
+    const result = await this.service.findBySlug(slug);
+    return ApiResponse.ok(result, 'Lấy giải đấu thành công', HttpStatus.OK);
+  }
+
+  @Get(':id')
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<TApiResponse<CompetitionResponseDto>> {
+    const result = await this.service.findOne(id);
+    return ApiResponse.ok(result, 'Lấy giải đấu thành công', HttpStatus.OK);
+  }
+
+  @Post()
+  async create(
+    @Body() dto: CreateCompetitionDto,
+  ): Promise<TApiResponse<CompetitionResponseDto>> {
+    const result = await this.service.create(dto);
+    return ApiResponse.ok(
+      result,
+      'Tạo giải đấu thành công',
+      HttpStatus.CREATED,
+    );
+  }
+
+  @Patch(':id')
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateCompetitionDto,
+  ): Promise<TApiResponse<CompetitionResponseDto>> {
+    const result = await this.service.update(id, dto);
+    return ApiResponse.ok(
+      result,
+      'Cập nhật giải đấu thành công',
+      HttpStatus.OK,
+    );
+  }
+
+  @Delete(':id')
+  async remove(
+    @Param('id') id: string,
+  ): Promise<TApiResponse<CompetitionResponseDto | null>> {
+    await this.service.remove(id);
+    return ApiResponse.ok(null, 'Xóa giải đấu thành công', HttpStatus.OK);
+  }
+}
