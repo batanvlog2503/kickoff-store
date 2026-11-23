@@ -10,5 +10,6 @@ import { MediaAssetsModule } from '../media-assets/media-assets.module.js';
   imports: [TypeOrmModule.forFeature([MediaAsset, Player]), MediaAssetsModule],
   controllers: [PlayersController],
   providers: [PlayersService],
+  exports :[PlayersService]
 })
 export class PlayersModule {}
