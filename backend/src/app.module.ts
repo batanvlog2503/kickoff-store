@@ -17,6 +17,7 @@ import { MediaAssetsModule } from './modules/media-assets/media-assets.module.js
 import { SeasonsModule } from './modules/seasons/seasons.module.js';
 import { CompetitionsModule } from './modules/competitions/competitions.module.js';
 import { TeamsModule } from './modules/teams/teams.module.js';
+import { PlayersModule } from './modules/players/players.module.js';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { TeamsModule } from './modules/teams/teams.module.js';
     SeasonsModule,
     CompetitionsModule,
     TeamsModule,
+    PlayersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
