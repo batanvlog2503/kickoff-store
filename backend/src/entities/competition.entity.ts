@@ -9,7 +9,6 @@ import {
 
 import type { MediaAsset } from './media-asset.entity.js';
 import { CompetitionType } from '../modules/competitions/enums/competition-type.enum.js';
-import { TeamType } from '../modules/competitions/enums/team-type.enum.js';
 
 @Entity('competitions')
 export class Competition {
@@ -19,13 +18,13 @@ export class Competition {
   // tên giải đấu
   @Column({ type: 'varchar', length: 150 })
   name: string;
-// slug tạo từ name
+  // slug tạo từ name
   @Column({ type: 'varchar', length: 180, unique: true })
   slug: string;
- // quốc gia có thể null
+  // quốc gia có thể null
   @Column({ type: 'varchar', length: 100, nullable: true })
   country: string | null;
-// đá league giải đấu, INTERNATIONAL,  CUP (FA-CUP)
+  // đá league giải đấu, INTERNATIONAL,  CUP (FA-CUP)
   @Column({
     name: 'competition_type',
     type: 'enum',
@@ -33,14 +32,8 @@ export class Competition {
     default: CompetitionType.LEAGUE,
   })
   competitionType: CompetitionType;
-// club or NATIONAL
-  @Column({
-    name: 'team_type',
-    type: 'enum',
-    enum: TeamType,
-    default: TeamType.CLUB,
-  })
-  teamType: TeamType;
+  // club or NATIONAL
+
   @Column({
     name: 'logo_asset_id',
     type: 'bigint',
@@ -81,3 +74,42 @@ export class Competition {
 // team_type ENUM('CLUB', 'NATIONAL')   NOT NULL DEFAULT 'CLUB'
 //   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 // ) ENGINE=InnoDB;
+
+// {
+//   "name": "Manchester United",
+//   "shortName": "Man Utd",
+//   "slug": "manchester-united",
+//   "country": "England",
+//   "teamType": "CLUB",
+//   "logoAssetId": "10",
+//   "description": "Câu lạc bộ bóng đá Manchester United."
+// }
+// {
+//   "name": "Argentina",
+//   "shortName": "ARG",
+//   "slug": "argentina",
+//   "country": "Argentina",
+//   "teamType": "NATIONAL",
+//   "logoAssetId": "11",
+//   "description": "Đội tuyển bóng đá quốc gia Argentina."
+// }
+
+// {
+//   "name": "Portugal",
+//   "shortName": "POR",
+//   "slug": "portugal",
+//   "country": "Portugal",
+//   "teamType": "NATIONAL",
+//   "logoAssetId": null,
+//   "description": "Đội tuyển bóng đá quốc gia Bồ Đào Nha."
+// }
+
+// {
+//   "name": "Real Madrid",
+//   "shortName": "Real Madrid",
+//   "slug": "real-madrid",
+//   "country": "Spain",
+//   "teamType": "CLUB",
+//   "logoAssetId": null,
+//   "description": "Câu lạc bộ bóng đá Real Madrid."
+// }

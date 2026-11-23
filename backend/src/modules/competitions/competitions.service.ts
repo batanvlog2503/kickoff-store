@@ -13,7 +13,7 @@ import { CompetitionType } from './enums/competition-type.enum.js';
 import { CreateCompetitionDto } from './dto/create-competition.dto.js';
 import { UpdateCompetitionDto } from './dto/update-competition.dto.js';
 import { CompetitionResponseDto } from './dto/competition.response.dto.js';
-import { TeamType } from './enums/team-type.enum.js';
+
 
 @Injectable()
 export class CompetitionsService {
@@ -24,14 +24,14 @@ export class CompetitionsService {
     private readonly assetRepo: Repository<MediaAsset>,
   ) {}
 
-  private toDto(c: Competition): CompetitionResponseDto {
-    return plainToInstance(CompetitionResponseDto, c, {
+  private toDto(result: Competition): CompetitionResponseDto {
+    return plainToInstance(CompetitionResponseDto, result, {
       excludeExtraneousValues: true,
     });
   }
 
-  private toDtos(list: Competition[]): CompetitionResponseDto[] {
-    return plainToInstance(CompetitionResponseDto, list, {
+  private toDtos(result: Competition[]): CompetitionResponseDto[] {
+    return plainToInstance(CompetitionResponseDto, result, {
       excludeExtraneousValues: true,
     });
   }
@@ -49,23 +49,23 @@ export class CompetitionsService {
     if (!exists) throw new BadRequestException('logoAssetId không tồn tại');
   }
 
-  private async getEntity(id: string): Promise<Competition> {
-    const c = await this.repo.findOne({ where: { id } });
-    if (!c) throw new NotFoundException('Không tìm thấy giải đấu');
-    return c;
+  private async getEntityById(id: string): Promise<Competition> {
+    const competition = await this.repo.findOne({ where: { id } });
+    if (!competition) throw new NotFoundException('Không tìm thấy giải đấu');
+    return competition;
   }
 
   async findAll(
     filter: {
       type?: CompetitionType;
-      teamType?: TeamType;
+
       activeOnly?: boolean;
     } = {},
   ) {
     const list = await this.repo.find({
       where: {
         ...(filter.type && { competitionType: filter.type }),
-        ...(filter.teamType && { teamType: filter.teamType }),
+
         ...(filter.activeOnly && { isActive: true }),
       },
       order: { name: 'ASC' },
@@ -74,7 +74,8 @@ export class CompetitionsService {
   }
 
   async findOne(id: string) {
-    return this.toDto(await this.getEntity(id));
+    const result = await this.getEntityById(id);
+    return this.toDto(result);
   }
 
   async findBySlug(slug: string) {
@@ -83,16 +84,26 @@ export class CompetitionsService {
     return this.toDto(c);
   }
 
-  async create(dto: CreateCompetitionDto) {
+  async create(dto: CreateCompetitionDto): Promise<CompetitionResponseDto> {
+    // check tồn tại logoAssetId không
     await this.assertAssetExists(dto.logoAssetId);
     try {
       const { logoAssetId, ...rest } = dto;
+
+      const logo = logoAssetId
+        ? await this.assetRepo.findOne({ where: { id: logoAssetId } })
+        : null;
+
+      if (logoAssetId && !logo)
+        throw new BadRequestException('logoAssetId không tồn tại');
+
       const c = this.repo.create({
         ...rest,
-        logoAsset: logoAssetId ? ({ id: logoAssetId } as MediaAsset) : null,
+        logoAsset: logo,
       });
       const saved = await this.repo.save(c);
-      return this.toDto(await this.getEntity(saved.id));
+
+      return this.toDto(await this.getEntityById(saved.id));
     } catch (error) {
       if (this.isDuplicate(error)) {
         throw new ConflictException(`Slug "${dto.slug}" đã tồn tại`);
@@ -101,19 +112,32 @@ export class CompetitionsService {
     }
   }
 
-  async update(id: string, dto: UpdateCompetitionDto) {
-    const c = await this.getEntity(id);
+  async update(
+    id: string,
+    dto: UpdateCompetitionDto,
+  ): Promise<CompetitionResponseDto> {
+    const competition = await this.getEntityById(id);
     const { logoAssetId, ...rest } = dto;
-    Object.assign(c, rest);
+    Object.assign(competition, rest); // ghi đè rest vào trong competition
 
+    let logo = undefined;
     if (logoAssetId !== undefined) {
       await this.assertAssetExists(logoAssetId);
-      c.logoAsset = logoAssetId ? ({ id: logoAssetId } as MediaAsset) : null;
+      logo = logoAssetId
+        ? await this.assetRepo.findOne({ where: { id: logoAssetId } })
+        : null;
+
+      if (logoAssetId && !logo)
+        throw new BadRequestException('logoAssetId không tồn tại');
     }
 
     try {
+      const c = this.repo.create({
+        ...rest,
+        logoAsset: logo,
+      });
       await this.repo.save(c);
-      return this.toDto(await this.getEntity(id));
+      return this.toDto(await this.getEntityById(id));
     } catch (error) {
       if (this.isDuplicate(error)) {
         throw new ConflictException(`Slug "${dto.slug}" đã tồn tại`);
@@ -123,9 +147,9 @@ export class CompetitionsService {
   }
 
   async remove(id: string) {
-    const c = await this.getEntity(id);
+    const competition = await this.getEntityById(id);
     try {
-      await this.repo.remove(c);
+      await this.repo.remove(competition);
     } catch (error) {
       if (error instanceof QueryFailedError) {
         throw new ConflictException(
@@ -136,3 +160,35 @@ export class CompetitionsService {
     }
   }
 }
+
+// Hai kiểu throw
+// 1. throw new ConflictException(...): lỗi bạn đã dự đoán
+
+// Đây là lỗi do client gây ra và bạn biết chính xác nguyên nhân: slug bị trùng. Bạn đổi nó thành một lỗi HTTP có ý nghĩa:
+
+// Status 409 (đúng ngữ nghĩa "xung đột dữ liệu").
+// Thông báo rõ ràng cho người dùng: Slug "premier-league" đã tồn tại.
+
+// Nếu không đổi, client nhận 500 Internal Server Error kèm thông báo chung chung, và họ không biết mình sai ở đâu.
+
+// 2. throw error: lỗi bạn chưa lường trước
+
+// Đây là ném lại nguyên lỗi gốc, không đổi gì. Dùng cho mọi lỗi còn lại: mất kết nối MySQL, lỗi cú pháp SQL, bug trong code...
+
+// Bạn không nên biến chúng thành thông báo "slug đã tồn tại", vì đó là nói dối. Ném lại để AllExceptionsFilter ghi log đầy đủ stack trace và trả 500. Nhờ đó bạn mới debug được.
+
+// So sánh
+// 	throw new XxxException(...)	throw error
+// Khi nào	Biết chắc nguyên nhân	Không biết nguyên nhân
+// Lỗi của ai	Thường do client	Thường do server/bug
+// Status	400, 404, 409...	500
+// Thông báo	Rõ, thân thiện	Chung chung, chi tiết chỉ nằm trong log
+
+// remove: phải load trước
+// const team = await this.repo.findOne({ where: { id } });
+// if (!team) throw new NotFoundException('Không tìm thấy đội bóng');
+// await this.repo.remove(team);
+
+// // delete: một câu, kiểm tra bằng affected
+// const result = await this.repo.delete(id);
+// if (result.affected === 0) throw new NotFoundException('Không tìm thấy đội bóng');

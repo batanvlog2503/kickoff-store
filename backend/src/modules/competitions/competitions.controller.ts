@@ -18,20 +18,16 @@ import { CreateCompetitionDto } from './dto/create-competition.dto.js';
 import { UpdateCompetitionDto } from './dto/update-competition.dto.js';
 import { CompetitionType } from './enums/competition-type.enum.js';
 import { ApiResponse, TApiResponse } from '../../common/api-response.js';
-import { TeamType } from './enums/team-type.enum.js';
+
 import { CompetitionResponseDto } from './dto/competition.response.dto.js';
 
 class QueryCompetitionDto {
   @IsOptional()
   @IsEnum(CompetitionType)
   type?: CompetitionType;
-
-  @IsOptional()
-  @IsEnum(TeamType)
-  teamType?: TeamType;
 }
 
-@Controller('competitions')
+@Controller('v1/api/competitions')
 export class CompetitionsController {
   constructor(private readonly service: CompetitionsService) {}
 
@@ -41,7 +37,7 @@ export class CompetitionsController {
   ): Promise<TApiResponse<CompetitionResponseDto[]>> {
     const result = await this.service.findAll({
       type: query.type,
-      teamType: query.teamType,
+
       activeOnly: true,
     });
     return ApiResponse.ok(
@@ -100,3 +96,35 @@ export class CompetitionsController {
     return ApiResponse.ok(null, 'Xóa giải đấu thành công', HttpStatus.OK);
   }
 }
+
+// không dùng spread
+// async findAll(
+//   filter: {
+//     type?: CompetitionType;
+//     teamType?: TeamType;
+//     activeOnly?: boolean;
+//   } = {},
+// ) {
+//   const where: any = {};
+
+//   if (filter.type) {
+//     where.competitionType = filter.type;
+//   }
+
+//   if (filter.teamType) {
+//     where.teamType = filter.teamType;
+//   }
+
+//   if (filter.activeOnly) {
+//     where.isActive = true;
+//   }
+
+//   const list = await this.repo.find({
+//     where,
+//     order: {
+//       name: 'ASC',
+//     },
+//   });
+
+//   return this.toDtos(list);
+// }

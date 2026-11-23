@@ -9,7 +9,6 @@ import {
   MaxLength,
 } from 'class-validator';
 import { CompetitionType } from '../enums/competition-type.enum.js';
-import { TeamType } from '../enums/team-type.enum.js';
 
 export class CreateCompetitionDto {
   @IsString()
@@ -31,9 +30,7 @@ export class CreateCompetitionDto {
   @IsOptional()
   @IsEnum(CompetitionType)
   competitionType?: CompetitionType;
-  @IsOptional()
-  @IsEnum(TeamType)
-  teamType?: TeamType;
+
   @IsOptional()
   @IsNumberString()
   logoAssetId?: string;
