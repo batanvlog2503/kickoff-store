@@ -1,0 +1,11 @@
+Checklist test
+#	Test	Đúng
+1	POST ADMIN { "name": "Real Madrid", "slug": "real-madrid", "teamType": "CLUB", "country": "Spain", "city": "Madrid", "foundedYear": 1902 }	201, logo và banner là null
+2	POST lại cùng slug	409
+3	POST thiếu teamType	400
+4	POST logoAssetId: "99999"	400
+5	PATCH gắn logo và banner bằng id ảnh đã upload	cả hai có publicUrl
+6	GET /teams không token	200, có items, total, page, limit
+7	GET /teams?teamType=NATIONAL&search=bra	chỉ đội tuyển có tên chứa bra
+8	GET /teams?limit=1000	400
+9	POST token CUSTOMER	403
