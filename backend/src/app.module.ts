@@ -19,6 +19,7 @@ import { CompetitionsModule } from './modules/competitions/competitions.module.j
 import { TeamsModule } from './modules/teams/teams.module.js';
 import { PlayersModule } from './modules/players/players.module.js';
 import { PlayerImagesModule } from './modules/player-images/player-images.module.js';
+import { KitDesignsModule } from './modules/kit-designs/kit-designs.module.js';
 
 @Module({
   imports: [
@@ -79,6 +80,7 @@ import { PlayerImagesModule } from './modules/player-images/player-images.module
     TeamsModule,
     PlayersModule,
     PlayerImagesModule,
+    KitDesignsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

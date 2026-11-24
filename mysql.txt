@@ -153,7 +153,7 @@ CREATE TABLE kit_designs (
   manufacturer VARCHAR(100) NULL,
   release_year SMALLINT UNSIGNED NULL,
   description TEXT NULL,
-  is_historical BOOLEAN NOT NULL DEFAULT FALSE,
+
   is_published BOOLEAN NOT NULL DEFAULT FALSE,
 
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
