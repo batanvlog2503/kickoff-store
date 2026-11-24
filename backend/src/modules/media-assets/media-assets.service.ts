@@ -12,6 +12,10 @@ import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { MediaAsset } from '../../entities/media-asset.entity.js';
 import { MediaAssetResponseDto } from './dto/media-asset.response.dto.js';
 
+// image size
+
+import { readFile } from 'node:fs/promises';
+import { imageSize } from 'image-size';
 const UPLOAD_ROOT = join(process.cwd(), 'uploads');
 
 @Injectable()
@@ -39,10 +43,20 @@ export class MediaAssetsService {
         const result: MediaAsset[] = [];
 
         for (const file of files) {
-          // Ví dụ: products/<uuid>.jpg (luôn dùng dấu /)
           const storageKey = relative(UPLOAD_ROOT, file.path)
             .split(sep)
             .join('/');
+
+          // Đọc kích thước từ file đã lưu; lỗi thì để null
+          let width: number | null = null;
+          let height: number | null = null;
+          try {
+            const dim = imageSize(await readFile(file.path));
+            width = dim.width ?? null;
+            height = dim.height ?? null;
+          } catch {
+            // file không đọc được kích thước: bỏ qua, không làm hỏng cả lần upload
+          }
 
           const asset = repo.create({
             storageKey,
@@ -50,6 +64,8 @@ export class MediaAssetsService {
             originalFilename: file.originalname,
             mimeType: file.mimetype,
             fileSize: file.size,
+            width,
+            height,
             uploadedBy: { id: userId },
           });
           result.push(await repo.save(asset));

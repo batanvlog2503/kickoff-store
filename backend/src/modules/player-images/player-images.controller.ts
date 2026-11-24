@@ -16,6 +16,7 @@ import { CreatePlayerImageDto } from './dto/create-player-image.dto.js';
 import { UpdatePlayerImageDto } from './dto/update-player-image.dto.js';
 import { ApiResponse, TApiResponse } from '../../common/api-response.js';
 import { PlayerImageResponseDto } from './dto/player-image.response.dto.js';
+import { PlayerImagesByPlayerResponseDto } from './dto/player-image-by-player.response.dto.js';
 
 @Controller('v1/api/player-images')
 export class PlayerImagesController {
@@ -24,7 +25,7 @@ export class PlayerImagesController {
   @Get('players/:playerId/images')
   async findByPlayer(
     @Param('playerId') playerId: string,
-  ): Promise<TApiResponse<PlayerImageResponseDto[]>> {
+  ): Promise<TApiResponse<PlayerImagesByPlayerResponseDto>> {
     const result = await this.service.findByPlayer(playerId);
     return ApiResponse.ok(result, 'Lấy ảnh cầu thủ thành công', HttpStatus.OK);
   }

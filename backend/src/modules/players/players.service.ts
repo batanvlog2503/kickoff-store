@@ -72,7 +72,7 @@ export class PlayersService {
     const qb = this.repo
       .createQueryBuilder('p')
       .leftJoinAndSelect('p.portraitAsset', 'portrait')
-      .orderBy('p.fullName', 'ASC') // giảm theo tên
+      .orderBy('p.id', 'ASC') // giảm theo tên
       .skip((page - 1) * limit)
       .take(limit);
 

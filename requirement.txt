@@ -37,3 +37,4 @@ npm i -D @types/nodemailer
 npm i -D @types/multer
 
 npm install multer
+npm i image-size

@@ -1,0 +1,25 @@
+
+
+B1 // thêm cầu thủ
+
+{
+  "fullName": "Alexis Mac Allister",
+  "slug": "alexis-mac-allister",
+  "nationality": "Argentina",
+  "dateOfBirth": "1998-12-24",
+  "portraitAssetId": "12345",
+  "description": "Cầu thủ bóng đá người Argentina, thi đấu cho Liverpool."
+}
+
+B2// thêm MediaAsset
+
+images => []
+
+B3// thêm playerImage  player-images/players/:playerId/images
+
+{
+  "mediaAssetId": "1",
+  "imageType": "PORTRAIT", // ACTION .KIT / CELEBRATION
+  "isPrimary": true,
+  "sortOrder": 0
+}

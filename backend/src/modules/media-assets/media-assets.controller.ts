@@ -17,14 +17,16 @@ import {
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { MediaAssetsService } from './media-assets.service.js';
+import { ProductImagesInterceptor } from '../../common/interceptors/product-images.interceptor.js';
 
-@Controller('api/v1/media-assets')
+@Controller('v1/api/media-assets')
 export class MediaAssetsController {
   constructor(private readonly service: MediaAssetsService) {}
 
   @Post('products')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
+  @UseInterceptors(ProductImagesInterceptor)
   uploadProductImages(
     @Req() req: Request & { user: { id: string } },
     @UploadedFiles() files: Express.Multer.File[],

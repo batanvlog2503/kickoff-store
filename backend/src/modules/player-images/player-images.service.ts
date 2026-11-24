@@ -12,6 +12,7 @@ import { MediaAsset } from '../../entities/media-asset.entity.js';
 import { CreatePlayerImageDto } from './dto/create-player-image.dto.js';
 import { UpdatePlayerImageDto } from './dto/update-player-image.dto.js';
 import { PlayerImageResponseDto } from './dto/player-image.response.dto.js';
+import { PlayerImagesByPlayerResponseDto } from './dto/player-image-by-player.response.dto.js';
 
 @Injectable()
 export class PlayerImagesService {
@@ -34,7 +35,7 @@ export class PlayerImagesService {
     });
   }
 
-  private async assertPlayerExists(playerId: string): Promise<void> {
+  private async checkPlayerExists(playerId: string): Promise<void> {
     const result = await this.playerRepo.exists({ where: { id: playerId } });
     if (!result) {
       throw new NotFoundException('Không tìm thấy cầu thủ');
@@ -43,34 +44,45 @@ export class PlayerImagesService {
 
   // Gỡ primary cũ rồi đồng bộ players.portrait_asset_id, chạy trong transaction của nơi gọi
   private async makePrimary(manager: EntityManager, image: PlayerImage) {
+    // reset mọi ảnh thành false
     await manager.update(
       PlayerImage,
       { playerId: image.playerId },
       { isPrimary: false },
     );
+    // update ảnh tạo là true
     await manager.update(PlayerImage, { id: image.id }, { isPrimary: true });
     await manager.update(
       Player,
       { id: image.playerId },
       { portraitAsset: { id: image.mediaAssetId } as MediaAsset },
     );
+    // đặt asset vừa chọn làm ảnh đại diện của cầu thủ
   }
 
-  async findByPlayer(playerId: string) {
-    await this.assertPlayerExists(playerId);
-    const list = await this.repo.find({
+  async findByPlayer(
+    playerId: string,
+  ): Promise<PlayerImagesByPlayerResponseDto> {
+    const player = await this.playerRepo.findOne({ where: { id: playerId } });
+    if (!player) throw new NotFoundException('Không tìm thấy cầu thủ');
+
+    const images = await this.repo.find({
       where: { playerId },
       order: { sortOrder: 'ASC', id: 'ASC' },
     });
-    return this.toDtos(list);
+
+    return plainToInstance(
+      PlayerImagesByPlayerResponseDto,
+      { player, images },
+      { excludeExtraneousValues: true },
+    );
   }
 
   async create(playerId: string, dto: CreatePlayerImageDto) {
-    await this.assertPlayerExists(playerId); // kiểm tra tồn tại player
+    await this.checkPlayerExists(playerId); // kiểm tra tồn tại player
 
-
-    if(!dto.mediaAssetId){
-        throw new BadRequestException('mediaAssetId không tồn tại');
+    if (!dto.mediaAssetId) {
+      throw new BadRequestException('mediaAssetId không tồn tại');
     }
     const assetExists = await this.dataSource
       .getRepository(MediaAsset)
@@ -82,31 +94,38 @@ export class PlayerImagesService {
     const id = await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(PlayerImage); // sử dụng repo playerImage
 
-      const count = await repo.count({ where: { playerId } }); 
+      const count = await repo.count({ where: { playerId } });
       // Ảnh đầu tiên của cầu thủ luôn là primary
       const wantPrimary = count === 0 || dto.isPrimary === true;
-        // check xem nếu count = 0 là chưa có ảnh nào thì đây là ảnh chính
-        // hoặc muốn đây là ảnh chính từ dto,isPrimary
-      const saved = await repo.save(
+      // check xem nếu count = 0 là chưa có ảnh nào thì đây là ảnh chính
+      // hoặc muốn đây là ảnh chính từ dto,isPrimary
+
+      const mediaAsset = await manager
+        .getRepository(MediaAsset)
+        .findOneByOrFail({
+          id: dto.mediaAssetId,
+        });
+      const savedImage = await repo.save(
         repo.create({
           playerId,
-          mediaAsset: { id: dto.mediaAssetId } as MediaAsset,
+          mediaAsset,
           imageType: dto.imageType,
-          sortOrder: dto.sortOrder ?? count,
+          sortOrder: count,
           isPrimary: false,
         }),
       );
 
-      if (wantPrimary) await this.makePrimary(manager, saved);
-      return saved.id;
+      if (wantPrimary) await this.makePrimary(manager, savedImage);
+      return savedImage.id;
     });
 
-    return this.toDto(await this.getEntity(id));
+    return this.toDto(await this.getEntityById(id));
   }
 
   async update(id: string, dto: UpdatePlayerImageDto) {
-    const image = await this.getEntity(id);
+    const image = await this.getEntityById(id);
 
+    // nghĩa là cho ảnh khác làm primary chứ không được primary của cái này
     if (dto.isPrimary === false && image.isPrimary) {
       throw new BadRequestException(
         'Hãy chọn ảnh khác làm primary thay vì bỏ primary của ảnh này',
@@ -115,32 +134,37 @@ export class PlayerImagesService {
 
     await this.dataSource.transaction(async (manager) => {
       const { isPrimary, ...rest } = dto;
+      // cập nhật cái update player thông qua id kia
       if (Object.keys(rest).length > 0) {
+        // trả về mảng keys
         await manager.update(PlayerImage, { id }, rest);
       }
+
+      // sau đó nếu muốn cho ảnh đó làm primary thì phải makePrimary
       if (isPrimary === true && !image.isPrimary) {
         await this.makePrimary(manager, image);
       }
     });
 
-    return this.toDto(await this.getEntity(id));
+    return this.toDto(await this.getEntityById(id));
   }
 
   async remove(id: string) {
-    const image = await this.getEntity(id);
+    const image = await this.getEntityById(id);
 
     await this.dataSource.transaction(async (manager) => {
       await manager.delete(PlayerImage, { id });
 
       // Xóa ảnh primary thì chuyển primary sang ảnh còn lại, hoặc xóa portrait nếu hết ảnh
       if (image.isPrimary) {
-        const next = await manager.findOne(PlayerImage, {
+        const nextImage = await manager.findOne(PlayerImage, {
           where: { playerId: image.playerId },
           order: { sortOrder: 'ASC', id: 'ASC' },
         });
-        if (next) {
-          await this.makePrimary(manager, next);
+        if (nextImage) {
+          await this.makePrimary(manager, nextImage);
         } else {
+          // nếu không có ảnh thì update cho player có portraitAsset: null
           await manager.update(
             Player,
             { id: image.playerId },
@@ -151,9 +175,11 @@ export class PlayerImagesService {
     });
   }
 
-  private async getEntity(id: string): Promise<PlayerImage> {
-    const i = await this.repo.findOne({ where: { id } });
-    if (!i) throw new NotFoundException('Không tìm thấy ảnh cầu thủ');
-    return i;
+  private async getEntityById(id: string): Promise<PlayerImage> {
+    const image = await this.repo.findOne({
+      where: { id },
+    });
+    if (!image) throw new NotFoundException('Không tìm thấy ảnh cầu thủ');
+    return image;
   }
 }
