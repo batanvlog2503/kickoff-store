@@ -20,6 +20,7 @@ import { TeamsModule } from './modules/teams/teams.module.js';
 import { PlayersModule } from './modules/players/players.module.js';
 import { PlayerImagesModule } from './modules/player-images/player-images.module.js';
 import { KitDesignsModule } from './modules/kit-designs/kit-designs.module.js';
+import { KitPlayersModule } from './modules/kit-players/kit-players.module.js';
 
 @Module({
   imports: [
@@ -81,6 +82,7 @@ import { KitDesignsModule } from './modules/kit-designs/kit-designs.module.js';
     PlayersModule,
     PlayerImagesModule,
     KitDesignsModule,
+    KitPlayersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
