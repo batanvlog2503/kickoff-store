@@ -21,6 +21,7 @@ import { PlayersModule } from './modules/players/players.module.js';
 import { PlayerImagesModule } from './modules/player-images/player-images.module.js';
 import { KitDesignsModule } from './modules/kit-designs/kit-designs.module.js';
 import { KitPlayersModule } from './modules/kit-players/kit-players.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { KitPlayersModule } from './modules/kit-players/kit-players.module.js';
     PlayerImagesModule,
     KitDesignsModule,
     KitPlayersModule,
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
