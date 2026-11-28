@@ -48,15 +48,9 @@ export class ProductsController {
     return ApiResponse.ok(result, 'Lấy sản phẩm thành công', HttpStatus.OK);
   }
 
-  @Get(':id')
-  async findOne(
-    @Param('id') id: string,
-  ): Promise<TApiResponse<ProductResponseDto>> {
-    const result = await this.service.findOne(id, true);
-    return ApiResponse.ok(result, 'Lấy sản phẩm thành công', HttpStatus.OK);
-  }
-
   // ===== Admin: mọi trạng thái =====
+  // Route tĩnh ('admin', 'admin/:id') phải khai báo TRƯỚC ':id',
+  // nếu không ':id' sẽ bắt luôn chữ "admin" làm id.
   @Get('admin')
   // @UseGuards(JwtAuthGuard, RolesGuard)
   // @Roles(UserRole.ADMIN)
@@ -78,6 +72,15 @@ export class ProductsController {
     @Param('id') id: string,
   ): Promise<TApiResponse<ProductResponseDto>> {
     const result = await this.service.findOne(id, false);
+    return ApiResponse.ok(result, 'Lấy sản phẩm thành công', HttpStatus.OK);
+  }
+
+  // Công khai theo id: để SAU các route 'admin' ở trên
+  @Get(':id')
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<TApiResponse<ProductResponseDto>> {
+    const result = await this.service.findOne(id, true);
     return ApiResponse.ok(result, 'Lấy sản phẩm thành công', HttpStatus.OK);
   }
 

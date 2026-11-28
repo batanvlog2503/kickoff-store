@@ -123,7 +123,7 @@ export class ProductImagesService {
     await this.getProduct(productId);
 
     // Giai đoạn 2: kiểm tra file ảnh (media asset) có tồn tại
-    if (!this.checkAsset(dto.mediaAssetId)) {
+    if (!(await this.checkAsset(dto.mediaAssetId))) {
       throw new BadRequestException('mediaAssetId không tồn tại');
     }
 

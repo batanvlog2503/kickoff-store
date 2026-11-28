@@ -17,6 +17,7 @@ import { ReorderProductImagesDto } from './dto/reorder-product-images.dto.js';
 import { ApiResponse, TApiResponse } from '../../common/api-response.js';
 import { ProductImageResponseDto } from './dto/product-image.response.dto.js';
 import { ProductImagesByProductResponseDto } from './dto/product-images-by-product.response.dto.js';
+import { ValidationPipe } from '../../pipes/validation.pipe.js';
 
 @Controller('v1/api/product-images')
 export class ProductImagesController {
@@ -42,7 +43,7 @@ export class ProductImagesController {
   // 5-> 11
   async create(
     @Param('productId') productId: string,
-    @Body() dto: CreateProductImageDto,
+    @Body(new ValidationPipe()) dto: CreateProductImageDto,
   ): Promise<TApiResponse<ProductImageResponseDto>> {
     const result = await this.service.create(productId, dto);
     return ApiResponse.ok(
@@ -55,7 +56,7 @@ export class ProductImagesController {
   @Patch(':id')
   async update(
     @Param('id') id: string,
-    @Body() dto: UpdateProductImageDto,
+    @Body(new ValidationPipe()) dto: UpdateProductImageDto,
   ): Promise<TApiResponse<ProductImageResponseDto>> {
     const result = await this.service.update(id, dto);
     return ApiResponse.ok(

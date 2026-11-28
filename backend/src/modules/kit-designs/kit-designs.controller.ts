@@ -46,15 +46,9 @@ export class KitDesignsController {
     return ApiResponse.ok(result, 'Lấy mẫu áo thành công', HttpStatus.OK);
   }
 
-  @Get(':id')
-  async findOne(
-    @Param('id') id: string,
-  ): Promise<TApiResponse<KitDesignResponseDto>> {
-    const result = await this.service.findOne(id, true);
-    return ApiResponse.ok(result, 'Lấy mẫu áo thành công', HttpStatus.OK);
-  }
-
   // ===== Admin: thấy cả bản nháp =====
+  // Route tĩnh ('admin', 'admin/:id') phải khai báo TRƯỚC ':id',
+  // nếu không ':id' sẽ bắt luôn chữ "admin" làm id.
   @Get('admin')
   async adminFindAll(
     @Query() query: QueryKitDesignsDto,
@@ -72,6 +66,15 @@ export class KitDesignsController {
     @Param('id') id: string,
   ): Promise<TApiResponse<KitDesignResponseDto>> {
     const result = await this.service.findOne(id, false);
+    return ApiResponse.ok(result, 'Lấy mẫu áo thành công', HttpStatus.OK);
+  }
+
+  // Công khai theo id: để SAU các route 'admin' ở trên
+  @Get(':id')
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<TApiResponse<KitDesignResponseDto>> {
+    const result = await this.service.findOne(id, true);
     return ApiResponse.ok(result, 'Lấy mẫu áo thành công', HttpStatus.OK);
   }
 
