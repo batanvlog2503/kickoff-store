@@ -1,7 +1,8 @@
 export enum ProductImageType {
-  MAIN = 'MAIN',
-  GALLERY = 'GALLERY',
-  DETAIL = 'DETAIL',
-  PLAYER = 'PLAYER',
-  OTHER = 'OTHER',
+  MAIN = 'MAIN', // ảnh đại diện
+  GALLERY = 'GALLERY', // ảnh trong bộ sưu tạp
+  DETAIL = 'DETAIL', // ảnh cận cảnh chi tiết
+
+  PLAYER = 'PLAYER', // ảnh cầu thủ mặc áo
+  OTHER = 'OTHER', // khác
 }

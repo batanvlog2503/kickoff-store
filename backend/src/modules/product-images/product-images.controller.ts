@@ -10,7 +10,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { UserRole } from '../users/enums/user.enum.js';
 import { ProductImagesService } from './product-images.service.js';
 import { CreateProductImageDto } from './dto/create-product-image.dto.js';
 import { UpdateProductImageDto } from './dto/update-product-image.dto.js';
@@ -40,6 +39,7 @@ export class ProductImagesController {
   }
 
   @Post('products/:productId/images')
+  // 5-> 11
   async create(
     @Param('productId') productId: string,
     @Body() dto: CreateProductImageDto,
@@ -52,16 +52,7 @@ export class ProductImagesController {
     );
   }
 
-  @Patch('products/:productId/images/reorder')
-  async reorder(
-    @Param('productId') productId: string,
-    @Body() dto: ReorderProductImagesDto,
-  ): Promise<TApiResponse<ProductImagesByProductResponseDto>> {
-    const result = await this.service.reorder(productId, dto.imageIds);
-    return ApiResponse.ok(result, 'Sắp xếp ảnh thành công', HttpStatus.OK);
-  }
-
-  @Patch('product-images/:id')
+  @Patch(':id')
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateProductImageDto,
@@ -74,9 +65,9 @@ export class ProductImagesController {
     );
   }
 
-  @Delete('product-images/:id')
-  async remove(@Param('id') id: string): Promise<TApiResponse<null>> {
+  @Delete(':id')
+  async remove(@Param('id') id: string): Promise<TApiResponse<string>> {
     await this.service.remove(id);
-    return ApiResponse.ok(null, 'Xóa ảnh sản phẩm thành công', HttpStatus.OK);
+    return ApiResponse.message('Xóa ảnh sản phẩm thành công', HttpStatus.OK);
   }
 }
