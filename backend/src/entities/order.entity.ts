@@ -21,12 +21,15 @@ import { OrderItem } from './order-item.entity.js';
 @Index('idx_orders_status_date', ['status', 'placedAt'])
 @Entity('orders')
 export class Order {
+  // Khóa chính tự tăng (bigint nên kiểu string)
   @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
   id: string;
 
+  // Mã đơn hiển thị cho khách và dùng làm nội dung chuyển khoản, duy nhất
   @Column({ name: 'order_code', type: 'varchar', length: 40, unique: true })
   orderCode: string;
 
+  // Người đặt đơn
   @Column({ name: 'user_id', type: 'bigint', unsigned: true })
   userId: string;
 
@@ -35,9 +38,12 @@ export class Order {
   @JoinColumn({ name: 'user_id' })
   user: User;
 
+  // Trạng thái xử lý đơn: PENDING -> CONFIRMED -> PROCESSING -> SHIPPED -> DELIVERED
+  // (hoặc CANCELLED / RETURNED). Không được nhảy cóc bước
   @Column({ type: 'enum', enum: OrderStatus, default: OrderStatus.PENDING })
   status: OrderStatus;
 
+  // Hình thức thanh toán: COD (trả khi nhận), BANK_TRANSFER (chuyển khoản),
   @Column({
     name: 'payment_method',
     type: 'enum',
@@ -46,6 +52,8 @@ export class Order {
   })
   paymentMethod: PaymentMethod;
 
+  // Trạng thái tiền: UNPAID (chưa trả), PENDING (chờ chuyển khoản), PAID, REFUNDED (đã hoàn)
+  // COD tự thành PAID khi đơn DELIVERED; chuyển khoản chỉ PAID sau khi xác minh webhook
   @Column({
     name: 'payment_status',
     type: 'enum',
@@ -54,23 +62,31 @@ export class Order {
   })
   paymentStatus: PaymentStatus;
 
+  // ---- snapshot thông tin giao hàng: copy từ user_addresses lúc đặt,
+  // khách sửa/xóa địa chỉ sau đó cũng không làm đổi đơn cũ ----
+  // Tên người nhận
   @Column({ name: 'recipient_name', type: 'varchar', length: 150 })
   recipientName: string;
 
+  // SĐT người nhận
   @Column({ name: 'recipient_phone', type: 'varchar', length: 30 })
   recipientPhone: string;
 
+  // Địa chỉ giao hàng đầy đủ, gộp thành một chuỗi
   @Column({ name: 'shipping_address', type: 'text' })
   shippingAddress: string;
 
+  // ---- tiền (DECIMAL 12,2, dùng transformer vì MySQL trả DECIMAL dạng string) ----
+  // Tổng tiền hàng = tổng line_total của các order_items, chưa gồm ship/giảm giá
   @Column({
     type: 'decimal',
     precision: 12,
     scale: 2,
     transformer: decimalTransformer,
   })
-  subtotal: number;
+  subtotal: number; // tổng chưa giảm gias
 
+  // Số tiền được giảm (mã giảm giá...), mặc định 0
   @Column({
     name: 'discount_amount',
     type: 'decimal',
@@ -81,6 +97,7 @@ export class Order {
   })
   discountAmount: number;
 
+  // Phí vận chuyển: 30000 nếu subtotal < 1.000.000, từ 1.000.000 trở lên thì 0
   @Column({
     name: 'shipping_fee',
     type: 'decimal',
@@ -91,6 +108,7 @@ export class Order {
   })
   shippingFee: number;
 
+  // Số tiền khách phải trả = subtotal - discountAmount + shippingFee
   @Column({
     name: 'total_amount',
     type: 'decimal',
@@ -100,15 +118,19 @@ export class Order {
   })
   totalAmount: number;
 
+  // Ghi chú của khách khi đặt (có thể không có)
   @Column({ name: 'customer_note', type: 'text', nullable: true })
-  customerNote: string | null;
+  customerNote: string | null; // note của khách hàng
 
+  // Thời điểm đặt đơn, tự điền khi tạo
   @CreateDateColumn({ name: 'placed_at', type: 'datetime' })
   placedAt: Date;
 
+  // Lần cập nhật gần nhất, tự đổi mỗi khi sửa đơn
   @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
   updatedAt: Date;
 
+  // Các dòng sản phẩm của đơn (không phải cột trong bảng orders, chỉ là quan hệ)
   @OneToMany('OrderItem', 'order')
   items: OrderItem[];
 }

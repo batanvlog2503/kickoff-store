@@ -2,44 +2,64 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
-import { RolesGuard } from '../../common/guards/roles.guard.js';
-import { Roles } from '../../common/decorators/roles.decorator.js';
-import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import type { Request } from 'express';
+import { ApiResponse, TApiResponse } from '../../common/api-response.js';
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
 import { UserRole } from '../users/enums/user.enum.js';
 import { OrdersService } from './orders.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { QueryOrdersDto } from './dto/query-orders.dto.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto.js';
-// import { ApiResponse } ... (helper của bạn)
+import {
+  OrderItemResponseDto,
+  OrderListResponseDto,
+  OrderResponseDto,
+} from './dto/order.response.dto.js';
 
-@Controller('v1/api/orders')
+type AuthRequest = Request & { user: { id: string } };
+
+// Mọi route cần đăng nhập. Đơn luôn lấy theo userId trong JWT, không nhận userId từ client.
+// Route tĩnh (admin) khai báo trước ':id' để không bị ':id' nuốt.
 @UseGuards(JwtAuthGuard)
+@Controller('v1/api/orders')
 export class OrdersController {
   constructor(private readonly service: OrdersService) {}
 
-  // ----- khách hàng -----
+  // ================= khách hàng =================
 
-  @Post('orders')
-  async create(@CurrentUser('id') userId: string, @Body() dto: CreateOrderDto) {
-    const result = await this.service.create(userId, dto);
+  // Đặt hàng từ giỏ hiện tại
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async create(
+    @Req() req: AuthRequest, // trong Auth sẽ có user.id
+    @Body() dto: CreateOrderDto,
+  ): Promise<TApiResponse<OrderResponseDto>> {
+    // tạo order từ giỏ
+    const result = await this.service.create(req.user.id, dto);
     return ApiResponse.ok(result, 'Đặt hàng thành công', HttpStatus.CREATED);
   }
 
-  @Get('orders')
+  // Danh sách đơn của chính mình (không kèm items)
+  @Get()
+  @HttpCode(HttpStatus.OK)
   async findMine(
-    @CurrentUser('id') userId: string,
+    @Req() req: AuthRequest,
     @Query() query: QueryOrdersDto,
-  ) {
-    const result = await this.service.findMine(userId, query);
+  ): Promise<TApiResponse<OrderListResponseDto>> {
+    // danh sách order của chính mình
+    const result = await this.service.findMine(req.user.id, query);
     return ApiResponse.ok(
       result,
       'Lấy danh sách đơn hàng thành công',
@@ -47,27 +67,16 @@ export class OrdersController {
     );
   }
 
-  @Get('orders/:id')
-  async findMineById(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
-    const result = await this.service.findMineById(userId, id);
-    return ApiResponse.ok(result, 'Lấy đơn hàng thành công', HttpStatus.OK);
-  }
+  // ================= admin (đặt trước ':id') =================
 
-  @Patch('orders/:id/cancel')
-  async cancel(@CurrentUser('id') userId: string, @Param('id') id: string) {
-    const result = await this.service.cancelMine(userId, id);
-    return ApiResponse.ok(result, 'Hủy đơn hàng thành công', HttpStatus.OK);
-  }
-
-  // ----- admin -----
-
-  @Get('admin/orders')
+  // admin tìm tất cả các đơn hàng với queryr
+  @Get('admin')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
-  async findAll(@Query() query: QueryOrdersDto) {
+  @HttpCode(HttpStatus.OK)
+  async findAll(
+    @Query() query: QueryOrdersDto,
+  ): Promise<TApiResponse<OrderListResponseDto>> {
     const result = await this.service.findAll(query);
     return ApiResponse.ok(
       result,
@@ -76,21 +85,44 @@ export class OrdersController {
     );
   }
 
-  @Get('admin/orders/:id')
+  // tìm đơn hàng với orderId(id) của đơn hàng
+  @Get('admin/:id')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
-  async findByIdAdmin(@Param('id') id: string) {
+  @HttpCode(HttpStatus.OK)
+  async findByIdAdmin(
+    @Param('id') id: string,
+  ): Promise<TApiResponse<OrderResponseDto>> {
     const result = await this.service.findByIdAdmin(id);
     return ApiResponse.ok(result, 'Lấy đơn hàng thành công', HttpStatus.OK);
   }
 
-  @Patch('admin/orders/:id/status')
+  // Các dòng sản phẩm (order_items) của một đơn bất kỳ
+  // các orderItems của một orderId(id) bất kì
+  @Get('admin/:id/items')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async findItemsAdmin(
+    @Param('id') id: string,
+  ): Promise<TApiResponse<OrderItemResponseDto[]>> {
+    const result = await this.service.findItems(id);
+    return ApiResponse.ok(
+      result,
+      'Lấy danh sách sản phẩm của đơn thành công',
+      HttpStatus.OK,
+    );
+  }
+
+  // thay đổi trạng thái của một đơn bất kì thông qua orderId(id)
+  @Patch('admin/:id/status')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
   async updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdateOrderStatusDto,
-  ) {
+  ): Promise<TApiResponse<OrderResponseDto>> {
     const result = await this.service.updateStatus(id, dto.status);
     return ApiResponse.ok(
       result,
@@ -99,13 +131,15 @@ export class OrdersController {
     );
   }
 
-  @Patch('admin/orders/:id/payment-status')
+  // thay đổi trạng thái thanh toán
+  @Patch('admin/:id/payment-status')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
   async updatePaymentStatus(
     @Param('id') id: string,
     @Body() dto: UpdatePaymentStatusDto,
-  ) {
+  ): Promise<TApiResponse<OrderResponseDto>> {
     const result = await this.service.updatePaymentStatus(
       id,
       dto.paymentStatus,
@@ -115,5 +149,45 @@ export class OrdersController {
       'Cập nhật thanh toán thành công',
       HttpStatus.OK,
     );
+  }
+
+  // ================= khách hàng: theo :id =================
+
+  // tìm đơn hàng theo id của đơn hàng (orderId)
+  @Get(':id')
+  @HttpCode(HttpStatus.OK)
+  async findMineById(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+  ): Promise<TApiResponse<OrderResponseDto>> {
+    const result = await this.service.findMineById(req.user.id, id);
+    return ApiResponse.ok(result, 'Lấy đơn hàng thành công', HttpStatus.OK);
+  }
+
+  // Các dòng sản phẩm của đơn của mình
+  // dòng sản phẩm đơn của mình
+  @Get(':id/items')
+  @HttpCode(HttpStatus.OK)
+  async findMyItems(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+  ): Promise<TApiResponse<OrderItemResponseDto[]>> {
+    const result = await this.service.findItems(id, req.user.id);
+    return ApiResponse.ok(
+      result,
+      'Lấy danh sách sản phẩm của đơn thành công',
+      HttpStatus.OK,
+    );
+  }
+  // hủy đơn
+
+  @Patch(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancel(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+  ): Promise<TApiResponse<OrderResponseDto>> {
+    const result = await this.service.cancelMine(req.user.id, id);
+    return ApiResponse.ok(result, 'Hủy đơn hàng thành công', HttpStatus.OK);
   }
 }

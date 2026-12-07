@@ -1,0 +1,102 @@
+
+❯ cái FindOptionsRelations là gì
+
+FindOptionsRelations<Order> là kiểu (type) của TypeORM mô tả object relations: "những quan hệ nào của Order sẽ được JOIN và lấy kèm khi truy vấn".
+
+Nó dùng để làm gì
+
+Order có hai quan hệ: items (các dòng sản phẩm) và user (người đặt). Mặc định findOne chỉ lấy các cột của bảng orders, không lấy quan hệ. Muốn lấy kèm thì khai báo:
+
+const relations: FindOptionsRelations<Order> = { items: true };
+relations.user = true;
+
+Cách đang dùng (UPDATE nguyên tử)
+
+UPDATE product_variants
+SET stock_quantity = stock_quantity - 1
+WHERE id = 5 AND stock_quantity >= 1
+
+Đây là một câu lệnh duy nhất, MySQL tự khóa dòng khi chạy. Cùng kịch bản: A chạy trước và kho về 0. B chạy sau, điều kiện stock_quantity >= 1 không còn đúng, nên affected = 0. Code thấy affected === 0 thì báo "vừa hết hàng". Không bán lố được.
+
+const variant = await manager.findOne(ProductVariant, { where: { id } });
+variant.stockQuantity -= item.quantity;
+await manager.save(variant);
+
+Giả sử kho còn 1 cái, hai khách A và B cùng mua 1:
+
+┌───────────┬──────────────────────┬──────────────────────┐
+│ Thời điểm │       Khách A        │       Khách B        │
+├───────────┼──────────────────────┼──────────────────────┤
+│ 1         │ Đọc: kho = 1         │                      │
+├───────────┼──────────────────────┼──────────────────────┤
+│ 2         │                      │ Đọc: kho = 1         │
+├───────────┼──────────────────────┼──────────────────────┤
+│ 3         │ Ghi: kho = 1 - 1 = 0 │                      │
+├───────────┼──────────────────────┼──────────────────────┤
+│ 4         │                      │ Ghi: kho = 1 - 1 = 0 │
+└───────────┴──────────────────────┴──────────────────────┘
+
+Cả hai đều thành công, nhưng đã bán 2 cái trong khi chỉ có 1. Kho nói 0 chứ không phải -1, và không ai biết đã bán lố. Đây là lỗi lost update: B ghi đè kết quả của A vì B tính từ số đã cũ.
+
+
+// tại sao changeStatus phải dùng transaction
+ tại sao changeStatus phải dùng transaction
+⧉ Selected 5 lines from src\modules\orders\orders.service.ts in Visual Studio Code
+
+changeStatus cần transaction vì nó làm nhiều việc phải thành công cùng nhau, và có thể bị hai request chạy chồng nhau.
+
+Lý do 1: nhiều thao tác phải cùng thành công hoặc cùng thất bại
+
+Khi hủy đơn, changeStatus làm hai việc:
+
+1. restock: cộng lại kho cho từng dòng sản phẩm.
+2. update(Order): đổi trạng thái đơn thành CANCELLED.
+
+Nếu không có transaction và việc 1 xong nhưng việc 2 lỗi (mất kết nối, lỗi DB...): kho đã được cộng lại nhưng đơn vẫn PENDING. Admin hủy lại lần nữa thì kho bị cộng lần hai, và kho có thêm hàng ảo. Transaction đảm bảo hai việc này hoặc cùng có hiệu lực, hoặc cùng rollback.
+
+Lý do 2: chống hoàn kho hai lần khi hai request chạy cùng lúc
+
+Đây là lý do quan trọng nhất, và là test #18 trong case.txt. Giả sử khách bấm "Hủy" hai lần liên tiếp:
+
+┌───────────┬─────────────────────┬───────────────────────┐
+│ Thời điểm │      Request A      │       Request B       │
+├───────────┼─────────────────────┼───────────────────────┤
+│ 1         │ Đọc đơn: PENDING    │                       │
+├───────────┼─────────────────────┼───────────────────────┤
+│ 2         │                     │ Đọc đơn: PENDING      │
+├───────────┼─────────────────────┼───────────────────────┤
+│ 3         │ Cộng lại kho        │                       │
+├───────────┼─────────────────────┼───────────────────────┤
+│ 4         │                     │ Cộng lại kho, lần hai │
+├───────────┼─────────────────────┼───────────────────────┤
+│ 5         │ Đổi thành CANCELLED │ Đổi thành CANCELLED   │
+└───────────┴─────────────────────┴───────────────────────┘
+
+Kho bị hoàn 2 lần cho một đơn. Đó là lỗi tiền thật, vì tồn kho cao hơn thực tế.
+
+Cách transaction + khóa giải quyết
+
+const order = await this.lockOrder(manager, id, options.userId);
+
+lockOrder dùng pessimistic_write, nghĩa là SELECT ... FOR UPDATE. Dòng đơn bị khóa cho đến hết transaction:
+
+┌───────┬─────────────────────┬────────────────────────────────────┐
+│ Thời  │      Request A      │             Request B              │
+│ điểm  │                     │                                    │
+├───────┼─────────────────────┼────────────────────────────────────┤
+│ 1     │ Khóa đơn, đọc:      │                                    │
+│       │ PENDING             │                                    │
+├───────┼─────────────────────┼────────────────────────────────────┤
+│ 2     │                     │ Muốn khóa đơn, phải chờ            │
+├───────┼─────────────────────┼────────────────────────────────────┤
+│       │ Hoàn kho, đổi       │                                    │
+│ 3     │ CANCELLED, commit,  │                                    │
+│       │ mở khóa             │                                    │
+├───────┼─────────────────────┼────────────────────────────────────┤
+│ 4     │                     │ Khóa được, đọc: CANCELLED          │
+├───────┼─────────────────────┼────────────────────────────────────┤
+│ 5     │                     │ ALLOWED_TRANSITIONS[CANCELLED]     │
+│       │                     │ rỗng, báo 400                      │
+└───────┴─────────────────────┴────────────────────────────────────┘
+
+Request B thấy đơn đã hủy nên bị từ chối, kho chỉ hoàn một lần. Không có transaction thì khóa FOR UPDATE cũng vô nghĩa, vì khóa chỉ tồn tại bên trong một transaction.

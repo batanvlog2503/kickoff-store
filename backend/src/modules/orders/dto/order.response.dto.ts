@@ -57,12 +57,11 @@ export class OrderResponseDto extends OrderSummaryResponseDto {
 }
 
 export class OrderListResponseDto {
-  @Expose()
-  @Type(() => OrderSummaryResponseDto)
-  items: OrderSummaryResponseDto[];
-
   @Expose() page: number;
   @Expose() limit: number;
   @Expose() total: number;
   @Expose() totalPages: number;
+  @Expose()
+  @Type(() => OrderSummaryResponseDto)
+  items: OrderSummaryResponseDto[];
 }
