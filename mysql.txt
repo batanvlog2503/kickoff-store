@@ -99,16 +99,6 @@ CREATE TABLE seasons (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-CREATE TABLE players (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  full_name VARCHAR(150) NOT NULL,
-  slug VARCHAR(180) NOT NULL UNIQUE,
-  nationality VARCHAR(100) NULL,
-  date_of_birth DATE NULL,
-  portrait_asset_id BIGINT UNSIGNED NULL,
-  description TEXT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
 
 -- =====================================================
 -- 3. MEDIA ASSETS
@@ -176,22 +166,6 @@ CREATE TABLE kit_designs (
   INDEX idx_kit_published (is_published)
 ) ENGINE=InnoDB;
 
-CREATE TABLE kit_players (
-  kit_design_id BIGINT UNSIGNED NOT NULL,
-  player_id BIGINT UNSIGNED NOT NULL,
-  shirt_number TINYINT UNSIGNED NULL,
-  note VARCHAR(255) NULL,
-
-  PRIMARY KEY (kit_design_id, player_id),
-
-  CONSTRAINT fk_kp_kit
-    FOREIGN KEY (kit_design_id) REFERENCES kit_designs(id)
-    ON DELETE CASCADE,
-
-  CONSTRAINT fk_kp_player
-    FOREIGN KEY (player_id) REFERENCES players(id)
-    ON DELETE CASCADE
-) ENGINE=InnoDB;
 
 CREATE TABLE kit_images (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -532,15 +506,3 @@ CREATE TABLE try_on_jobs (
   INDEX idx_tryon_status (status)
 ) ENGINE=InnoDB;
 
-
-// có thêm player images
-1. Cấu trúc bảng player_images
-Field	Type	Ràng buộc	Ý nghĩa
-id	BIGINT	PK, AUTO_INCREMENT	ID bản ghi ảnh
-player_id	BIGINT	FK → players.id, NOT NULL	Cầu thủ sở hữu ảnh
-media_asset_id	BIGINT	FK → media_assets.id, NOT NULL	File ảnh được sử dụng
-image_type	ENUM	NOT NULL	Loại ảnh cầu thủ
-is_primary	BOOLEAN	DEFAULT FALSE	Có phải ảnh đại diện chính không
-sort_order	INT	DEFAULT 0	Thứ tự hiển thị
-created_at	DATETIME	NOT NULL	Thời điểm tạo
-updated_at	DATETIME	NOT NULL	Thời điểm cập nhật

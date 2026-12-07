@@ -43,9 +43,9 @@ Local services needed: MySQL (see `.env.example` for `DATABASE_*`, `JWT_ACCESS_S
 
 **Module pattern**: `modules/<name>/{controller,service,module}.ts` with `dto/` and `enums/`. Each service injects `Repository<Entity>` for its own entity and sometimes for a parent entity it must validate (e.g. `ProductVariantsService` also injects `Product`). `AppModule` imports every module explicitly.
 
-**Catalog data chain**: `season` / `competition` / `team` / `player` feed `kit_designs` (a historical or new kit, even if unsold), which link to `kit_players`. `products` are sellable items that optionally point to a `kit_design`. `product_variants` (SKU, size, color, version, sleeve, price, stock) and `product_images` hang off a product. Price and stock live on variants only, never on products.
+**Catalog data chain**: `season` / `competition` / `team` feed `kit_designs` (a historical or new kit, even if unsold). Players were removed from scope (no `players`, `kit_players`, `player_images`). `products` are sellable items that optionally point to a `kit_design`. `product_variants` (SKU, size, color, version, sleeve, price, stock) and `product_images` hang off a product. Price and stock live on variants only, never on products.
 
-**Media**: uploads go through `media-assets` (multer, files under `backend/uploads`, served statically at `/uploads/`). `player-images` and `product-images` are join entities pointing at `media_assets`; `common/interceptors/product-images.interceptor.ts` attaches asset data to responses. Multi-row changes (primary image switching, reorder) run inside `DataSource.transaction`.
+**Media**: uploads go through `media-assets` (multer, files under `backend/uploads`, served statically at `/uploads/`). `product-images` is a join entity pointing at `media_assets`; `common/interceptors/product-images.interceptor.ts` attaches asset data to responses. Multi-row changes (primary image switching, reorder) run inside `DataSource.transaction`.
 
 **Stock**: `ProductVariantsService.adjustStock` uses a single atomic `UPDATE ... SET stock_quantity = stock_quantity + :delta WHERE ... >= 0`. Do not replace it with read-then-write. `UpdateProductVariantDto` omits `stockQuantity` on purpose.
 
@@ -56,7 +56,7 @@ Local services needed: MySQL (see `.env.example` for `DATABASE_*`, `JWT_ACCESS_S
 ## Current state and known gaps (verify before relying on these)
 
 - `product-variants` and `product-images` controllers import guard/decorator paths that do not exist (`../auth/guards/...`, `../../common/guards/...`, `../../common/decorators/...`), so the build is broken until they point to the files above.
-- Most admin routes (teams, players, competitions, seasons, kit-*, player-images, products, users, user-addresses) currently have no guard; the product guards are commented out.
+- Most admin routes (teams, competitions, seasons, kit-*, products, users, user-addresses) currently have no guard; the product guards are commented out.
 - Not started: cart, orders/order_items, payments + SePay webhook, wishlists, reviews, custom designs, AI try-on, dashboard, `inventory_movements`.
 - All `*.spec.ts` files are generated "should be defined" stubs and mostly will not compile their DI graph; `test/app.e2e-spec.ts` is still the Nest hello-world sample.
 - `app.module.ts` hard-codes `redis://localhost:6379` for the cache, ignoring `REDIS_HOST`.

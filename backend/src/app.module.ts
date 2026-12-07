@@ -17,13 +17,14 @@ import { MediaAssetsModule } from './modules/media-assets/media-assets.module.js
 import { SeasonsModule } from './modules/seasons/seasons.module.js';
 import { CompetitionsModule } from './modules/competitions/competitions.module.js';
 import { TeamsModule } from './modules/teams/teams.module.js';
-import { PlayersModule } from './modules/players/players.module.js';
-import { PlayerImagesModule } from './modules/player-images/player-images.module.js';
+
+
 import { KitDesignsModule } from './modules/kit-designs/kit-designs.module.js';
-import { KitPlayersModule } from './modules/kit-players/kit-players.module.js';
+
 import { ProductsModule } from './modules/products/products.module.js';
 import { ProductVariantsModule } from './modules/product-variants/product-variants.module.js';
 import { ProductImagesModule } from './modules/product-images/product-images.module.js';
+import { CartsModule } from './modules/carts/carts.module.js';
 
 @Module({
   imports: [
@@ -82,13 +83,11 @@ import { ProductImagesModule } from './modules/product-images/product-images.mod
     SeasonsModule,
     CompetitionsModule,
     TeamsModule,
-    PlayersModule,
-    PlayerImagesModule,
     KitDesignsModule,
-    KitPlayersModule,
     ProductsModule,
     ProductVariantsModule,
     ProductImagesModule,
+    CartsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
