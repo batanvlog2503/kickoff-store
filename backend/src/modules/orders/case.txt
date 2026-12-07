@@ -1,0 +1,32 @@
+Checklist test
+#	Test	Đúng
+1	POST khi giỏ rỗng hoặc chưa có giỏ	400
+2	POST với giỏ hợp lệ	201, items snapshot đủ tên/SKU/size/giá, giỏ rỗng, kho giảm
+3	subtotal dưới 1.000.000	shippingFee = 30000
+4	subtotal từ 1.000.000	shippingFee = 0
+5	POST addressId của user khác hoặc không tồn tại	404
+6	Giỏ có dòng vượt tồn kho	409, kho không đổi, giỏ còn nguyên (rollback)
+7	Giỏ có variant bị tắt hoặc product DRAFT	409, thông báo nêu tên sản phẩm
+8	Dòng 1 hợp lệ, dòng 2 hết hàng	409 và kho dòng 1 không bị trừ
+9	2 checkout cùng lúc khi kho chỉ đủ cho 1 đơn	một đơn 201, một đơn 409, kho không âm
+10	2 checkout cùng lúc của cùng user	một đơn, request kia 400 (giỏ rỗng)
+11	paymentMethod: "COD" / "BANK_TRANSFER"	UNPAID / PENDING
+12	Đổi giá variant sau khi đặt	đơn cũ giữ giá cũ
+13	Xóa variant sau khi đặt	order_items.product_variant_id = NULL, snapshot còn nguyên
+14	GET /orders	chỉ đơn của mình, phân trang đúng, total đúng
+15	GET /orders/:id của user khác	404
+16	Khách PATCH cancel đơn PENDING, chưa trả tiền	200, CANCELLED, kho được hoàn
+17	Khách hủy đơn CONFIRMED hoặc đơn đã PAID	400
+18	Hủy hai lần liên tiếp hoặc song song	lần hai 400, kho chỉ hoàn một lần
+19	Admin PENDING → SHIPPED (nhảy cóc)	400
+20	Admin đi đủ CONFIRMED → PROCESSING → SHIPPED → DELIVERED (COD)	thành công, paymentStatus tự PAID
+21	Đơn BANK_TRANSFER chưa PAID sang PROCESSING	400
+22	Admin DELIVERED → RETURNED	kho được hoàn
+23	Từ CANCELLED hoặc RETURNED sang trạng thái khác	400
+24	Payment PAID → REFUNDED; REFUNDED → PAID	200; 400
+25	Đánh dấu PAID cho đơn đã CANCELLED	400
+26	GET /admin/orders?keyword=<mã đơn hoặc sđt>&status=PENDING	lọc đúng
+27	GET /admin/orders/:id	có user (id, fullName, email, phone), không lộ passwordHash
+28	Token CUSTOMER gọi /admin/orders	403
+29	Không token	401
+30	Xóa user đã có đơn	lỗi FK, nên đổi status user thay vì xóa

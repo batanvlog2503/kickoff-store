@@ -75,3 +75,11 @@ export class CartsController {
     return ApiResponse.ok(result, 'Đã xóa khỏi giỏ hàng', HttpStatus.OK);
   }
 }
+
+
+// Lý do gộp
+
+// - cart-item không có API riêng. Mọi route của nó nằm dưới giỏ hàng của user (thêm, sửa, xóa item), và đều chạy qua getOrCreateCart(userId) rồi trả về cả giỏ bằng buildCart. Không ai gọi cart-item mà không qua cart.
+// - Bảo mật gắn với giỏ. Ví dụ updateItem lọc theo { id: itemId, cartId: cart.id } để user không sửa được item của giỏ khác. Logic này cần biết cart là của ai, nên để cùng một service cho gọn.
+// - Phụ thuộc hai chiều. buildCart cần đọc cart_items và gộp ảnh, còn addItem cần tạo cart trước khi thêm item. Nếu tách ra thì hai service phải gọi qua lại, dễ dẫn tới phụ thuộc vòng (circular dependency).
+// - Vòng đời giống nhau. Xóa cart thì item bị xóa theo (ON DELETE CASCADE).

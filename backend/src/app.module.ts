@@ -25,6 +25,7 @@ import { ProductsModule } from './modules/products/products.module.js';
 import { ProductVariantsModule } from './modules/product-variants/product-variants.module.js';
 import { ProductImagesModule } from './modules/product-images/product-images.module.js';
 import { CartsModule } from './modules/carts/carts.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 
 @Module({
   imports: [
@@ -88,6 +89,7 @@ import { CartsModule } from './modules/carts/carts.module.js';
     ProductVariantsModule,
     ProductImagesModule,
     CartsModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
