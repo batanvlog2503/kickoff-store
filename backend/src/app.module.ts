@@ -26,6 +26,7 @@ import { ProductVariantsModule } from './modules/product-variants/product-varian
 import { ProductImagesModule } from './modules/product-images/product-images.module.js';
 import { CartsModule } from './modules/carts/carts.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
 
 @Module({
   imports: [
@@ -90,6 +91,7 @@ import { OrdersModule } from './modules/orders/orders.module.js';
     ProductImagesModule,
     CartsModule,
     OrdersModule,
+    WishlistsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

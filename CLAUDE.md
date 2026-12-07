@@ -57,7 +57,7 @@ Local services needed: MySQL (see `.env.example` for `DATABASE_*`, `JWT_ACCESS_S
 
 - `product-variants` and `product-images` controllers import guard/decorator paths that do not exist (`../auth/guards/...`, `../../common/guards/...`, `../../common/decorators/...`), so the build is broken until they point to the files above.
 - Most admin routes (teams, competitions, seasons, kit-*, products, users, user-addresses) currently have no guard; the product guards are commented out.
-- Not started: cart, orders/order_items, payments + SePay webhook, wishlists, reviews, custom designs, AI try-on, dashboard, `inventory_movements`.
+- Not started: payments + SePay webhook, reviews, custom designs, AI try-on, dashboard, `inventory_movements`.
 - All `*.spec.ts` files are generated "should be defined" stubs and mostly will not compile their DI graph; `test/app.e2e-spec.ts` is still the Nest hello-world sample.
 - `app.module.ts` hard-codes `redis://localhost:6379` for the cache, ignoring `REDIS_HOST`.
 - Planned order rules from `database.txt`: `order_items` stores snapshots (name, size, SKU, price); order creation must check and decrement stock in one transaction; never delete products with order history, archive them instead. For payments, mark paid only after verifying the SePay webhook (amount, payment code, unique `sepay_transaction_id`), never because the frontend says so.
