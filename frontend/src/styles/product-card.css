@@ -1,0 +1,100 @@
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.product-card {
+  min-width: 0;
+}
+.product-image {
+  height: min(38vw, 500px);
+  position: relative;
+  overflow: hidden;
+  background: #e8e8e6;
+  cursor: pointer;
+}
+.product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    opacity 0.45s,
+    transform 0.7s;
+}
+.product-image .secondary {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.product-image:hover .primary {
+  opacity: 0;
+}
+.product-image:hover .secondary {
+  opacity: 1;
+  transform: scale(1.035);
+}
+.tag {
+  position: absolute;
+  left: 13px;
+  top: 13px;
+  z-index: 3;
+  background: #fff;
+  padding: 6px 9px;
+  font-size: 7px;
+  letter-spacing: 0.13em;
+  font-weight: 800;
+}
+.heart-btn {
+  position: absolute;
+  z-index: 4;
+  right: 13px;
+  top: 13px;
+  border: 0;
+  background: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.heart-btn.wished {
+  color: var(--red);
+  fill: var(--red);
+}
+.quick {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  right: 12px;
+  bottom: -52px;
+  height: 45px;
+  background: #fff;
+  border: 0;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  font-weight: 800;
+  transition: 0.3s;
+}
+.product-image:hover .quick {
+  bottom: 12px;
+}
+.product-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 17px 2px;
+  cursor: pointer;
+}
+.product-info h3 {
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.product-info p {
+  color: #888;
+  margin: 0;
+  font-size: 10px;
+}
+.product-info strong {
+  font-size: 12px;
+}

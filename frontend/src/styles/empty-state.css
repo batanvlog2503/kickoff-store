@@ -1,0 +1,23 @@
+.empty-state,
+.success-page {
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 70px 20px;
+}
+.empty-k {
+  font: italic 900 80px "Barlow Condensed";
+  color: #e7e7e4;
+}
+.empty-state h1 {
+  font: 900 clamp(47px, 6vw, 80px)/1 "Barlow Condensed";
+  margin: 20px 0 10px;
+}
+.empty-state p {
+  color: #777;
+  font-size: 12px;
+  margin-bottom: 30px;
+}

@@ -1,0 +1,269 @@
+.catalog-breadcrumb {
+  padding: 24px 4vw;
+  border-bottom: 1px solid #e5e5e5;
+  color: #999;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+.catalog-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 75px 4vw 55px;
+}
+.catalog-head .kicker {
+  margin-bottom: 20px;
+}
+.catalog-head h1 {
+  margin: 0 0 18px;
+  font: 900 clamp(65px, 8vw, 118px) / 0.82 "Barlow Condensed";
+  letter-spacing: -0.045em;
+}
+.catalog-head p {
+  margin: 0;
+  color: #737373;
+  font-size: 12px;
+}
+.catalog-head > span {
+  padding-bottom: 3px;
+  color: #888;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.catalog-tools {
+  position: relative;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: minmax(350px, 620px) auto;
+  gap: 30px;
+  align-items: center;
+  padding: 20px 4vw;
+  border-top: 1px solid #ddd;
+  border-bottom: 1px solid #ddd;
+}
+.catalog-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  border-bottom: 2px solid #111;
+}
+.catalog-search > svg {
+  margin-right: 14px;
+}
+.catalog-search > input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 12px;
+}
+.catalog-search > button {
+  border: 0;
+  background: none;
+}
+.search-suggestions {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  left: 0;
+  padding: 16px;
+  border: 1px solid #ddd;
+  background: #fff;
+  box-shadow: 0 18px 30px rgb(0 0 0 / 9%);
+}
+.search-suggestions > span {
+  display: block;
+  margin-bottom: 9px;
+  color: #999;
+  font-size: 8px;
+  letter-spacing: 0.13em;
+}
+.search-suggestions button {
+  display: grid;
+  grid-template-columns: 45px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  background: #fff;
+  text-align: left;
+}
+.search-suggestions button:hover {
+  background: #f4f4f2;
+}
+.search-suggestions img {
+  width: 45px;
+  height: 49px;
+  object-fit: cover;
+}
+.search-suggestions button span {
+  color: #888;
+  font-size: 8px;
+}
+.search-suggestions button b {
+  display: block;
+  margin-bottom: 4px;
+  color: #111;
+  font-size: 10px;
+}
+.search-suggestions strong {
+  font-size: 10px;
+}
+.catalog-sort {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-self: end;
+}
+.catalog-sort span {
+  color: #888;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.catalog-sort select {
+  min-width: 185px;
+  padding: 12px 30px 12px 12px;
+  border: 1px solid #ccc;
+  border-radius: 0;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+.mobile-filter {
+  display: none;
+}
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 14px 4vw;
+  border-bottom: 1px solid #e5e5e5;
+}
+.filter-chips button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #bbb;
+  background: #fff;
+  font-size: 8px;
+  font-weight: 700;
+}
+.filter-chips .clear-filters {
+  margin-left: auto;
+  border: 0;
+  border-bottom: 1px solid #111;
+  padding-right: 0;
+  padding-left: 0;
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  gap: 34px;
+  padding: 40px 4vw 100px;
+}
+.filters-sidebar {
+  align-self: start;
+  border-top: 2px solid #111;
+}
+.filter-title {
+  display: flex;
+  justify-content: space-between;
+  padding: 19px 0;
+  font: 800 17px "Barlow Condensed";
+}
+.filter-title button {
+  display: none;
+}
+.filter-group {
+  padding: 23px 0;
+  border-top: 1px solid #ddd;
+}
+.filter-group h3 {
+  margin: 0 0 17px;
+  font: 800 14px "Barlow Condensed";
+  letter-spacing: 0.04em;
+}
+.filter-group > label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 11px 0;
+  color: #555;
+  font-size: 9px;
+  cursor: pointer;
+}
+.filter-group > label input {
+  position: absolute;
+  opacity: 0;
+}
+.filter-group > label i {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid #aaa;
+  color: transparent;
+  font-style: normal;
+}
+.filter-group > label input:checked + i {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+.price-filter > input {
+  width: 100%;
+  accent-color: #111;
+}
+.price-filter > div {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.price-filter > div label {
+  color: #888;
+  font-size: 7px;
+}
+.price-filter input[type="number"] {
+  display: block;
+  width: 85px;
+  height: 36px;
+  margin-top: 5px;
+  padding: 0 8px;
+  border: 1px solid #ccc;
+  font-size: 9px;
+}
+.catalog-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 42px;
+}
+.catalog-grid .product-image {
+  height: min(29vw, 440px);
+}
+.catalog-results .load-more {
+  padding: 75px 0 0;
+}
+.catalog-empty {
+  display: flex;
+  min-height: 620px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.catalog-empty h2 {
+  margin: 15px 0 3px;
+  font: 900 52px "Barlow Condensed";
+}
+.catalog-empty p {
+  margin-bottom: 25px;
+  color: #777;
+  font-size: 11px;
+}

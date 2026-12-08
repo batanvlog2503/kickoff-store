@@ -1,0 +1,262 @@
+/* Font và màu lấy từ file Figma Make.
+   Thân bài dùng Be Vietnam Pro thay DM Sans vì DM Sans không có đủ dấu tiếng Việt. */
+:root {
+  --red: #e21b2d;
+  --black: #101010;
+  --soft: #f4f4f2;
+  --bs-body-font-family: 'Be Vietnam Pro', sans-serif;
+  --bs-body-color: #101010;
+  --bs-body-font-size: 0.875rem;
+}
+
+/* Thiết kế dùng góc vuông */
+.btn,
+.form-control,
+.form-select,
+.alert {
+  border-radius: 0 !important;
+}
+
+/* ===== Header, footer ===== */
+.promo {
+  background: #111;
+  color: #fff;
+  text-align: center;
+  padding: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 77px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3.5vw;
+  background: #fff;
+  border-bottom: 1px solid #ececec;
+}
+.header-link {
+  color: var(--black);
+  text-decoration: none;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 2px solid var(--red);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #111;
+  text-decoration: none;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+}
+.logo i {
+  font-size: 31px;
+  line-height: 1;
+  border-bottom: 3px solid var(--red);
+}
+.logo span {
+  font-size: 14px;
+  line-height: 0.9;
+}
+.site-footer {
+  background: var(--black);
+  color: #999;
+  padding: 60px 4vw 22px;
+  font-size: 12px;
+}
+.site-footer .logo {
+  color: #fff;
+  margin-bottom: 20px;
+}
+.footer-bottom {
+  border-top: 1px solid #292929;
+  margin-top: 40px;
+  padding-top: 20px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+/* ===== Dùng chung ===== */
+.breadcrumbs {
+  padding: 22px 4vw;
+  color: #888;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid #e5e5e5;
+}
+.breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+.kicker {
+  display: block;
+  color: var(--red);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.page-message {
+  text-align: center;
+  color: #777;
+  padding: 80px 20px;
+}
+
+/* ===== Trang danh sách ===== */
+.catalog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 70px 4vw 50px;
+}
+.catalog-head h1 {
+  font: 900 clamp(52px, 8vw, 118px) / 1 'Barlow Condensed', sans-serif;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+.catalog-head p {
+  margin: 0;
+  color: #737373;
+}
+.total {
+  color: #888;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.catalog-tools {
+  padding: 4px 4vw 20px;
+  border-top: 1px solid #ddd;
+  border-bottom: 1px solid #ddd;
+}
+.catalog-body {
+  min-height: 400px;
+  padding: 40px 4vw 90px;
+}
+.product-card {
+  display: block;
+  color: var(--black);
+  text-decoration: none;
+}
+.product-image {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #e8e8e6;
+  margin-bottom: 16px;
+}
+.product-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.45s;
+}
+.product-image .hover-image {
+  opacity: 0;
+}
+.product-card:hover .hover-image {
+  opacity: 1;
+}
+.tag {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 1;
+  background: #fff;
+  padding: 6px 9px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+.product-card h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.product-card p {
+  color: #888;
+  font-size: 11px;
+  margin: 0 0 6px;
+}
+
+/* ===== Trang chi tiết ===== */
+.gallery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #eee;
+}
+.product-panel {
+  position: sticky;
+  top: 77px;
+  padding: 50px 2.5vw;
+}
+.product-panel h1 {
+  font: 900 clamp(40px, 4vw, 64px) / 1 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.product-panel h2 {
+  font: 700 28px 'Barlow Condensed', sans-serif;
+  margin: 24px 0 6px;
+}
+.product-panel h2 del {
+  margin-left: 12px;
+  font-size: 18px;
+  color: #999;
+}
+.meta {
+  color: #777;
+  font-size: 12px;
+}
+.stock-line {
+  color: #16874b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.stock-line.out {
+  color: var(--red);
+}
+.choice-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 26px 0 10px;
+}
+.size-btn {
+  min-width: 56px;
+}
+.description {
+  border-top: 1px solid #ddd;
+  padding-top: 18px;
+  margin-top: 18px;
+  line-height: 1.8;
+}
+.kit-info {
+  font-size: 12px;
+}
+
+@media (max-width: 991px) {
+  .product-panel {
+    position: static;
+    padding: 36px 20px 60px;
+  }
+}

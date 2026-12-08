@@ -1,0 +1,174 @@
+.admin-page {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100vh;
+  background: #f1f1ef;
+}
+.admin-nav {
+  background: #111;
+  color: white;
+  padding: 35px 25px;
+}
+.admin-nav .logo {
+  margin-bottom: 60px;
+}
+.admin-nav > button {
+  border: 0;
+  background: none;
+  color: #777;
+  width: 100%;
+  padding: 14px 12px;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  font-size: 10px;
+  margin: 4px 0;
+}
+.admin-nav > button.active {
+  background: var(--red);
+  color: white;
+}
+.dashboard {
+  padding: 40px 4vw;
+  min-width: 0;
+}
+.dashboard > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dashboard header span {
+  color: #888;
+  font-size: 8px;
+  letter-spacing: 0.13em;
+}
+.dashboard header h1 {
+  font: 900 clamp(38px, 5vw, 64px) "Barlow Condensed";
+  margin: 5px 0 25px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: white;
+}
+.metrics > div {
+  padding: 26px;
+  border-right: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+}
+.metrics span {
+  color: #888;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+.metrics b {
+  font: 800 32px "Barlow Condensed";
+  margin: 10px 0;
+}
+.metrics small {
+  color: #18884b;
+  font-size: 7px;
+}
+.metrics small.warning {
+  color: var(--red);
+}
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+.admin-grid > section {
+  background: white;
+  padding: 28px;
+}
+.chart-box > div:first-child {
+  display: flex;
+  justify-content: space-between;
+}
+.admin-grid h2 {
+  font: 800 21px "Barlow Condensed";
+  margin: 0;
+}
+.chart-box button {
+  border: 0;
+  background: none;
+  font-size: 8px;
+}
+.bars {
+  height: 300px;
+  display: flex;
+  gap: 5%;
+  align-items: flex-end;
+  padding-top: 45px;
+  border-bottom: 1px solid #ccc;
+}
+.bars > div {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.bars i {
+  width: 100%;
+  background: #111;
+  transition: 0.4s;
+}
+.bars > div:nth-child(6) i {
+  background: var(--red);
+}
+.bars span {
+  font-size: 8px;
+  color: #888;
+}
+.top-products > div {
+  display: grid;
+  grid-template-columns: 25px 52px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #ddd;
+  padding: 12px 0;
+}
+.top-products h2 {
+  margin-bottom: 20px;
+}
+.top-products img {
+  width: 52px;
+  height: 57px;
+  object-fit: cover;
+}
+.top-products b {
+  color: #aaa;
+  font: 700 11px "Barlow Condensed";
+}
+.top-products span {
+  font-size: 9px;
+  font-weight: 600;
+}
+.top-products small {
+  display: block;
+  color: #aaa;
+  font-size: 7px;
+  margin-top: 5px;
+}
+.top-products strong {
+  font-size: 9px;
+}
+.admin-peek {
+  position: fixed;
+  right: -25px;
+  bottom: 80px;
+  z-index: 30;
+  transform: rotate(-90deg);
+  border: 0;
+  background: #111;
+  color: #fff;
+  font-size: 7px;
+  letter-spacing: 0.18em;
+  padding: 9px 15px;
+  opacity: 0.8;
+}

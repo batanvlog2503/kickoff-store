@@ -5,6 +5,7 @@
   import cookieParser from 'cookie-parser';
   import { join } from 'node:path';
   import { NestExpressApplication } from '@nestjs/platform-express';
+  import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
   async function bootstrap() {
     const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
@@ -20,6 +21,21 @@
     app.useStaticAssets(join(process.cwd(), 'uploads'), {
       prefix: '/uploads/',
     });
+
+    // Swagger: tài liệu API tại /docs (bản JSON tại /docs-json). Không bật ở production.
+    if (process.env.NODE_ENV !== 'production') {
+      const config = new DocumentBuilder()
+        .setTitle('KickOff Store API')
+        .setVersion('1.0')
+        .addBearerAuth() // hiện nút Authorize để dán access token
+        .addSecurityRequirements('bearer') // gửi token kèm mọi request
+        .build();
+
+      SwaggerModule.setup('docs', app, () =>
+        SwaggerModule.createDocument(app, config),
+      );
+    }
+
     await app.listen(process.env.PORT ?? 3000);
   }
   await bootstrap();

@@ -1,0 +1,42 @@
+.stock-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0;
+  color: #16874b;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.stock-line i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.stock-line.out {
+  color: var(--red);
+}
+.sizes button:disabled,
+.modal-sizes button:disabled {
+  color: #bbb;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background: #f5f5f5;
+}
+.detail-quantity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.detail-quantity .qty {
+  margin: 0;
+}
+.add-row .btn:disabled,
+.modal-buy .btn:disabled {
+  background: #777;
+  cursor: not-allowed;
+}

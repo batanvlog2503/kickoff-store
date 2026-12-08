@@ -1,0 +1,65 @@
+/* Product discovery */
+.game-catalog {
+  background: #fff;
+}
+.game-heading {
+  margin-bottom: 48px;
+}
+.game-heading h2 {
+  margin: 0 0 18px;
+  font: 900 clamp(58px, 7vw, 104px) / 0.82 "Barlow Condensed";
+  letter-spacing: -0.04em;
+}
+.game-heading p {
+  margin: 0;
+  color: #686868;
+  font-size: 13px;
+}
+.discovery-grid {
+  row-gap: 48px;
+}
+.catalog-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 65px;
+}
+.product-spec {
+  margin-top: 8px !important;
+  color: #aaa !important;
+  font-size: 8px !important;
+  letter-spacing: 0.07em;
+}
+.card-actions {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: -55px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  transition: bottom 0.3s;
+}
+.product-image:hover .card-actions {
+  bottom: 12px;
+}
+.card-actions .quick,
+.card-actions .quick-add {
+  position: static;
+  height: 45px;
+  border: 0;
+  background: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.card-actions .quick-add {
+  background: #111;
+  color: #fff;
+}
+.card-actions .quick-add:hover {
+  background: var(--red);
+}
+.card-actions .quick-add:disabled {
+  background: #777;
+}

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository layout
 
-KickOff Store is a football-jersey shop. Only the NestJS API exists so far: all code is in `backend/`. There is no frontend in the repo (CORS expects one at `FRONTEND_URL`, default `http://localhost:5173`). Root-level `.txt` files are design docs written in Vietnamese and are the source of truth for planned scope:
+KickOff Store is a football-jersey shop. The NestJS API is in `backend/`; a React + Vite + TypeScript frontend is in `frontend/` (ported from a Figma Make design: all screens run on mock data in `src/mocks/`, not yet wired to the API; `src/api/` is kept for that; `npm run dev`, `build`, `lint`). The frontend runs on port 5173 to match the CORS origin `FRONTEND_URL`. Root-level `.txt` files are design docs written in Vietnamese and are the source of truth for planned scope:
 - `database.txt` / `mysql.txt`: the 22-table schema and the SQL for each table.
 - `apiEndpointRequirement.txt`: planned API surface.
 - `addPayment.txt`: SePay webhook payment design (`payments`, `payment_transactions`).

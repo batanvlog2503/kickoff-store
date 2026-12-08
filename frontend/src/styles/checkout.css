@@ -1,0 +1,117 @@
+.checkout-page {
+  padding: 40px 5vw 100px;
+}
+.back {
+  border: 0;
+  background: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.checkout-head {
+  margin: 65px 0 50px;
+}
+.checkout-head h1 {
+  font-size: clamp(60px, 8vw, 105px);
+  margin-top: 12px;
+}
+.checkout-grid {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr;
+  gap: 8vw;
+}
+.form-area {
+  max-width: 600px;
+}
+.form-area h2 {
+  font: 800 20px "Barlow Condensed";
+  margin: 30px 0 13px;
+}
+.form-area input,
+.form-area select {
+  width: 100%;
+  height: 53px;
+  padding: 0 15px;
+  margin-bottom: 9px;
+  border: 1px solid #ccc;
+  outline: none;
+  font-size: 11px;
+  background: white;
+}
+.form-area input:focus {
+  border-color: #111;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.payment-choice {
+  height: 54px;
+  border: 2px solid #111;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  margin-bottom: 9px;
+}
+.form-area > .btn {
+  width: 100%;
+  margin-top: 17px;
+}
+.checkout-art {
+  position: relative;
+  height: 730px;
+  color: white;
+}
+.checkout-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.7);
+}
+.checkout-art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.8), transparent);
+}
+.checkout-art div {
+  position: absolute;
+  z-index: 2;
+  bottom: 50px;
+  left: 45px;
+}
+.checkout-art span {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+.checkout-art h2 {
+  font: 900 59px/0.82 "Barlow Condensed";
+  margin: 15px 0 0;
+}
+.success-page span:first-child {
+  border-radius: 50%;
+  width: 70px;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  color: white;
+}
+.success-page h1 {
+  font-size: clamp(65px, 9vw, 120px);
+  margin: 20px 0;
+}
+.success-page > p {
+  max-width: 470px;
+  color: #777;
+  line-height: 1.7;
+  font-size: 12px;
+}
+.success-page .btn {
+  margin-top: 25px;
+}

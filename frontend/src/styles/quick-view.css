@@ -1,0 +1,115 @@
+.modal-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 25px;
+  background: rgb(0 0 0 / 64%);
+  backdrop-filter: blur(4px);
+  animation: modal-fade 0.25s both;
+}
+.quick-modal {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+  width: min(1020px, 95vw);
+  max-height: 90vh;
+  overflow: auto;
+  background: #fff;
+  animation: modal-rise 0.35s both;
+}
+.modal-close {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: #fff;
+}
+.modal-image {
+  position: relative;
+  min-height: 650px;
+  background: #eee;
+}
+.modal-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.modal-content {
+  padding: 55px 48px 40px;
+}
+.modal-content h2 {
+  margin: 10px 0;
+  font: 900 clamp(40px, 4vw, 60px) / 0.88 "Barlow Condensed";
+  letter-spacing: -0.03em;
+}
+.modal-content > p {
+  color: #777;
+  font-size: 10px;
+}
+.modal-content > strong {
+  display: block;
+  margin: 22px 0 5px;
+  font: 700 23px "Barlow Condensed";
+}
+.modal-sizes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.modal-sizes button {
+  height: 42px;
+  margin-right: -1px;
+  border: 1px solid #ccc;
+  background: #fff;
+  font-size: 8px;
+  font-weight: 700;
+}
+.modal-sizes button.active {
+  z-index: 1;
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+.modal-buy {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 8px;
+  margin-top: 27px;
+}
+.modal-buy .qty {
+  height: 52px;
+  margin: 0;
+}
+.modal-buy .btn {
+  width: 100%;
+}
+.full-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px auto 0;
+  padding: 0 0 5px;
+  border: 0;
+  border-bottom: 1px solid #111;
+  background: none;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}

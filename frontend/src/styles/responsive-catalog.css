@@ -1,0 +1,148 @@
+@media (max-width: 1200px) {
+  .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .catalog-grid .product-image {
+    height: 38vw;
+  }
+}
+
+@media (max-width: 800px) {
+  .game-heading h2 {
+    font-size: 17vw;
+  }
+  .game-heading p {
+    max-width: 330px;
+    line-height: 1.7;
+  }
+  .discovery-grid {
+    row-gap: 28px;
+  }
+  .catalog-head {
+    display: block;
+    padding: 55px 18px 35px;
+  }
+  .catalog-head h1 {
+    font-size: 17vw;
+  }
+  .catalog-head > span {
+    display: block;
+    margin-top: 25px;
+  }
+  .catalog-breadcrumb {
+    padding: 18px;
+  }
+  .catalog-tools {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+  .catalog-search {
+    grid-column: 1 / -1;
+  }
+  .catalog-sort {
+    width: 100%;
+  }
+  .catalog-sort > span {
+    display: none;
+  }
+  .catalog-sort select {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+  }
+  .mobile-filter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 43px;
+    border: 1px solid #bbb;
+    background: #fff;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .filter-chips {
+    padding: 12px 18px;
+  }
+  .filter-chips .clear-filters {
+    width: 100%;
+    margin: 5px 0 0;
+  }
+  .catalog-layout {
+    display: block;
+    padding: 22px 12px 70px;
+  }
+  .filters-sidebar {
+    position: fixed;
+    z-index: 80;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(88vw, 370px);
+    padding: 25px;
+    overflow: auto;
+    border: 0;
+    background: #fff;
+    box-shadow: 10px 0 35px rgb(0 0 0 / 18%);
+    transform: translateX(-105%);
+    transition: transform 0.35s;
+  }
+  .filters-sidebar.open {
+    transform: translateX(0);
+  }
+  .filter-title button {
+    display: block;
+    border: 0;
+    background: none;
+  }
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    row-gap: 30px;
+  }
+  .catalog-grid .product-image {
+    height: 62vw;
+  }
+  .card-actions {
+    display: none;
+  }
+  .quick-modal {
+    grid-template-columns: 1fr;
+    width: min(560px, 94vw);
+  }
+  .modal-image {
+    min-height: 48vh;
+    max-height: 55vh;
+  }
+  .modal-content {
+    padding: 40px 22px 30px;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-catalog {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .catalog-cta .btn {
+    width: 100%;
+  }
+  .search-suggestions {
+    right: -1px;
+    left: -1px;
+  }
+  .search-suggestions strong {
+    display: none;
+  }
+  .quick-modal {
+    max-height: 94vh;
+  }
+  .modal-image {
+    min-height: 330px;
+  }
+  .modal-content h2 {
+    font-size: 42px;
+  }
+}

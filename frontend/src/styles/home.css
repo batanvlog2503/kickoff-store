@@ -1,0 +1,237 @@
+.hero {
+  height: calc(100vh - 106px);
+  min-height: 630px;
+  position: relative;
+  color: white;
+  overflow: hidden;
+}
+.hero > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  animation: hero-in 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.65),
+    rgba(0, 0, 0, 0.12) 60%,
+    rgba(0, 0, 0, 0.05)
+  );
+}
+.hero-copy {
+  position: absolute;
+  left: 7vw;
+  top: 50%;
+  transform: translateY(-48%);
+  animation: copy-in 1s 0.4s both;
+}
+.eyebrow,
+.kicker {
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 20px;
+}
+.eyebrow:before,
+.kicker:before {
+  content: "";
+  display: inline-block;
+  width: 33px;
+  height: 2px;
+  background: var(--red);
+  vertical-align: middle;
+  margin-right: 12px;
+}
+.hero h1,
+.story h2,
+.page-hero h1,
+.cart-title h1,
+.checkout-head h1,
+.success-page h1 {
+  font-family: "Barlow Condensed";
+  font-size: clamp(70px, 9.3vw, 145px);
+  line-height: 0.76;
+  letter-spacing: -0.045em;
+  font-weight: 900;
+  margin: 0;
+}
+.hero h1 em,
+.story h2 em {
+  font-style: italic;
+  color: transparent;
+  -webkit-text-stroke: 1.5px #fff;
+}
+.hero-copy > p {
+  font-size: 16px;
+  margin: 29px 0 31px;
+}
+.btn {
+  border: 0;
+  min-height: 52px;
+  padding: 0 27px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  font-weight: 800;
+  transition: 0.25s;
+}
+.btn.white {
+  background: #fff;
+  color: #111;
+}
+.btn.white:hover {
+  background: var(--red);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.btn.dark {
+  background: #111;
+  color: #fff;
+}
+.btn.dark:hover {
+  background: var(--red);
+}
+.red-btn {
+  background: var(--red);
+  color: #fff;
+}
+.red-btn:hover {
+  background: #be0d1c;
+}
+.hero-index {
+  position: absolute;
+  bottom: 32px;
+  right: 4vw;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+.hero-index div {
+  width: 100px;
+  height: 1px;
+  background: #ffffff55;
+}
+.hero-index i {
+  display: block;
+  width: 33%;
+  height: 1px;
+  background: white;
+}
+.scroll-note {
+  position: absolute;
+  left: 3vw;
+  bottom: 42px;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  transform: rotate(-90deg);
+  transform-origin: left;
+}
+
+.section {
+  padding: 105px 3.5vw;
+}
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 43px;
+}
+.kicker {
+  color: #777;
+  margin-bottom: 16px;
+}
+.kicker.red {
+  color: var(--red);
+}
+.section-head h2 {
+  font: 900 clamp(42px, 5vw, 72px)/0.9 "Barlow Condensed";
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.section-head > button,
+.text-link {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  border: 0;
+  border-bottom: 1px solid #111;
+  background: none;
+  padding: 0 0 7px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+}
+.collection-scroll {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.collection {
+  min-width: 270px;
+  height: 570px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+}
+.collection:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.72), transparent 55%);
+}
+.collection img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.collection:hover img {
+  transform: scale(1.045);
+}
+.collection > div {
+  position: absolute;
+  z-index: 1;
+  left: 28px;
+  right: 25px;
+  bottom: 29px;
+}
+.collection span {
+  font-size: 8px;
+  letter-spacing: 0.19em;
+  font-weight: 700;
+}
+.collection h3 {
+  font: 900 clamp(28px, 3vw, 43px)/0.88 "Barlow Condensed";
+  margin: 9px 0 19px;
+  max-width: 230px;
+}
+.collection button {
+  border: 0;
+  background: none;
+  color: #fff;
+  border-bottom: 1px solid #fff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 6px;
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  font-weight: 700;
+}
+
+.trending {
+  background: #f5f5f3;
+}
