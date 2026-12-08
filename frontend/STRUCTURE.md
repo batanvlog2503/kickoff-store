@@ -40,7 +40,8 @@ src/
 
 | File | Việc làm |
 |---|---|
-| `client.ts` | `apiGet`: ghép địa chỉ backend, bóc lấy `data`, ném lỗi `ApiError` |
+| `client.ts` | `apiGet`, `apiPost`, `apiPut`, `apiPatch`, `apiDelete`: gọi backend, trả về `data`, lỗi thì ném `ApiError` |
+| `errors.ts` | `ApiError` và `getError`: đổi mọi lỗi thành `{ status, code, message, errors }` |
 | `products.ts` | `getProducts`, `getProductBySlug`, `getVariants`, `getImages` và kiểu dữ liệu API |
 
 ### config, types, utils
