@@ -163,7 +163,7 @@ export class OrdersService {
       customerNote: dto.customerNote?.trim() || null,
     });
 
-    // 5b. save: ghi vào database. Xong thì newOrder có thêm id do MySQL tự sinh
+    // 5b. save: ghi vào database. Xong thì newOrder có thêm id do PostgreSQL tự sinh
     const order = await manager.save(Order, newOrder);
 
     // tạo order trước thì mới có id để order_item fk tới

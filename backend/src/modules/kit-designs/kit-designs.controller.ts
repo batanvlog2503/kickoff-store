@@ -20,6 +20,10 @@ import {
   KitDesignPaginationResponseDto,
   KitDesignResponseDto,
 } from './dto/kit-design.response.dto.js';
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
+import { UserRole } from '../users/enums/user.enum.js';
 
 @Controller('v1/api/kit-designs')
 export class KitDesignsController {
@@ -50,6 +54,8 @@ export class KitDesignsController {
   // Route tĩnh ('admin', 'admin/:id') phải khai báo TRƯỚC ':id',
   // nếu không ':id' sẽ bắt luôn chữ "admin" làm id.
   @Get('admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async adminFindAll(
     @Query() query: QueryKitDesignsDto,
   ): Promise<TApiResponse<KitDesignPaginationResponseDto>> {
@@ -62,6 +68,8 @@ export class KitDesignsController {
   }
 
   @Get('admin/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async adminFindOne(
     @Param('id') id: string,
   ): Promise<TApiResponse<KitDesignResponseDto>> {
@@ -79,6 +87,8 @@ export class KitDesignsController {
   }
 
   @Post('')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async create(
     @Body() dto: CreateKitDesignDto,
   ): Promise<TApiResponse<KitDesignResponseDto>> {
@@ -87,6 +97,8 @@ export class KitDesignsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateKitDesignDto,
@@ -96,6 +108,8 @@ export class KitDesignsController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(@Param('id') id: string): Promise<TApiResponse<string>> {
     await this.service.remove(id);
     return ApiResponse.message('Xóa mẫu áo thành công', HttpStatus.OK);

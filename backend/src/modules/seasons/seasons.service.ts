@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Season } from '../../entities/season.entity.js';
-import { QueryFailedError, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { plainToInstance } from 'class-transformer';
+import { isDuplicateError } from '../../common/utils/db-error.util.js';
 import { SeasonResponseDto } from './dto/season.response.dto.js';
 import { CreateSeasonDto } from './dto/create-season.dto.js';
 import { UpdateSeasonDto } from './dto/update-season.dto.js';
@@ -31,12 +32,6 @@ export class SeasonsService {
     });
   }
 
-  private isDuplicate(error: unknown): boolean {
-    return (
-      error instanceof QueryFailedError &&
-      (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY'
-    );
-  }
   private assertYear(startYear?: number | null, endYear?: number | null) {
     if (startYear != null && endYear != null && endYear < startYear) {
       throw new BadRequestException('endYear phải lớn hơn hoặc bằng startYear');
@@ -49,7 +44,7 @@ export class SeasonsService {
       const season = this.seasonRepo.create(dto);
       return this.toDto(await this.seasonRepo.save(season));
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      if (isDuplicateError(error)) {
         throw new ConflictException(`Mùa giải "${dto.name}" đã tồn tại`);
       }
       throw error;
@@ -58,7 +53,11 @@ export class SeasonsService {
 
   async findAll(): Promise<SeasonResponseDto[]> {
     const seasons = await this.seasonRepo.find({
-      order: { startYear: 'DESC', name: 'DESC' },
+      order: {
+        // PostgreSQL mặc định đưa NULL lên đầu khi sắp giảm dần
+        startYear: { direction: 'DESC', nulls: 'LAST' },
+        name: 'DESC',
+      },
     });
 
     return this.toDtos(seasons);
@@ -86,7 +85,7 @@ export class SeasonsService {
     try {
       return this.toDto(await this.seasonRepo.save(season));
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      if (isDuplicateError(error)) {
         throw new ConflictException(`Mùa giải "${dto.name}" đã tồn tại`);
       }
       throw error;

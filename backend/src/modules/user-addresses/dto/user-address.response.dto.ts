@@ -12,6 +12,7 @@ export class UserAddressResponseDto {
   id: string;
   @Expose()
   recipientName: string;
+  @Expose()
   phone: string;
   @Expose()
   province: string;

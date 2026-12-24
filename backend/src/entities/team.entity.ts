@@ -13,7 +13,7 @@ import { TeamType } from '../modules/teams/enums/team-type.enum.js';
 
 @Entity('teams')
 export class Team {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
   // tên đội
   @Column({ type: 'varchar', length: 150 })
@@ -36,7 +36,6 @@ export class Team {
   @Column({
     name: 'founded_year',
     type: 'smallint',
-    unsigned: true,
     nullable: true,
   })
   foundedYear: number | null;
@@ -44,7 +43,6 @@ export class Team {
   @Column({
     name: 'logo_asset_id',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   logoAssetId: string | null;
@@ -60,7 +58,6 @@ export class Team {
   @Column({
     name: 'banner_asset_id',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   bannerAssetId: string | null;
@@ -79,26 +76,25 @@ export class Team {
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
 
 // CREATE TABLE teams (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+//   id BIGSERIAL PRIMARY KEY,
 //   name VARCHAR(150) NOT NULL,
 //   slug VARCHAR(180) NOT NULL UNIQUE,
 //   team_type ENUM('CLUB', 'NATIONAL') NOT NULL,
 //   country VARCHAR(100) NULL,
 //   city VARCHAR(100) NULL,
-//   founded_year SMALLINT UNSIGNED NULL,
-//   logo_asset_id BIGINT UNSIGNED NULL,
-//   banner_asset_id BIGINT UNSIGNED NULL,
+//   founded_year SMALLINT NULL,
+//   logo_asset_id BIGINT NULL,
+//   banner_asset_id BIGINT NULL,
 //   description TEXT NULL,
 //   is_active BOOLEAN NOT NULL DEFAULT TRUE,
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-//     ON UPDATE CURRENT_TIMESTAMP
-// ) ENGINE=InnoDB;
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+// );

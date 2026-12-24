@@ -22,6 +22,9 @@ import {
   TeamResponseDto,
 } from './dto/team.response.dto.js';
 // import { ApiResponse } ... (helper của bạn)
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
 
 @Controller('v1/api/teams')
 export class TeamsController {
@@ -56,6 +59,8 @@ export class TeamsController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async create(
     @Body() dto: CreateTeamDto,
   ): Promise<TApiResponse<TeamResponseDto>> {
@@ -68,6 +73,8 @@ export class TeamsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateTeamDto,
@@ -81,6 +88,8 @@ export class TeamsController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(@Param('id') id: string): Promise<TApiResponse<string>> {
     await this.service.remove(id);
     return ApiResponse.message('Xóa đội bóng thành công', HttpStatus.OK);

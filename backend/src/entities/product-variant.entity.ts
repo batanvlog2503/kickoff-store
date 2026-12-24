@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -24,12 +25,14 @@ import type { Product } from './product.entity.js';
 ])
 @Index('idx_variant_product_size', ['productId', 'size'])
 @Index('idx_variant_stock', ['stockQuantity'])
+// PostgreSQL không có UNSIGNED nên dùng CHECK để kho không bao giờ âm
+@Check('chk_variant_stock', 'stock_quantity >= 0')
 @Entity('product_variants')
 export class ProductVariant {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
-  @Column({ name: 'product_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'product_id', type: 'bigint' })
   productId: string;
 
   @ManyToOne('Product', { nullable: false, onDelete: 'CASCADE' })
@@ -80,22 +83,22 @@ export class ProductVariant {
   })
   compareAtPrice: number | null; // giá ban đầu
 
-  @Column({ name: 'stock_quantity', type: 'int', unsigned: true, default: 0 })
+  @Column({ name: 'stock_quantity', type: 'int', default: 0 })
   stockQuantity: number; // còn
 
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
 
 // CREATE TABLE product_variants (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-//   product_id BIGINT UNSIGNED NOT NULL,
+//   id BIGSERIAL PRIMARY KEY,
+//   product_id BIGINT NOT NULL,
 //   sku VARCHAR(100) NOT NULL UNIQUE,
 
 //   version_type ENUM('FAN', 'PLAYER', 'RETRO', 'CUSTOM')
@@ -108,12 +111,11 @@ export class ProductVariant {
 
 //   price DECIMAL(12,2) NOT NULL,
 //   compare_at_price DECIMAL(12,2) NULL,
-//   stock_quantity INT UNSIGNED NOT NULL DEFAULT 0,
+//   stock_quantity INT NOT NULL DEFAULT 0,
 //   is_active BOOLEAN NOT NULL DEFAULT TRUE,
 
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-//     ON UPDATE CURRENT_TIMESTAMP,
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 //   CONSTRAINT fk_variant_product
 //     FOREIGN KEY (product_id) REFERENCES products(id)
@@ -121,4 +123,4 @@ export class ProductVariant {
 
 //   INDEX idx_variant_product_size (product_id, size),
 //   INDEX idx_variant_stock (stock_quantity)
-// ) ENGINE=InnoDB;
+// );

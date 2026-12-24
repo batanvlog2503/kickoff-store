@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
+import { getRedisUrl } from './common/utils/redis.util.js';
 import { AppService } from './app.service.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { TestModule } from './modules/test/test.module.js';
@@ -8,7 +9,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
-import { createKeyv } from '@keyv/redis';
+import { createKeyv, type KeyvRedisConnect } from '@keyv/redis';
 import { QueueModule } from './modules/queue/queue.module.js';
 import { BullModule } from '@nestjs/bull';
 import { MailModule } from './modules/mail/mail.module.js';
@@ -27,6 +28,9 @@ import { ProductImagesModule } from './modules/product-images/product-images.mod
 import { CartsModule } from './modules/carts/carts.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 
 @Module({
   imports: [
@@ -38,7 +42,7 @@ import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
       inject: [ConfigService],
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        type: 'mysql',
+        type: 'postgres',
 
         host: configService.get<string>('DATABASE_HOST'),
 
@@ -50,18 +54,34 @@ import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
 
         database: configService.get<string>('DATABASE_NAME'),
 
+        // Supabase bắt buộc SSL. PostgreSQL chạy ở máy thì đặt DATABASE_SSL=false
+        ssl:
+          configService.get<string>('DATABASE_SSL') === 'false'
+            ? false
+            : { rejectUnauthorized: false },
+
+        // Gói miễn phí của Supabase giới hạn số kết nối cùng lúc
+        extra: { max: 5 },
+
         entities: ['dist/entities/**/*.entity{.ts,.js}'],
         autoLoadEntities: true,
-        synchronize: true,
-        logging: true,
+        // Tự sửa bảng theo entity: tiện lúc học, nhưng có thể xóa cột (mất dữ liệu)
+        // khi đổi tên. Lên production thì đặt DATABASE_SYNC=false
+        synchronize: configService.get<string>('DATABASE_SYNC') !== 'false',
+        logging: process.env.NODE_ENV !== 'production',
       }),
     }),
     CacheModule.registerAsync({
       isGlobal: true,
-      useFactory: () => {
-        const keyv = createKeyv('redis://localhost:6379', {
-          namespace: 'kickoff',
-        });
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        // RESP 2: Redis bản cũ (dưới 6) không hiểu lệnh HELLO của RESP 3
+        // (kiểu của thư viện chỉ ghi RESP 3 nên phải ép kiểu)
+        const redisOptions = {
+          url: getRedisUrl(config),
+          RESP: 2,
+        } as unknown as KeyvRedisConnect;
+        const keyv = createKeyv(redisOptions, { namespace: 'kickoff' });
         keyv.on('error', (err) => console.error('REDIS ERROR:', err));
         return { stores: [keyv] };
       },
@@ -71,11 +91,7 @@ import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        redis: {
-          host: config.get<string>('REDIS_HOST', 'localhost'),
-          port: Number(config.get('REDIS_PORT', 6379)),
-          password: config.get<string>('REDIS_PASSWORD') || undefined,
-        },
+        url: getRedisUrl(config),
         defaultJobOptions: { attempts: 3, removeOnComplete: true },
       }),
     }),
@@ -92,6 +108,9 @@ import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
     CartsModule,
     OrdersModule,
     WishlistsModule,
+    PaymentsModule,
+    ReviewsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

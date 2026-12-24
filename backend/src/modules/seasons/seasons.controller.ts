@@ -18,6 +18,9 @@ import { UpdateSeasonDto } from './dto/update-season.dto.js';
 import { ApiResponse, TApiResponse } from '../../common/api-response.js';
 import { SeasonResponseDto } from './dto/season.response.dto.js';
 import { ValidationPipe } from '../../pipes/validation.pipe.js';
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
 
 @Controller('v1/api/seasons')
 export class SeasonsController {
@@ -47,6 +50,8 @@ export class SeasonsController {
 
   // Chỉ ADMIN
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async create(
     @Body(new ValidationPipe()) dto: CreateSeasonDto,
   ): Promise<TApiResponse<SeasonResponseDto>> {
@@ -56,11 +61,15 @@ export class SeasonsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   update(@Param('id') id: string, @Body() dto: UpdateSeasonDto) {
     return this.service.update(id, dto);
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(@Param('id') id: string): Promise<TApiResponse<string>> {
     const response = await this.service.remove(id);
 

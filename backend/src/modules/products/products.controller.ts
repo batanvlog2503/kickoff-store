@@ -22,6 +22,9 @@ import {
   ProductResponseDto,
 } from './dto/product.response.dto.js';
 // import { ApiResponse } ... (helper của bạn)
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
 
 @Controller('v1/api/products')
 export class ProductsController {
@@ -52,8 +55,8 @@ export class ProductsController {
   // Route tĩnh ('admin', 'admin/:id') phải khai báo TRƯỚC ':id',
   // nếu không ':id' sẽ bắt luôn chữ "admin" làm id.
   @Get('admin')
-  // @UseGuards(JwtAuthGuard, RolesGuard)
-  // @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async adminFindAll(
     @Query() query: QueryProductsDto,
   ): Promise<TApiResponse<ProductPaginationResponseDto>> {
@@ -66,8 +69,8 @@ export class ProductsController {
   }
 
   @Get('admin/:id')
-  // @UseGuards(JwtAuthGuard, RolesGuard)
-  // @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async adminFindOne(
     @Param('id') id: string,
   ): Promise<TApiResponse<ProductResponseDto>> {
@@ -85,8 +88,8 @@ export class ProductsController {
   }
 
   @Post('')
-  // @UseGuards(JwtAuthGuard, RolesGuard)
-  // @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async create(
     @Body() dto: CreateProductDto,
   ): Promise<TApiResponse<ProductResponseDto>> {
@@ -99,8 +102,8 @@ export class ProductsController {
   }
 
   @Patch(':id')
-  // @UseGuards(JwtAuthGuard, RolesGuard)
-  // @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateProductDto,
@@ -114,8 +117,8 @@ export class ProductsController {
   }
 
   @Delete(':id')
-  // @UseGuards(JwtAuthGuard, RolesGuard)
-  // @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(@Param('id') id: string): Promise<TApiResponse<string>> {
     await this.service.remove(id);
     return ApiResponse.message('Xóa sản phẩm thành công', HttpStatus.OK);

@@ -23,7 +23,7 @@ import {
 type AuthRequest = Request & { user: { id: string } };
 
 // Chỉ cần đăng nhập. Danh sách luôn là của user trong JWT, không nhận userId từ client.
-// @UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard)
 @Controller('v1/api/wishlists')
 export class WishlistsController {
   constructor(private readonly wishlistsService: WishlistsService) {}

@@ -29,10 +29,10 @@ import type { Competition } from './competition.entity.js';
 @Index('idx_kit_published', ['isPublished'])
 @Entity('kit_designs')
 export class KitDesign {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
-  @Column({ name: 'team_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'team_id', type: 'bigint' })
   teamId: string;
 
   // Không có onDelete => RESTRICT: đội đã có mẫu áo thì không xóa được
@@ -41,7 +41,7 @@ export class KitDesign {
   team: Team;
 
   // mùa bao nhiêu
-  @Column({ name: 'season_id', type: 'bigint', unsigned: true, nullable: true })
+  @Column({ name: 'season_id', type: 'bigint', nullable: true })
   seasonId: string | null;
 
   // RESTRICT (khác SQL gốc là SET NULL): không được mất mùa giải âm thầm
@@ -53,7 +53,6 @@ export class KitDesign {
   @Column({
     name: 'competition_id',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   competitionId: string | null;
@@ -96,7 +95,6 @@ export class KitDesign {
   @Column({
     name: 'release_year',
     type: 'smallint',
-    unsigned: true,
     nullable: true,
   })
   releaseYear: number | null;
@@ -108,10 +106,10 @@ export class KitDesign {
   @Column({ name: 'is_published', type: 'boolean', default: false })
   isPublished: boolean;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
 
@@ -120,10 +118,10 @@ export class KitDesign {
 // -- =====================================================
 
 // CREATE TABLE kit_designs (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-//   team_id BIGINT UNSIGNED NOT NULL,
-//   season_id BIGINT UNSIGNED NULL,
-//   competition_id BIGINT UNSIGNED NULL,
+//   id BIGSERIAL PRIMARY KEY,
+//   team_id BIGINT NOT NULL,
+//   season_id BIGINT NULL,
+//   competition_id BIGINT NULL,
 //   name VARCHAR(200) NOT NULL,
 //   slug VARCHAR(220) NOT NULL UNIQUE,
 
@@ -134,14 +132,13 @@ export class KitDesign {
 //     NOT NULL DEFAULT 'OFFICIAL',
 
 //   manufacturer VARCHAR(100) NULL,
-//   release_year SMALLINT UNSIGNED NULL,
+//   release_year SMALLINT NULL,
 //   description TEXT NULL,
 
 //   is_published BOOLEAN NOT NULL DEFAULT FALSE,
 
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-//     ON UPDATE CURRENT_TIMESTAMP,
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 //   CONSTRAINT fk_kit_team
 //     FOREIGN KEY (team_id) REFERENCES teams(id),
@@ -157,4 +154,4 @@ export class KitDesign {
 //   INDEX idx_kit_team_season (team_id, season_id),
 //   INDEX idx_kit_type (kit_type),
 //   INDEX idx_kit_published (is_published)
-// ) ENGINE=InnoDB;
+// );

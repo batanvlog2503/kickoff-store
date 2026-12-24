@@ -10,10 +10,10 @@ import type { User } from './user.entity.js';
 
 @Entity('user_addresses')
 export class UserAddress {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string; // BIGINT trả về dạng string trong JS
 
-  @Column({ name: 'user_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'user_id', type: 'bigint' })
   userId: string;
 
   @ManyToOne('User', (user: User) => user.addresses, {
@@ -44,6 +44,6 @@ export class UserAddress {
   @Column({ name: 'is_default', type: 'boolean', default: false })
   isDefault: boolean;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }

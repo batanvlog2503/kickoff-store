@@ -52,14 +52,19 @@ export class PasswordResetService {
       };
 
       return await Promise.resolve(context)
-        .then((context) => this.checkEmailExists(context))
+        // Đếm số lần gửi trước khi tìm email, để không ai thử được nhiều email liên tục
         .then((context) => this.checkPasswordResetRateLimit(context))
+        .then((context) => this.checkEmailExists(context))
 
         .then((context) => this.generateResetToken(context))
         .then((context) => this.saveResetToken(context))
         .then((context) => this.sendResetMail(context))
         .then((context) => this.getResponse(context));
     } catch (error) {
+      // Email không có tài khoản: vẫn trả lời như bình thường,
+      // nếu không người lạ sẽ dò được email nào đã đăng ký
+      if (error instanceof NotFoundException) return { message: '' };
+
       if (!(error instanceof HttpException)) {
         this.logger.error(
           `Lỗi trong quá trình quên mật khẩu cho ${forgotPasswordRequest.email}`,

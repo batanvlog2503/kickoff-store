@@ -18,6 +18,10 @@ import { ApiResponse, TApiResponse } from '../../common/api-response.js';
 import { ProductImageResponseDto } from './dto/product-image.response.dto.js';
 import { ProductImagesByProductResponseDto } from './dto/product-images-by-product.response.dto.js';
 import { ValidationPipe } from '../../pipes/validation.pipe.js';
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
+import { UserRole } from '../users/enums/user.enum.js';
 
 @Controller('v1/api/product-images')
 export class ProductImagesController {
@@ -32,6 +36,8 @@ export class ProductImagesController {
   }
 
   @Get('admin/products/:productId/images')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async adminFindByProduct(
     @Param('productId') productId: string,
   ): Promise<TApiResponse<ProductImagesByProductResponseDto>> {
@@ -40,6 +46,8 @@ export class ProductImagesController {
   }
 
   @Post('products/:productId/images')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   // 5-> 11
   async create(
     @Param('productId') productId: string,
@@ -54,6 +62,8 @@ export class ProductImagesController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async update(
     @Param('id') id: string,
     @Body(new ValidationPipe()) dto: UpdateProductImageDto,
@@ -67,6 +77,8 @@ export class ProductImagesController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(@Param('id') id: string): Promise<TApiResponse<string>> {
     await this.service.remove(id);
     return ApiResponse.message('Xóa ảnh sản phẩm thành công', HttpStatus.OK);

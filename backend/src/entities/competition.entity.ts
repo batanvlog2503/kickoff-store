@@ -12,7 +12,7 @@ import { CompetitionType } from '../modules/competitions/enums/competition-type.
 
 @Entity('competitions')
 export class Competition {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   // tên giải đấu
@@ -37,7 +37,6 @@ export class Competition {
   @Column({
     name: 'logo_asset_id',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   logoAssetId: string | null;
@@ -57,23 +56,23 @@ export class Competition {
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
 
 // CREATE TABLE competitions (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+//   id BIGSERIAL PRIMARY KEY,
 //   name VARCHAR(150) NOT NULL,
 //   slug VARCHAR(180) NOT NULL UNIQUE,
 //   country VARCHAR(100) NULL,
 //   competition_type ENUM('LEAGUE', 'CUP', 'INTERNATIONAL')
 //     NOT NULL DEFAULT 'LEAGUE',
-//   logo_asset_id BIGINT UNSIGNED NULL,
+//   logo_asset_id BIGINT NULL,
 //   description TEXT NULL,
 //   is_active BOOLEAN NOT NULL DEFAULT TRUE,
 // team_type ENUM('CLUB', 'NATIONAL')   NOT NULL DEFAULT 'CLUB'
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-// ) ENGINE=InnoDB;
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+// );
 
 // {
 //   "name": "Manchester United",

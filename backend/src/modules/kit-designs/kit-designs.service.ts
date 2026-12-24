@@ -6,7 +6,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
-import { QueryFailedError, Repository } from 'typeorm';
+import {
+  isDuplicateError,
+  isReferencedError,
+} from '../../common/utils/db-error.util.js';
+import { Repository } from 'typeorm';
 import { KitDesign } from '../../entities/kit-design.entity.js';
 import { Team } from '../../entities/team.entity.js';
 import { Season } from '../../entities/season.entity.js';
@@ -40,16 +44,6 @@ export class KitDesignsService {
       excludeExtraneousValues: true,
     });
   }
-
-  //errorCode chỉ đọc mã lỗi MySQL từ một lỗi bất kỳ. Không ném gì, chỉ trả về chuỗi (hoặc undefined).
-  private errorCode(error: unknown): string | undefined {
-    return error instanceof QueryFailedError
-      ? (error.driverError as { code?: string })?.code
-      : undefined;
-  }
-
-  //   Trùng UNIQUE	'ER_DUP_ENTRY'
-  // FK chặn xóa	'ER_ROW_IS_REFERENCED_2'
 
   private async getEntity(id: string): Promise<KitDesign> {
     const kit = await this.repo.findOne({ where: { id } });
@@ -86,10 +80,10 @@ export class KitDesignsService {
     return { team, season, competition };
   }
 
-  //   quyết định phải làm gì với lỗi. Nó dùng errorCode để kiểm tra, rồi ném 409 hoặc ném lại lỗi gốc.
+  //   quyết định phải làm gì với lỗi. Nó dùng isDuplicateError để kiểm tra, rồi ném 409 hoặc ném lại lỗi gốc.
   // chỉ cần truyền vào conflict error, và slug
   private conflict(error: unknown, slug?: string): never {
-    if (this.errorCode(error) === 'ER_DUP_ENTRY') {
+    if (isDuplicateError(error)) {
       throw new ConflictException(
         `Slug "${slug}" hoặc tổ hợp đội/mùa/loại áo đã tồn tại`,
       );
@@ -139,7 +133,7 @@ export class KitDesignsService {
     }
 
     if (query.search) {
-      qb.andWhere('k.name LIKE :s', { s: `%${query.search}%` });
+      qb.andWhere('k.name ILIKE :s', { s: `%${query.search}%` });
     }
 
     const [items, total] = await qb.getManyAndCount();
@@ -225,7 +219,7 @@ export class KitDesignsService {
       await this.repo.remove(kit);
     } catch (error) {
       // có dòng khác đang trỏ tới dòng này
-      if (this.errorCode(error) === 'ER_ROW_IS_REFERENCED_2') {
+      if (isReferencedError(error)) {
         throw new ConflictException(
           'Mẫu áo đang được sản phẩm sử dụng, hãy bỏ xuất bản thay vì xóa',
         );

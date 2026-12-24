@@ -20,6 +20,9 @@ import {
   ProductVariantResponseDto,
   PublicVariantResponseDto,
 } from './dto/product-variant.response.dto.js';
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
 
 @Controller('v1/api/product-variants')
 export class ProductVariantsController {
@@ -34,6 +37,8 @@ export class ProductVariantsController {
   }
 
   @Get('admin/products/:productId/variants')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async findAdmin(
     @Param('productId') productId: string,
   ): Promise<TApiResponse<ProductVariantResponseDto[]>> {
@@ -42,6 +47,8 @@ export class ProductVariantsController {
   }
 
   @Post('products/:productId/variants')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async create(
     @Param('productId') productId: string,
     @Body() dto: CreateProductVariantDto,
@@ -55,6 +62,8 @@ export class ProductVariantsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateProductVariantDto,
@@ -68,6 +77,8 @@ export class ProductVariantsController {
   }
 
   @Patch(':id/stock')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async adjustStock(
     @Param('id') id: string,
     @Body() dto: AdjustStockDto,
@@ -81,6 +92,8 @@ export class ProductVariantsController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(@Param('id') id: string): Promise<TApiResponse<null>> {
     await this.service.remove(id);
     return ApiResponse.ok(null, 'Xóa biến thể thành công', HttpStatus.OK);

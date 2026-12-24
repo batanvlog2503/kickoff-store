@@ -26,6 +26,9 @@ class QueryCompetitionDto {
   @IsEnum(CompetitionType)
   type?: CompetitionType;
 }
+import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
+import { RolesGuard } from '../../guard/role.guard.js';
+import { Roles } from '../../decorators/roles.decorators.js';
 
 @Controller('v1/api/competitions')
 export class CompetitionsController {
@@ -64,6 +67,8 @@ export class CompetitionsController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async create(
     @Body() dto: CreateCompetitionDto,
   ): Promise<TApiResponse<CompetitionResponseDto>> {
@@ -76,6 +81,8 @@ export class CompetitionsController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateCompetitionDto,
@@ -89,6 +96,8 @@ export class CompetitionsController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   async remove(
     @Param('id') id: string,
   ): Promise<TApiResponse<CompetitionResponseDto | null>> {

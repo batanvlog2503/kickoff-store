@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiResponse } from '../common/api-response.js';
+import { isInvalidValueError } from '../common/utils/db-error.util.js';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -31,6 +32,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = data.message ?? message;
         errors = data.errors ?? null;
       }
+    } else if (isInvalidValueError(exception)) {
+      // MySQL bỏ qua id sai dạng, PostgreSQL thì báo lỗi. Đây là lỗi của client nên trả 400
+      status = HttpStatus.BAD_REQUEST;
+      message = 'Dữ liệu gửi lên không đúng định dạng';
     } else {
       // Lỗi runtime không lường trước: PHẢI log để biết nguyên nhân
       this.logger.error(

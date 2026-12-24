@@ -12,7 +12,7 @@ import type { Product } from './product.entity.js';
 // Khóa chính ghép (userId, productId) nên một user không thể thích cùng một sản phẩm hai lần.
 @Entity('wishlists')
 export class Wishlist {
-  @PrimaryColumn({ name: 'user_id', type: 'bigint', unsigned: true })
+  @PrimaryColumn({ name: 'user_id', type: 'bigint' })
   userId: string;
 
   // Xóa user thì xóa luôn danh sách yêu thích của họ
@@ -20,7 +20,7 @@ export class Wishlist {
   @JoinColumn({ name: 'user_id' })
   user: User;
 
-  @PrimaryColumn({ name: 'product_id', type: 'bigint', unsigned: true })
+  @PrimaryColumn({ name: 'product_id', type: 'bigint' })
   productId: string;
 
   // Xóa sản phẩm thì các lượt thích sản phẩm đó cũng mất theo
@@ -28,14 +28,14 @@ export class Wishlist {
   @JoinColumn({ name: 'product_id' })
   product: Product;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
 
 // CREATE TABLE wishlists (
-//   user_id BIGINT UNSIGNED NOT NULL,
-//   product_id BIGINT UNSIGNED NOT NULL,
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   user_id BIGINT NOT NULL,
+//   product_id BIGINT NOT NULL,
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 //
 //   PRIMARY KEY (user_id, product_id),
 //
@@ -46,4 +46,4 @@ export class Wishlist {
 //   CONSTRAINT fk_wishlist_product
 //     FOREIGN KEY (product_id) REFERENCES products(id)
 //     ON DELETE CASCADE
-// ) ENGINE=InnoDB;
+// );

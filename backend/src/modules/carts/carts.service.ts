@@ -210,7 +210,7 @@ export class CartsService {
         // Vào đây khi INSERT bị lỗi. Nguyên nhân thường gặp: người dùng bấm "Thêm" 2 lần
         // liền nhau. Cả 2 request cùng thấy "giỏ chưa có dòng này" ở bước 3, nên cùng INSERT.
         //   - Request A INSERT trước -> thành công.
-        //   - Request B INSERT sau -> MySQL từ chối vì trùng UNIQUE key
+        //   - Request B INSERT sau -> PostgreSQL từ chối vì trùng UNIQUE key
         //     (cartId + variant + tên in + số in), và ném lỗi "duplicate" xuống đây.
         // Ý tưởng xử lý: dòng đã tồn tại rồi (do A tạo), nên B không tạo mới nữa
         // mà cộng số lượng vào dòng đó.

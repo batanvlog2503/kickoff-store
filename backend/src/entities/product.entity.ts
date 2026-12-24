@@ -17,13 +17,12 @@ import { ProductStatus } from '../modules/products/enums/product-status.enum.js'
 @Index('idx_product_featured', ['isFeatured'])
 @Entity('products')
 export class Product {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   @Column({
     name: 'kit_design_id',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   kitDesignId: string | null;
@@ -57,16 +56,16 @@ export class Product {
   @Column({ name: 'is_featured', type: 'boolean', default: false })
   isFeatured: boolean;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
 
 // CREATE TABLE products (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-//   kit_design_id BIGINT UNSIGNED NULL,
+//   id BIGSERIAL PRIMARY KEY,
+//   kit_design_id BIGINT NULL,
 //   name VARCHAR(200) NOT NULL,
 //   slug VARCHAR(220) NOT NULL UNIQUE,
 //   description TEXT NULL,
@@ -78,9 +77,8 @@ export class Product {
 //     NOT NULL DEFAULT 'DRAFT',
 
 //   is_featured BOOLEAN NOT NULL DEFAULT FALSE,
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-//     ON UPDATE CURRENT_TIMESTAMP,
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 //   CONSTRAINT fk_product_kit
 //     FOREIGN KEY (kit_design_id) REFERENCES kit_designs(id)
@@ -88,4 +86,4 @@ export class Product {
 
 //   INDEX idx_product_status (status),
 //   INDEX idx_product_featured (is_featured)
-// ) ENGINE=InnoDB;
+// );

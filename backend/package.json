@@ -9,6 +9,10 @@
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
+    "seed": "node --env-file=.env scripts/seed/seed.mjs",
+    "fix-image-url": "node --env-file=.env scripts/fix-image-url.mjs",
+    "db:rls": "node --env-file=.env scripts/enable-rls.mjs",
+    "make-admin": "node --env-file=.env scripts/make-admin.mjs",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -19,7 +23,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "nest build && vitest run --config ./vitest.config.e2e.ts"
   },
   "dependencies": {
     "@keyv/redis": "^6.1.0",
@@ -47,16 +51,18 @@
     "image-size": "^2.1.0",
     "ioredis": "^5.11.1",
     "multer": "^2.5.0",
-    "mysql2": "^3.24.6",
     "nodemailer": "^10.6.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.31"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/mau": "^0.2.6",
     "@nestjs/schematics": "^12.0.0",
@@ -70,6 +76,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/passport-jwt": "^4.0.1",
     "@types/passport-local": "^1.0.38",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
     "oxlint": "^1.58.0",

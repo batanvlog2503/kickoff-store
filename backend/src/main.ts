@@ -16,6 +16,10 @@
       origin: process.env.FRONTEND_URL, // cho phép fe domain gọi api
     });
 
+    // Khi deploy, request đi qua Caddy rồi mới tới đây. Không có dòng này thì
+    // request.ip luôn là IP của Caddy, một người bị khóa là cả shop bị khóa
+    if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
     app.use(cookieParser());
 
     app.useStaticAssets(join(process.cwd(), 'uploads'), {

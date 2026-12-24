@@ -1,4 +1,5 @@
 import { Expose, Type } from 'class-transformer';
+import { ProductVariantSummaryDto } from './product-summary.dto.js';
 import { ProductType } from '../enums/product-type.enum.js';
 import { ProductStatus } from '../enums/product-status.enum.js';
 import { KitDesignResponseDto } from '../../kit-designs/dto/kit-design.response.dto.js';
@@ -26,4 +27,11 @@ export class ProductResponseDto {
   @Expose()
   @Type(() => KitDesignResponseDto)
   kitDesign: KitDesignResponseDto | null;
+
+  // Hai field này không nằm trong bảng products, service gắn thêm vào
+  @Expose()
+  @Type(() => ProductVariantSummaryDto)
+  variants: ProductVariantSummaryDto[];
+
+  @Expose() imageUrls: string[]; // ảnh chính nằm đầu
 }

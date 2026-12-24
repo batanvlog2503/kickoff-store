@@ -6,9 +6,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
-import { FindOptionsRelations, Repository } from 'typeorm';
+import { FindOptionsRelations, In, Repository } from 'typeorm';
 import { Product } from '../../entities/product.entity.js';
 import { KitDesign } from '../../entities/kit-design.entity.js';
+import { ProductVariant } from '../../entities/product-variant.entity.js';
+import { ProductImage } from '../../entities/product-image.entity.js';
 import { ProductStatus } from './enums/product-status.enum.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
@@ -34,16 +36,44 @@ export class ProductsService {
     private readonly productRepo: Repository<Product>,
     @InjectRepository(KitDesign)
     private readonly kitRepo: Repository<KitDesign>,
+    @InjectRepository(ProductVariant)
+    private readonly variantRepo: Repository<ProductVariant>,
+    @InjectRepository(ProductImage)
+    private readonly imageRepo: Repository<ProductImage>,
   ) {}
 
-  private toDto(product: Product): ProductResponseDto {
-    return plainToInstance(ProductResponseDto, product, {
-      excludeExtraneousValues: true,
-    });
+  private async toDto(product: Product): Promise<ProductResponseDto> {
+    const [dto] = await this.toDtos([product]);
+    return dto;
   }
 
-  private toDtos(list: Product[]): ProductResponseDto[] {
-    return plainToInstance(ProductResponseDto, list, {
+  // Gắn thêm giá, size, ảnh cho cả danh sách chỉ bằng 2 câu truy vấn.
+  // Nếu hỏi riêng từng sản phẩm thì 100 sản phẩm tốn 200 câu (lỗi "N+1 query")
+  private async toDtos(list: Product[]): Promise<ProductResponseDto[]> {
+    if (list.length === 0) return [];
+    const productId = In(list.map((product) => product.id));
+
+    const [variants, images] = await Promise.all([
+      this.variantRepo.find({
+        where: { productId, isActive: true },
+        order: { id: 'ASC' },
+      }),
+      this.imageRepo.find({
+        where: { productId },
+        order: { isPrimary: 'DESC', sortOrder: 'ASC', id: 'ASC' },
+      }),
+    ]);
+
+    const rows = list.map((product) => ({
+      ...product,
+      variants: variants
+        .filter((variant) => variant.productId === product.id)
+        .map((variant) => ({ ...variant, inStock: variant.stockQuantity > 0 })),
+      imageUrls: images
+        .filter((image) => image.productId === product.id)
+        .map((image) => image.mediaAsset.publicUrl),
+    }));
+    return plainToInstance(ProductResponseDto, rows, {
       excludeExtraneousValues: true,
     });
   }
@@ -85,6 +115,9 @@ export class ProductsService {
     } else {
       qb.orderBy('p.isFeatured', 'DESC').addOrderBy('p.createdAt', 'DESC');
     }
+    // Hai sản phẩm trùng tên hoặc trùng giờ tạo thì xếp theo id,
+    // nếu không một sản phẩm có thể hiện ở cả hai trang
+    qb.addOrderBy('p.id', 'DESC');
 
     if (publicOnly) {
       qb.andWhere('p.status = :active', { active: ProductStatus.ACTIVE });
@@ -103,10 +136,10 @@ export class ProductsService {
       qb.andWhere('p.productType = :pt', { pt: query.productType });
     if (query.isFeatured !== undefined)
       qb.andWhere('p.isFeatured = :f', { f: query.isFeatured });
-    if (query.search) qb.andWhere('p.name LIKE :s', { s: `%${query.search}%` });
+    if (query.search) qb.andWhere('p.name ILIKE :s', { s: `%${query.search}%` });
 
     const [items, total] = await qb.getManyAndCount();
-    return { items: this.toDtos(items), total, page, limit };
+    return { items: await this.toDtos(items), total, page, limit };
   }
 
   async findOne(id: string, publicOnly = true) {

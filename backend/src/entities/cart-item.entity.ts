@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   Entity,
   JoinColumn,
@@ -16,19 +17,20 @@ import type { ProductVariant } from './product-variant.entity.js';
   'customName',
   'customNumber',
 ])
+@Check('chk_cart_item_quantity', 'quantity > 0')
 @Entity('cart_items')
 export class CartItem {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
-  @Column({ name: 'cart_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'cart_id', type: 'bigint' })
   cartId: string;
 
   @ManyToOne('Cart', 'items', { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'cart_id' })
   cart: Cart;
 
-  @Column({ name: 'product_variant_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'product_variant_id', type: 'bigint' })
   productVariantId: string;
 
   // RESTRICT: variant đang nằm trong giỏ thì không xóa cứng được (nên INACTIVE/ARCHIVED)
@@ -36,10 +38,10 @@ export class CartItem {
   @JoinColumn({ name: 'product_variant_id' })
   productVariant: ProductVariant;
 
-  @Column({ type: 'int', unsigned: true, default: 1 })
+  @Column({ type: 'int', default: 1 })
   quantity: number;
 
-  // Dùng '' thay NULL vì hai cột này nằm trong UNIQUE key (MySQL coi NULL là khác nhau)
+  // Dùng '' thay NULL vì hai cột này nằm trong UNIQUE key (PostgreSQL coi NULL là khác nhau)
   @Column({ name: 'custom_name', type: 'varchar', length: 20, default: '' })
   customName: string;
 
@@ -47,19 +49,18 @@ export class CartItem {
   @Column({ name: 'custom_number', type: 'varchar', length: 3, default: '' })
   customNumber: string;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
 
 // CREATE TABLE cart_items (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-//   cart_id BIGINT UNSIGNED NOT NULL,
-//   product_variant_id BIGINT UNSIGNED NOT NULL,
-//   quantity INT UNSIGNED NOT NULL DEFAULT 1,
+//   id BIGSERIAL PRIMARY KEY,
+//   cart_id BIGINT NOT NULL,
+//   product_variant_id BIGINT NOT NULL,
+//   quantity INT NOT NULL DEFAULT 1,
 //   custom_name VARCHAR(20) NOT NULL DEFAULT '',
 //   custom_number VARCHAR(3) NOT NULL DEFAULT '',
-//   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-//     ON UPDATE CURRENT_TIMESTAMP,
+//   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 //   CONSTRAINT fk_cart_item_cart
 //     FOREIGN KEY (cart_id) REFERENCES carts(id)
@@ -68,7 +69,7 @@ export class CartItem {
 //   CONSTRAINT fk_cart_item_variant
 //     FOREIGN KEY (product_variant_id) REFERENCES product_variants(id),
 
-//   UNIQUE KEY uq_cart_variant_custom (
+//   CONSTRAINT uq_cart_variant_custom UNIQUE (
 //     cart_id, product_variant_id, custom_name, custom_number
 //   )
-// ) ENGINE=InnoDB;
+// );

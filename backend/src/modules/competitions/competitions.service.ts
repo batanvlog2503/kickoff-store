@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
+import { isDuplicateError } from '../../common/utils/db-error.util.js';
 import { QueryFailedError, Repository } from 'typeorm';
 import { Competition } from '../../entities/competition.entity.js';
 import { MediaAsset } from '../../entities/media-asset.entity.js';
@@ -34,13 +35,6 @@ export class CompetitionsService {
     return plainToInstance(CompetitionResponseDto, result, {
       excludeExtraneousValues: true,
     });
-  }
-
-  private isDuplicate(error: unknown): boolean {
-    return (
-      error instanceof QueryFailedError &&
-      (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY'
-    );
   }
 
   private async assertAssetExists(id?: string | null) {
@@ -105,7 +99,7 @@ export class CompetitionsService {
 
       return this.toDto(await this.getEntityById(saved.id));
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      if (isDuplicateError(error)) {
         throw new ConflictException(`Slug "${dto.slug}" đã tồn tại`);
       }
       throw error;
@@ -139,7 +133,7 @@ export class CompetitionsService {
       await this.repo.save(c);
       return this.toDto(await this.getEntityById(id));
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      if (isDuplicateError(error)) {
         throw new ConflictException(`Slug "${dto.slug}" đã tồn tại`);
       }
       throw error;
@@ -173,7 +167,7 @@ export class CompetitionsService {
 
 // 2. throw error: lỗi bạn chưa lường trước
 
-// Đây là ném lại nguyên lỗi gốc, không đổi gì. Dùng cho mọi lỗi còn lại: mất kết nối MySQL, lỗi cú pháp SQL, bug trong code...
+// Đây là ném lại nguyên lỗi gốc, không đổi gì. Dùng cho mọi lỗi còn lại: mất kết nối PostgreSQL, lỗi cú pháp SQL, bug trong code...
 
 // Bạn không nên biến chúng thành thông báo "slug đã tồn tại", vì đó là nói dối. Ném lại để AllExceptionsFilter ghi log đầy đủ stack trace và trả 500. Nhờ đó bạn mới debug được.
 

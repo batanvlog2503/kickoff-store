@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
+import { isDuplicateError } from '../../common/utils/db-error.util.js';
 import { In, QueryFailedError, Repository } from 'typeorm';
 import { Team } from '../../entities/team.entity.js';
 import { MediaAsset } from '../../entities/media-asset.entity.js';
@@ -35,13 +36,6 @@ export class TeamsService {
     return plainToInstance(TeamResponseDto, list, {
       excludeExtraneousValues: true,
     });
-  }
-
-  private isDuplicate(error: unknown): boolean {
-    return (
-      error instanceof QueryFailedError &&
-      (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY'
-    );
   }
 
   // check id của asset và banner tồn tại
@@ -104,7 +98,7 @@ export class TeamsService {
     }
 
     if (query.search) {
-      qb.andWhere('t.name LIKE :s', { s: `%${query.search}%` });
+      qb.andWhere('t.name ILIKE :s', { s: `%${query.search}%` });
     }
 
     const [items, total] = await qb.getManyAndCount();
@@ -140,7 +134,7 @@ export class TeamsService {
       );
       return this.toDto(await this.getEntityById(saved.id));
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      if (isDuplicateError(error)) {
         throw new ConflictException(`Slug "${dto.slug}" đã tồn tại`);
       }
       throw error;
@@ -164,7 +158,7 @@ export class TeamsService {
       await this.repo.save(team);
       return this.toDto(await this.getEntityById(id));
     } catch (error) {
-      if (this.isDuplicate(error)) {
+      if (isDuplicateError(error)) {
         throw new ConflictException(`Slug "${dto.slug}" đã tồn tại`);
       }
       throw error;

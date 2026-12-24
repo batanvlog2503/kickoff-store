@@ -1,10 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
+// Test cả hệ thống qua HTTP: npm run test:e2e (cần Redis đang chạy)
 export default defineConfig({
-  resolve: { tsconfigPaths: true },
   test: {
     globals: true,
-    root: './',
-    include: ['**/*.e2e-spec.ts'],
+    include: ['test/**/*.e2e-spec.ts'],
+    globalSetup: ['test/start-app.ts'],
+    fileParallelism: false, // các file dùng chung một database nên chạy lần lượt
+    testTimeout: 15_000,
   },
 });

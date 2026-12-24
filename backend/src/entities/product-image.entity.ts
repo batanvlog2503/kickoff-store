@@ -13,17 +13,17 @@ import type { MediaAsset } from './media-asset.entity.js';
 @Index('idx_product_images_order', ['productId', 'sortOrder'])
 @Entity('product_images')
 export class ProductImage {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
-  @Column({ name: 'product_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'product_id', type: 'bigint' })
   productId: string;
 
   @ManyToOne('Product', { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'product_id' })
   product: Product;
 
-  @Column({ name: 'media_asset_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'media_asset_id', type: 'bigint' })
   mediaAssetId: string;
 
   // RESTRICT: ảnh đang dùng thì media-assets trả 409
@@ -46,9 +46,9 @@ export class ProductImage {
   isPrimary: boolean;
 }
 // CREATE TABLE product_images (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-//   product_id BIGINT UNSIGNED NOT NULL,
-//   media_asset_id BIGINT UNSIGNED NOT NULL,
+//   id BIGSERIAL PRIMARY KEY,
+//   product_id BIGINT NOT NULL,
+//   media_asset_id BIGINT NOT NULL,
 //   image_type ENUM('MAIN', 'GALLERY', 'DETAIL', 'PLAYER', 'OTHER')
 //     NOT NULL DEFAULT 'GALLERY',
 //   sort_order INT NOT NULL DEFAULT 0,
@@ -62,4 +62,4 @@ export class ProductImage {
 //     FOREIGN KEY (media_asset_id) REFERENCES media_assets(id),
 
 //   INDEX idx_product_images_order (product_id, sort_order)
-// ) ENGINE=InnoDB;
+// );

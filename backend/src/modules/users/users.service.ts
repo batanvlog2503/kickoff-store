@@ -18,7 +18,8 @@ export class UsersService {
   ) {}
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
-    const { email, password } = dto;
+    // PostgreSQL phân biệt hoa thường, nên luôn lưu và tìm email bằng chữ thường
+    const email = dto.email.toLowerCase();
 
     if (await this.userRepository.existsBy({ email })) {
       throw new ConflictException('Email đã tồn tại!!!');
@@ -28,6 +29,7 @@ export class UsersService {
 
     const user = this.userRepository.create({
       ...dto,
+      email,
       passwordHash: passwordHash,
     });
 
@@ -88,7 +90,7 @@ export class UsersService {
     const user = await this.userRepository
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
-      .where('user.email=:email', { email })
+      .where('user.email=:email', { email: email.toLowerCase() })
       .getOne();
 
     if (!user) {

@@ -12,7 +12,7 @@ import { MediaAsset } from './media-asset.entity.js';
 
 @Entity('users')
 export class User {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   @Column({ name: 'full_name', type: 'varchar', length: 150 })
@@ -49,15 +49,15 @@ export class User {
   //   addresses: UserAddress[];
   @OneToMany('MediaAsset', (asset: MediaAsset) => asset.uploadedBy)
   uploadedAssets: MediaAsset[];
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
 
 // CREATE TABLE users (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+//   id BIGSERIAL PRIMARY KEY,
 //   full_name VARCHAR(150) NOT NULL,
 //   email VARCHAR(255) NOT NULL UNIQUE,
 //   password_hash VARCHAR(255) NOT NULL,
@@ -66,7 +66,6 @@ export class User {
 //   role ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',
 //   status ENUM('ACTIVE', 'INACTIVE', 'BANNED')
 //     NOT NULL DEFAULT 'ACTIVE',
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-//   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-//     ON UPDATE CURRENT_TIMESTAMP
-// ) ENGINE=InnoDB;
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+// );

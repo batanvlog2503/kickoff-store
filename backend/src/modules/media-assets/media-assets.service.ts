@@ -27,7 +27,7 @@ export class MediaAssetsService {
     private readonly config: ConfigService,
   ) {}
 
-  private toResponse<T extends MediaAsset | MediaAsset[]>(data: T) {
+  private toResponse(data: MediaAsset): MediaAssetResponseDto {
     return plainToInstance(MediaAssetResponseDto, data, {
       excludeExtraneousValues: true,
     });
@@ -73,7 +73,7 @@ export class MediaAssetsService {
         return result;
       });
 
-      return this.toResponse(saved);
+      return saved.map((asset) => this.toResponse(asset));
     } catch (error) {
       // DB lỗi thì xóa toàn bộ file vừa ghi để không sinh file mồ côi
       await Promise.all(
@@ -89,7 +89,12 @@ export class MediaAssetsService {
       skip: (page - 1) * limit,
       take: limit,
     });
-    return { items: this.toResponse(items), total, page, limit };
+    return {
+      items: items.map((asset) => this.toResponse(asset)),
+      total,
+      page,
+      limit,
+    };
   }
 
   async findOne(id: string) {

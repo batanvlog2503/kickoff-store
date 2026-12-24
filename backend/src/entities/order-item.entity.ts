@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   Entity,
   Index,
@@ -11,14 +12,15 @@ import type { Order } from './order.entity.js';
 import type { ProductVariant } from './product-variant.entity.js';
 
 @Index('idx_order_items_order', ['orderId'])
+@Check('chk_order_item_quantity', 'quantity > 0')
 @Entity('order_items')
 export class OrderItem {
   // Khóa chính tự tăng (bigint nên kiểu string)
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   // Dòng này thuộc đơn nào
-  @Column({ name: 'order_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'order_id', type: 'bigint' })
   orderId: string;
 
   // CASCADE: xóa đơn thì các dòng của đơn bị xóa theo
@@ -30,7 +32,6 @@ export class OrderItem {
   @Column({
     name: 'product_variant_id',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   productVariantId: string | null;
@@ -66,7 +67,7 @@ export class OrderItem {
   @Column({ name: 'custom_number', type: 'varchar', length: 3, nullable: true })
   customNumber: string | null;
 
-  // Giá một cái tại thời điểm đặt (DECIMAL, dùng transformer vì MySQL trả string)
+  // Giá một cái tại thời điểm đặt (DECIMAL, dùng transformer vì PostgreSQL trả string)
   @Column({
     name: 'unit_price',
     type: 'decimal',
@@ -77,7 +78,7 @@ export class OrderItem {
   unitPrice: number; // giá snapshot tại thời điểm đặt 1 cái
 
   // Số lượng mua
-  @Column({ type: 'int', unsigned: true })
+  @Column({ type: 'int' })
   quantity: number;
 
   // Thành tiền của dòng = unitPrice * quantity. Tổng các dòng là orders.subtotal

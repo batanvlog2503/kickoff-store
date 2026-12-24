@@ -11,7 +11,7 @@ import type { User } from './user.entity.js';
 @Entity('media_assets')
 export class MediaAsset {
   // id file
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   // storage_key đường dẫn định danh file trong storage, jerseys/mu/home-front.jpg
@@ -41,7 +41,6 @@ export class MediaAsset {
   @Column({
     name: 'file_size',
     type: 'bigint',
-    unsigned: true,
     transformer: {
       to: (value: number) => value,
       from: (value: string) => Number(value),
@@ -49,16 +48,15 @@ export class MediaAsset {
   })
   fileSize: number;
 
-  @Column({ type: 'int', unsigned: true, nullable: true })
+  @Column({ type: 'int', nullable: true })
   width: number | null;
 
-  @Column({ type: 'int', unsigned: true, nullable: true })
+  @Column({ type: 'int', nullable: true })
   height: number | null;
 
   @Column({
     name: 'uploaded_by',
     type: 'bigint',
-    unsigned: true,
     nullable: true,
   })
   uploadedById: string | null;
@@ -70,23 +68,23 @@ export class MediaAsset {
   @JoinColumn({ name: 'uploaded_by' })
   uploadedBy: User | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
 
 // CREATE TABLE media_assets (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+//   id BIGSERIAL PRIMARY KEY,
 //   storage_key VARCHAR(512) NOT NULL UNIQUE,
 //   public_url VARCHAR(2048) NULL,
 //   original_filename VARCHAR(255) NULL,
 //   mime_type VARCHAR(100) NOT NULL,
-//   file_size BIGINT UNSIGNED NOT NULL,
-//   width INT UNSIGNED NULL,
-//   height INT UNSIGNED NULL,
-//   uploaded_by BIGINT UNSIGNED NULL,
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+//   file_size BIGINT NOT NULL,
+//   width INT NULL,
+//   height INT NULL,
+//   uploaded_by BIGINT NULL,
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 //   CONSTRAINT fk_media_uploader
 //     FOREIGN KEY (uploaded_by) REFERENCES users(id)
 //     ON DELETE SET NULL
-// ) ENGINE=InnoDB;
+// );

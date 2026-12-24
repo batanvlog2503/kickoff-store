@@ -7,6 +7,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   Post,
   Req,
   Res,
@@ -102,30 +103,21 @@ export class AuthService {
     const userAgent = request.headers['user-agent'] || 'unknown';
 
     // chrome window + 192.168.1.10 sau đó base 64
-    console.log('user agent: ', userAgent);
 
     const ip = request.ip || 'unknown';
-    console.log('ip: ', ip);
     return Buffer.from(`${userAgent}:${ip}`).toString('base64');
   }
 
   // B2 : Validate dữ liệu email và password
   async validateUser(context: ITokenContext): Promise<ITokenContext> {
     const { email, password } = context.authRequest;
-
-    console.log('email: ', email);
-    console.log('password: ', password);
-    const user = await this.usersService.findByEmail(email);
-
-    console.log(user.passwordHash);
-    if (!user) {
-      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-    console.log('passwordHash: ', user.passwordHash);
+    // Sai email hay sai mật khẩu đều báo cùng một câu.
+    // Báo "không có email này" thì người lạ dò được email nào có tài khoản
+    const user = await this.findUserOrNull(email);
+    const isPasswordValid =
+      user !== null && (await bcrypt.compare(password, user.passwordHash));
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Email hoặc Mật khẩu không chính xác');
+      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
     }
 
     if (user.status !== UserStatus.ACTIVE) {
@@ -140,6 +132,16 @@ export class AuthService {
     context.role = user.role;
 
     return context;
+  }
+
+  // findByEmail ném lỗi 404 khi không có email, ở đây đổi thành null
+  private async findUserOrNull(email: string) {
+    try {
+      return await this.usersService.findByEmail(email);
+    } catch (error) {
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 
   // B3 thu hồi phiên
@@ -274,8 +276,6 @@ export class AuthService {
       await this.removeOldestSession(user.id, userSessions, context);
     }
 
-    console.log(`Redis key: `, `refresh_token:${context.refreshToken}`);
-
     await Promise.all([
       // lưu sessionData
       this.cacheManager.set(
@@ -372,8 +372,7 @@ export class AuthService {
 
     response.cookie(REFRESH_TOKEN_COOKIE_NAME, context.refreshToken, {
       httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
+      ...this.getCookieSecurity(),
       maxAge: REFRESH_TOKEN_TTL_MS, // * 1000 đổi sang ms,
       path: '/v1/api/auth/refresh', // áp dụng cho https://api.example.com/v1/auth/refresh
     });
@@ -382,6 +381,17 @@ export class AuthService {
       expiresAt: expiresAt.toString(),
       tokenType: 'Bearer',
       csrfToken: csrfToken,
+    };
+  }
+
+  // Ở máy: http nên secure phải là false.
+  // Khi deploy, frontend và backend khác tên miền thì trình duyệt chỉ gửi cookie
+  // nếu có secure (https) và sameSite 'none'
+  private getCookieSecurity() {
+    const isProduction = process.env.NODE_ENV === 'production';
+    return {
+      secure: isProduction,
+      sameSite: isProduction ? ('none' as const) : ('lax' as const),
     };
   }
 
@@ -630,8 +640,7 @@ export class AuthService {
   ): Promise<ITokenContext> {
     response.cookie(REFRESH_TOKEN_COOKIE_NAME, '', {
       httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
+      ...this.getCookieSecurity(),
       maxAge: 0,
       path: '/v1/api/auth/refresh',
     });
@@ -672,8 +681,6 @@ export class AuthService {
         const blacklist = await this.cacheManager.get(
           `blacklist:token:${token}`,
         );
-
-        console.log('BLACKLIST CHECK:', blacklist);
       }
     } catch (error) {
       this.logger.error(`Lỗi khi thêm AccessToken vào blacklist`);
@@ -685,7 +692,7 @@ export class AuthService {
     const sessionIds =
       (await this.cacheManager.get<string[]>(`user:${userId}:sessions`)) ?? [];
 
-    await Promise.all([
+    await Promise.all(
       sessionIds.map(async (sid) => {
         const session = await this.cacheManager.get<ISessionData>(
           `session:${sid}`,
@@ -703,7 +710,7 @@ export class AuthService {
           Math.max(session.expiresAt - Date.now(), 1000),
         );
       }),
-    ]);
+    );
   }
 }
 

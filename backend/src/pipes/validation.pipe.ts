@@ -20,7 +20,8 @@ export class ValidationPipe implements PipeTransform<any> {
     // console.log(metatype);
     const object = plainToInstance(metatype, value);
 
-    const errors = await validate(object);
+    // whitelist: bỏ khỏi object những field không khai báo trong DTO
+    const errors = await validate(object, { whitelist: true });
 
     const formatErrors = this.formatErrors(errors);
 
@@ -37,7 +38,14 @@ export class ValidationPipe implements PipeTransform<any> {
     // HttpStatus = con số trạng thái HTTP
     // HttpException = cách NestJS báo cho client rằng request bị lỗi
 
-    return value;
+    return this.removeUnknownFields(value, object);
+  }
+
+  // Chỉ giữ lại field có trong DTO. Nếu không, client gửi thêm role: 'ADMIN'
+  // lúc đăng ký thì service sẽ lưu luôn và người đó thành admin
+  private removeUnknownFields(value: any, object: object) {
+    const knownFields = Object.entries(value).filter(([key]) => key in object);
+    return Object.fromEntries(knownFields);
   }
 
   private toValidate(metatype: Function): boolean {

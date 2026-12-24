@@ -22,7 +22,7 @@ import { OrderItem } from './order-item.entity.js';
 @Entity('orders')
 export class Order {
   // Khóa chính tự tăng (bigint nên kiểu string)
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   // Mã đơn hiển thị cho khách và dùng làm nội dung chuyển khoản, duy nhất
@@ -30,7 +30,7 @@ export class Order {
   orderCode: string;
 
   // Người đặt đơn
-  @Column({ name: 'user_id', type: 'bigint', unsigned: true })
+  @Column({ name: 'user_id', type: 'bigint' })
   userId: string;
 
   // RESTRICT: user có đơn thì không xóa cứng được (nên đổi status INACTIVE/BANNED)
@@ -76,7 +76,7 @@ export class Order {
   @Column({ name: 'shipping_address', type: 'text' })
   shippingAddress: string;
 
-  // ---- tiền (DECIMAL 12,2, dùng transformer vì MySQL trả DECIMAL dạng string) ----
+  // ---- tiền (DECIMAL 12,2, dùng transformer vì PostgreSQL trả DECIMAL dạng string) ----
   // Tổng tiền hàng = tổng line_total của các order_items, chưa gồm ship/giảm giá
   @Column({
     type: 'decimal',
@@ -123,11 +123,11 @@ export class Order {
   customerNote: string | null; // note của khách hàng
 
   // Thời điểm đặt đơn, tự điền khi tạo
-  @CreateDateColumn({ name: 'placed_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'placed_at', type: 'timestamptz' })
   placedAt: Date;
 
   // Lần cập nhật gần nhất, tự đổi mỗi khi sửa đơn
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 
   // Các dòng sản phẩm của đơn (không phải cột trong bảng orders, chỉ là quan hệ)

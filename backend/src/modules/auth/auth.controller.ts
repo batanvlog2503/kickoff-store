@@ -50,10 +50,6 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<TApiResponse<ILoginResponse>> {
-    const refreshToken = request.cookies['kickoff_refresh_token'];
-
-    console.log('refreshToken: ', refreshToken);
-
     const res = await this.authService.refreshToken(request, response);
     return ApiResponse.ok(res, 'refreshToken thành công !', HttpStatus.OK);
   }
@@ -76,9 +72,12 @@ export class AuthController {
     @Body(new ValidationPipe()) dto: ForgotPasswordRequest,
     @Req() request: Request,
   ): Promise<TApiResponse<string>> {
-    const result = await this.passwordResetService.forgotPassword(dto, request);
+    await this.passwordResetService.forgotPassword(dto, request);
 
-    return ApiResponse.message('Đã quên mật khẩu thành công', HttpStatus.OK);
+    return ApiResponse.message(
+      'Nếu email có tài khoản, link đặt lại mật khẩu đã được gửi',
+      HttpStatus.OK,
+    );
   }
 
   @Post('reset-password')

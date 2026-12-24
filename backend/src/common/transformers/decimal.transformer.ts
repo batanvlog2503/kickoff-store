@@ -9,7 +9,7 @@ export const decimalTransformer: ValueTransformer = {
 
 // Tưởng tượng trong database kickoff_store, giá áo lưu ở cột price DECIMAL(12,2) là 150.00.
 
-// Khi Node.js / TypeORM đọc giá trị này từ MySQL lên code, driver thường trả về dạng chữ (string): "150.00", chứ không phải số (number): 150.
+// Khi Node.js / TypeORM đọc giá trị này từ PostgreSQL lên code, driver thường trả về dạng chữ (string): "150.00", chứ không phải số (number): 150.
 
 // from (DB → Code): Khi lấy dữ liệu từ DB lên, thấy giá là "150.00" (hoặc null) thì đổi sang số 150 (hoặc null) để code dùng cho dễ.
 

@@ -7,7 +7,7 @@ import {
 
 @Entity('seasons')
 export class Season {
-  @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true })
+  @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
   @Column({ type: 'varchar', length: 30, unique: true })
@@ -16,7 +16,6 @@ export class Season {
   @Column({
     name: 'start_year',
     type: 'smallint',
-    unsigned: true,
     nullable: true,
   })
   startYear: number | null;
@@ -24,18 +23,17 @@ export class Season {
   @Column({
     name: 'end_year',
     type: 'smallint',
-    unsigned: true,
     nullable: true,
   })
   endYear: number | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
 // CREATE TABLE seasons (
-//   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+//   id BIGSERIAL PRIMARY KEY,
 //   name VARCHAR(30) NOT NULL UNIQUE,
-//   start_year SMALLINT UNSIGNED NULL,
-//   end_year SMALLINT UNSIGNED NULL,
-//   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-// ) ENGINE=InnoDB;
+//   start_year SMALLINT NULL,
+//   end_year SMALLINT NULL,
+//   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+// );
