@@ -11,7 +11,7 @@ const navItems = [
   { label: "Clubs", path: "/shop?category=Club+Jerseys" },
   { label: "National Teams", path: "/shop?category=National+Teams" },
   { label: "Retro Jerseys", path: "/shop?category=Retro+Jerseys" },
-  { label: "Custom Jersey", path: "/shop?category=Custom+Jerseys" },
+  { label: "Custom Jersey", path: "/custom" },
 ];
 
 export function Header({

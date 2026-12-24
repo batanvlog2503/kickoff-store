@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createAddress, getAddresses } from '../../api/account.ts'
 import type { AddressInput } from '../../api/account.ts'
+import type { AppliedCoupon } from '../../api/coupons.ts'
 import { getError } from '../../api/errors.ts'
 import { createOrder } from '../../api/orders.ts'
 import { AddressForm } from '../../components/common/AddressForm.tsx'
@@ -10,13 +11,24 @@ import { FormField } from '../../components/common/FormField.tsx'
 import { Icon } from '../../components/common/Icon.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import type { Order, PaymentMethod } from '../../types/order.ts'
+import { CouponForm } from './CouponForm.tsx'
 
 const paymentOptions: { value: PaymentMethod; title: string; note: string }[] = [
   { value: 'COD', title: 'CASH ON DELIVERY', note: 'Pay when you receive it' },
   { value: 'BANK_TRANSFER', title: 'BANK TRANSFER', note: 'Scan a QR code after ordering' },
 ]
 
-export function CheckoutForm({ onOrdered }: { onOrdered: (order: Order) => void }) {
+export function CheckoutForm({
+  subtotal,
+  coupon,
+  onCouponChange,
+  onOrdered,
+}: {
+  subtotal: number
+  coupon: AppliedCoupon | null
+  onCouponChange: (coupon: AppliedCoupon | null) => void
+  onOrdered: (order: Order) => void
+}) {
   const { data: addresses, error: loadError, reload } = useLoad(getAddresses)
   const [selectedId, setSelectedId] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -45,7 +57,7 @@ export function CheckoutForm({ onOrdered }: { onOrdered: (order: Order) => void 
     setSending(true)
     setError('')
     try {
-      onOrdered(await createOrder(addressId, paymentMethod, note))
+      onOrdered(await createOrder(addressId, paymentMethod, note, coupon?.code))
     } catch (failure) {
       setError(getError(failure).message)
       setSending(false)
@@ -81,8 +93,10 @@ export function CheckoutForm({ onOrdered }: { onOrdered: (order: Order) => void 
         </button>
       )}
 
+      <CouponForm subtotal={subtotal} coupon={coupon} onChange={onCouponChange} />
+
       <form className="form-area" onSubmit={(event) => void handleSubmit(event)}>
-        <h2>2. PAYMENT</h2>
+        <h2>3. PAYMENT</h2>
         {paymentOptions.map((option) => (
           <label className="choice-row" key={option.value}>
             <input
@@ -98,7 +112,7 @@ export function CheckoutForm({ onOrdered }: { onOrdered: (order: Order) => void 
           </label>
         ))}
 
-        <h2>3. NOTE</h2>
+        <h2>4. NOTE</h2>
         <FormField
           placeholder="Note for the store (optional)"
           maxLength={500}

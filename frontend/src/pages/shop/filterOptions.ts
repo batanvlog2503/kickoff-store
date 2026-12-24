@@ -13,7 +13,7 @@ export function getFilterGroups(products: Product[]): FilterGroup[] {
     {
       key: 'category',
       title: 'BY CATEGORY',
-      options: ['Club Jerseys', 'National Teams', 'Retro Jerseys', 'Custom Jerseys'],
+      options: ['Club Jerseys', 'National Teams', 'Retro Jerseys'],
     },
     { key: 'club', title: 'BY TEAM', options: clubs },
     { key: 'season', title: 'BY SEASON', options: ['2025-2026', '2024-2025', 'Historical Seasons'] },

@@ -97,6 +97,10 @@ export class Order {
   })
   discountAmount: number;
 
+  // Mã giảm giá đã dùng, NULL là không dùng
+  @Column({ name: 'coupon_code', type: 'varchar', length: 30, nullable: true })
+  couponCode: string | null;
+
   // Phí vận chuyển: 30000 nếu subtotal < 1.000.000, từ 1.000.000 trở lên thì 0
   @Column({
     name: 'shipping_fee',

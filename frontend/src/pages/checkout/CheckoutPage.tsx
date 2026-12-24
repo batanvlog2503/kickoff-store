@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import type { Cart } from '../../api/cart.ts'
+import type { AppliedCoupon } from '../../api/coupons.ts'
 import { Icon } from '../../components/common/Icon.tsx'
 import { PageMessage } from '../../components/common/PageMessage.tsx'
 import { photos } from '../../mocks/photos.ts'
@@ -24,6 +25,8 @@ export function CheckoutPage({
 }) {
   const navigate = useNavigate()
   const [ordered, setOrdered] = useState(false)
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null)
+  const discount = coupon?.discountAmount ?? 0
 
   function handleOrdered(order: Order) {
     setOrdered(true)
@@ -46,12 +49,17 @@ export function CheckoutPage({
         <h1>FINISH STRONG.</h1>
       </div>
       <div className="checkout-grid">
-        <CheckoutForm onOrdered={handleOrdered} />
+        <CheckoutForm
+          subtotal={cart.subtotal}
+          coupon={coupon}
+          onCouponChange={setCoupon}
+          onOrdered={handleOrdered}
+        />
         <aside className="checkout-art">
           <img src={photos.redSmoke} alt="Football supporters with red smoke" />
           <div>
             <span>YOUR ORDER · {cart.totalQuantity} ITEMS</span>
-            <h2>{formatPrice(cart.subtotal + getDeliveryFee(cart.subtotal))}</h2>
+            <h2>{formatPrice(cart.subtotal - discount + getDeliveryFee(cart.subtotal))}</h2>
           </div>
         </aside>
       </div>

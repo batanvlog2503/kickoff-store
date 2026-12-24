@@ -28,6 +28,9 @@ import { getPageMeta, getPageParams } from '../../common/utils/pagination.js';
 import { OrderStatus } from './enums/order-status.enum.js';
 import { PaymentMethod } from './enums/payment-method.enum.js';
 import { PaymentStatus } from './enums/payment-status.enum.js';
+import { CustomDesign } from '../../entities/custom-design.entity.js';
+import { CouponsService } from '../coupons/coupons.service.js';
+import { DesignLookDto } from '../custom-designs/dto/design.response.dto.js';
 import { ALLOWED_TRANSITIONS } from './transitions/order-status.transitions.js';
 import { ALLOWED_PAYMENT_TRANSITIONS } from './transitions/payment-status.transitions.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
@@ -53,6 +56,11 @@ type PricedLine = {
   lineTotal: number;
 };
 
+// Phần của thiết kế riêng được chép vào order_items
+type DesignSnapshot = Pick<OrderItem, 'customName' | 'customNumber'> & {
+  design: DesignLookDto;
+};
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -62,6 +70,7 @@ export class OrdersService {
     @InjectRepository(UserAddress)
     private readonly addressRepo: Repository<UserAddress>,
     private readonly dataSource: DataSource,
+    private readonly couponsService: CouponsService,
   ) {}
 
   // =====================================================================
@@ -128,7 +137,20 @@ export class OrdersService {
 
     // tổng số tiền của cartItem tôi lấy nhưng chưa
     const subtotal = round2(lines.reduce((sum, l) => sum + l.lineTotal, 0));
-    const discountAmount = 0; // chưa có mã giảm giá
+
+    // Bước 4b: có mã giảm giá thì kiểm tra, trừ lượt dùng và lấy số tiền giảm
+    let couponCode: string | null = null;
+    let discountAmount = 0;
+    if (dto.couponCode?.trim()) {
+      const coupon = await this.couponsService.use(
+        manager,
+        userId,
+        dto.couponCode,
+        subtotal,
+      );
+      couponCode = coupon.code;
+      discountAmount = coupon.discountAmount;
+    }
 
     // phí ship nếu tổng số tiền >= 1 tr thì = 0  thì là 30k
     const shippingFee = subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
@@ -158,6 +180,7 @@ export class OrdersService {
       shippingAddress: this.formatAddress(address),
       subtotal,
       discountAmount,
+      couponCode,
       shippingFee,
       totalAmount,
       customerNote: dto.customerNote?.trim() || null,
@@ -165,6 +188,9 @@ export class OrdersService {
 
     // 5b. save: ghi vào database. Xong thì newOrder có thêm id do PostgreSQL tự sinh
     const order = await manager.save(Order, newOrder);
+
+    // Áo thiết kế riêng: lấy màu và họa tiết để chép vào đơn
+    const designs = await this.getDesigns(manager, userId, cartItems);
 
     // tạo order trước thì mới có id để order_item fk tới
     // Bước 6: tạo các dòng sản phẩm của đơn (bảng order_items), sao chép tên/SKU/size/giá
@@ -180,6 +206,8 @@ export class OrdersService {
         // Giỏ dùng '' khi không in, đơn dùng NULL
         customName: cartItem.customName || null,
         customNumber: cartItem.customNumber || null,
+        // Áo làm riêng: tên, số và mẫu áo lấy từ thiết kế, đè lên hai dòng trên
+        ...designs.get(cartItem.customDesignId),
         unitPrice,
         quantity: cartItem.quantity,
         lineTotal,
@@ -193,6 +221,43 @@ export class OrdersService {
     await manager.delete(CartItem, { id: In(cartItemIdsRemove) });
 
     return order.id;
+  }
+
+  // Bảng tra: từ id thiết kế ra màu và họa tiết của nó
+  private async getDesigns(
+    manager: EntityManager,
+    userId: string,
+    cartItems: CartItem[],
+  ): Promise<Map<string, DesignSnapshot>> {
+    const ids = cartItems
+      .map((item) => item.customDesignId)
+      .filter((id) => id !== '0');
+    const result = new Map<string, DesignSnapshot>();
+    if (ids.length === 0) return result;
+
+    const designs = await manager.find(CustomDesign, {
+      where: { id: In(ids), userId },
+    });
+    for (const design of designs) {
+      result.set(design.id, {
+        customName: design.customName || null,
+        customNumber: design.customNumber || null,
+        design: {
+          pattern: design.pattern,
+          bodyColor: design.bodyColor,
+          accentColor: design.accentColor,
+          sleeveColor: design.sleeveColor,
+        },
+      });
+    }
+
+    // Vừa bị xóa ở tab khác: không được bán áo mà không biết in gì
+    if (ids.some((id) => !result.has(id))) {
+      throw new ConflictException(
+        'Thiết kế trong giỏ không còn, vui lòng kiểm tra lại giỏ',
+      );
+    }
+    return result;
   }
 
   // Lấy giỏ của user và khóa lại. Hai lần checkout cùng lúc của một user sẽ phải
@@ -530,6 +595,10 @@ export class OrdersService {
       // với đơn cần hoàn hay hủy thì hoàn lại stock restock
       if (isCancelledOrReturned) {
         await this.restock(manager, id);
+      }
+      // Hủy đơn thì khách được dùng lại mã. Hoàn trả thì không, vì đã mua rồi
+      if (next === OrderStatus.CANCELLED && order.couponCode) {
+        await this.couponsService.giveBack(manager, order.couponCode);
       }
 
       // Bước 4: ghi vào database (cùng transaction với bước 3, lỗi thì rollback cả hai)

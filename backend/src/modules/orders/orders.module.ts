@@ -7,6 +7,7 @@ import { OrderItem } from '../../entities/order-item.entity.js';
 import { Cart } from '../../entities/cart.entity.js';
 import { CartItem } from '../../entities/cart-item.entity.js';
 import { ProductVariant } from '../../entities/product-variant.entity.js';
+import { CouponsModule } from '../coupons/coupons.module.js';
 import { UserAddress } from '../../entities/user-address.entity.js';
 
 // order và order_items nằm chung một module: dòng đơn chỉ có nghĩa khi gắn với đơn,
@@ -21,6 +22,7 @@ import { UserAddress } from '../../entities/user-address.entity.js';
       ProductVariant,
       UserAddress,
     ]),
+    CouponsModule,
   ],
   controllers: [OrdersController],
   providers: [OrdersService],

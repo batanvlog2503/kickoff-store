@@ -96,7 +96,8 @@ React không có nút "Tôi đã chuyển tiền", vì lời của trình duyệ
 |---|---|
 | Overview | `GET /dashboard` |
 | Products: thêm, trạng thái, giá, kho, ảnh | `/products`, `/product-variants`, `/media-assets`, `/product-images` |
-| Orders: đổi trạng thái, đánh dấu đã trả | `/orders/admin` |
+| Orders: xem chi tiết và mẫu in, đổi trạng thái, đánh dấu đã trả | `/orders/admin` |
+| Discounts: tạo, bật, tắt mã | `/coupons` |
 | Customers | `GET /users/all` |
 | Payments | `GET /payments/admin/transactions` |
 
@@ -105,6 +106,12 @@ Vào bằng tài khoản admin, đường dẫn `/admin`. Tạo admin: đăng k�
 React ẩn trang admin với khách, nhưng **đó không phải bảo mật**. Ai cũng sửa được code trong trình duyệt của mình. Việc chặn thật là `RolesGuard` ở backend.
 
 **Thay ảnh sản phẩm:** Products → PRICE, STOCK, IMAGES → + ADD IMAGE → SET AS MAIN → REMOVE ảnh cũ. Nhận JPG, PNG, WebP tối đa 5 MB.
+
+### 2.8. Trang tự thiết kế áo
+
+`/custom`, thư mục `pages/custom`. `CustomPage` giữ state `design`, `JerseyPreview` vẽ áo từ state đó bằng SVG. Đổi màu là state đổi, React vẽ lại ngay, không cần gọi backend.
+
+Khách chưa đăng nhập vẫn thiết kế được. Bản nháp nằm trong `sessionStorage`, nên đăng nhập xong quay lại không mất.
 
 ## 3. Vì sao làm theo cách này
 

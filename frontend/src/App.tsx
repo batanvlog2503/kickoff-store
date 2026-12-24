@@ -21,6 +21,7 @@ import { LoginPage } from './pages/auth/LoginPage.tsx'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage.tsx'
 import { CartPage } from './pages/cart/CartPage.tsx'
 import { CheckoutPage } from './pages/checkout/CheckoutPage.tsx'
+import { CustomPage } from './pages/custom/CustomPage.tsx'
 import { HomePage } from './pages/home/HomePage.tsx'
 import { InfoPage } from './pages/info/InfoPage.tsx'
 import { OrderPage } from './pages/order/OrderPage.tsx'
@@ -44,6 +45,10 @@ export default function App() {
   const userId = auth.user?.id ?? ''
   const cart = useCart(userId)
   const wishlist = useWishlist(userId)
+
+  // Áo nền của trang tự thiết kế không bày bán chung với các áo khác
+  const shopProducts = products.filter((product) => !product.isCustom)
+  const customProduct = products.find((product) => product.isCustom)
 
   const isAdminPage = pathname === pagePaths.admin
   const isCheckout = pathname === pagePaths.checkout
@@ -127,13 +132,13 @@ export default function App() {
       <Routes>
         <Route
           path="/"
-          element={withProducts(<HomePage go={go} products={products} {...productActions} />)}
+          element={withProducts(<HomePage go={go} products={shopProducts} {...productActions} />)}
         />
         <Route
           path="/shop"
           element={withProducts(
             // key đổi theo bộ lọc trên URL để trang nhận bộ lọc mới
-            <ShopPage key={search} products={products} {...productActions} />,
+            <ShopPage key={search} products={shopProducts} {...productActions} />,
           )}
         />
         <Route
@@ -146,6 +151,23 @@ export default function App() {
               toggleWish={toggleWish}
               openSizeGuide={() => setSizeGuideOpen(true)}
             />,
+          )}
+        />
+        <Route
+          path="/custom"
+          element={withProducts(
+            customProduct ? (
+              <CustomPage
+                product={customProduct}
+                userId={userId}
+                addToBag={addToBag}
+                reloadBag={cart.reload}
+                runForMember={runForMember}
+                openSizeGuide={() => setSizeGuideOpen(true)}
+              />
+            ) : (
+              <PageMessage text="CUSTOM JERSEYS ARE NOT AVAILABLE RIGHT NOW." />
+            ),
           )}
         />
         <Route

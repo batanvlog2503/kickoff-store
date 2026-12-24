@@ -71,10 +71,9 @@ Nhờ bước 2, lỗi cũ quay lại là biết ngay.
 | Việc | Ghi chú |
 |---|---|
 | Ảnh áo thật | Đang dùng hình vẽ bằng code, thay ở trang admin |
-| Giới hạn đăng nhập sai | `@nestjs/throttler` |
 | Migration | Cần trước khi có dữ liệu khách thật |
 | Hoàn tiền | Đơn trả rồi mà hủy: admin tự chuyển lại tiền |
-| Mã giảm giá, thiết kế áo riêng, thử áo bằng AI | Có trong `database.txt`, chưa làm |
+| Thử áo bằng AI | Có trong `database.txt`, cần tài khoản dịch vụ AI trả phí |
 
 ## 4. Tự kiểm tra
 

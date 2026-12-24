@@ -70,10 +70,12 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 | API | Quyền | Việc |
 |---|---|---|
 | `GET`, `DELETE /carts/me` | Khách | Xem, xóa giỏ |
-| `POST /carts/me/items` | Khách | `{ productVariantId, quantity, customName?, customNumber? }` |
+| `POST /carts/me/items` | Khách | `{ productVariantId, quantity, customName?, customNumber?, customDesignId? }`. Áo `CUSTOM` bắt buộc có `customDesignId` |
 | `PATCH`, `DELETE /carts/me/items/:itemId` | Khách | Đổi số lượng, bỏ món |
 | `GET /wishlists/me`, `POST`, `DELETE /wishlists/me/:productId` | Khách | Yêu thích |
-| `POST /orders` | Khách | `{ addressId, paymentMethod: COD hoặc BANK_TRANSFER, customerNote? }` |
+| `POST /orders` | Khách | `{ addressId, paymentMethod: COD hoặc BANK_TRANSFER, customerNote?, couponCode? }` |
+| `POST /coupons/check` | Khách | `{ code, subtotal }`: xem trước số tiền giảm |
+| `GET`, `POST /custom-designs`, `PATCH`, `DELETE /custom-designs/:id` | Khách | Thiết kế áo của tôi |
 | `GET /orders`, `/orders/:id` | Khách | Đơn của tôi |
 | `PATCH /orders/:id/cancel` | Khách | Hủy khi đơn còn `PENDING` |
 | `POST /payments/orders/:orderId` | Khách | Lấy mã QR chuyển khoản |
@@ -88,6 +90,8 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 | `GET /orders/admin`, `/orders/admin/:id` | Mọi đơn, lọc `status`, `paymentStatus`, `keyword` |
 | `PATCH /orders/admin/:id/status` | `{ status }` |
 | `PATCH /orders/admin/:id/payment-status` | `{ paymentStatus }` |
+| `GET`, `POST /coupons` | Xem, tạo mã giảm giá |
+| `PATCH /coupons/:id` | `{ isActive }`: bật, tắt mã |
 | `GET /payments/admin/transactions` | 100 giao dịch gần nhất |
 | `PATCH /reviews/:id/status` | Ẩn, hiện đánh giá |
 

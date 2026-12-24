@@ -45,8 +45,8 @@ Phần này là **giả định** suy ra từ thiết kế. Hãy sửa nếu b�
 | Mức | Tính năng |
 |---|---|
 | **Phải có (MVP)** | Xem và lọc sản phẩm, đăng nhập, giỏ hàng, đặt hàng COD, quản trị sản phẩm và đơn |
-| **Nên có** | Chuyển khoản qua SePay, đánh giá, yêu thích |
-| **Làm sau** | Thiết kế áo riêng, AI thử áo, dashboard thống kê thật |
+| **Nên có** | Chuyển khoản qua SePay, đánh giá, yêu thích, mã giảm giá, thiết kế áo riêng, thống kê |
+| **Làm sau** | AI thử áo |
 | **Không làm** | Quản lý cầu thủ (đã bỏ), ứng dụng điện thoại, nhiều người bán |
 
 Cách chia này gọi là **MoSCoW** (Must, Should, Could, Won't). Cột "Không làm" quan trọng ngang cột "Phải có": khi có ý mới, bạn so với bảng này thay vì làm ngay.

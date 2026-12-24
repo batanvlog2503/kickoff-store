@@ -31,6 +31,7 @@ npm run test:e2e    # cần Redis đang chạy
 | `pipes/validation.pipe.spec.ts` | Không ai tự phong admin bằng field lạ |
 | `guard/sepay.guard.spec.ts` | Không giả được thông báo nhận tiền |
 | `orders/transitions/*.spec.ts` | Đơn không nhảy cóc trạng thái |
+| `coupons/calculate-discount.spec.ts` | Tính đúng tiền giảm, từ chối mã hết hạn |
 | `common/utils/*.spec.ts` | Nhận đúng mã lỗi PostgreSQL, tạo đúng link Redis |
 | `common/transformers/*.spec.ts` | Giá `0` không bị biến thành `null` |
 
@@ -58,6 +59,7 @@ Vì vậy test **không đụng tới Supabase**, không gửi mail thật, và 
 |---|---|
 | `security.e2e-spec.ts` | 401 và 403, xem đơn của người khác, SQL injection, token sau khi đăng xuất, refresh token |
 | `orders.e2e-spec.ts` | Tính tiền, trừ kho, hoàn kho, hai người mua áo cuối cùng, webhook |
+| `coupons-designs.e2e-spec.ts` | Mã giảm giá, lượt dùng cuối cùng, áo thiết kế riêng, giới hạn đăng nhập |
 | `upload.e2e-spec.ts` | Tải ảnh, từ chối file không phải ảnh |
 
 Test đáng đọc nhất là **"còn 1 áo, hai khách mua cùng lúc"**. Bấm tay không thể thử được. Nó chứng minh câu `UPDATE ... WHERE stock_quantity >= :qty` làm đúng việc.
@@ -79,7 +81,7 @@ Test đáng đọc nhất là **"còn 1 áo, hai khách mua cùng lúc"**. Bấm
 - [x] Mật khẩu băm bằng bcrypt, không trả về, không in ra log
 - [x] SQL có tham số, không ghép chuỗi
 - [x] Webhook có mã bí mật
-- [ ] **Chưa có:** giới hạn số lần đăng nhập sai. Có thể thêm bằng `@nestjs/throttler`
+- [x] Giới hạn số lần đăng nhập: 10 lần một phút cho mỗi IP và email
 
 ## 3. Vì sao làm theo cách này
 

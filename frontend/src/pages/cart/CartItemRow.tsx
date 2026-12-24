@@ -1,6 +1,7 @@
 // Một dòng sản phẩm trong giỏ
 import { Icon } from '../../components/common/Icon.tsx'
 import { QuantityStepper } from '../../components/common/QuantityStepper.tsx'
+import { JerseyPreview } from '../../components/product/JerseyPreview.tsx'
 import type { CartItem } from '../../types/product.ts'
 import { formatPrice } from '../../utils/format.ts'
 
@@ -20,11 +21,20 @@ export function CartItemRow({
 
   return (
     <article className="cart-item">
-      <img src={item.image?.publicUrl ?? '/favicon.svg'} alt={product.name} />
+      {item.design ? (
+        <JerseyPreview
+          look={item.design}
+          side="back"
+          name={item.design.customName}
+          number={item.design.customNumber}
+        />
+      ) : (
+        <img src={item.image?.publicUrl ?? '/favicon.svg'} alt={product.name} />
+      )}
       <div className="cart-data">
         <div>
           <span>{variant.versionType}</span>
-          <h3>{product.name}</h3>
+          <h3>{item.design?.designName ?? product.name}</h3>
           <p>Size: {variant.size}</p>
           {/* Chỉ hiện dòng này khi khách có in tên hoặc số */}
           {hasPrint && (

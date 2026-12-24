@@ -18,6 +18,7 @@ export const getDashboard = () => apiGet<Dashboard>('/dashboard')
 // ===== Đơn hàng =====
 export const getOrders = (keyword: string, page: number) =>
   apiGet<OrderList>(`/orders/admin?${new URLSearchParams({ keyword, page: String(page), limit: '20' })}`)
+export const getOrderDetail = (id: string) => apiGet<Order>(`/orders/admin/${id}`)
 export const updateOrderStatus = (id: string, status: OrderStatus) =>
   apiPatch<Order>(`/orders/admin/${id}/status`, { status })
 export const markOrderPaid = (id: string) =>

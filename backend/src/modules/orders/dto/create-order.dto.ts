@@ -32,6 +32,11 @@ export class CreateOrderDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(30)
+  couponCode?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(500)
   customerNote?: string;
 }

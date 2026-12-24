@@ -1,6 +1,6 @@
 // Tên các màn hình và đường dẫn của chúng.
 // Trang chi tiết không có ở đây vì đường dẫn cần thêm id: /products/1
-export type Page = 'home' | 'shop' | 'cart' | 'checkout' | 'login' | 'wishlist' | 'profile' | 'admin'
+export type Page = 'home' | 'shop' | 'cart' | 'checkout' | 'login' | 'wishlist' | 'profile' | 'admin' | 'custom'
 
 export const pagePaths: Record<Page, string> = {
   home: '/',
@@ -11,4 +11,5 @@ export const pagePaths: Record<Page, string> = {
   wishlist: '/wishlist',
   profile: '/profile',
   admin: '/admin',
+  custom: '/custom',
 }

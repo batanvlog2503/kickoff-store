@@ -15,6 +15,7 @@ import { ApiResponse, TApiResponse } from '../../common/api-response.js';
 import { ILoginResponse } from './auth.interface.js';
 
 import type { Request, Response } from 'express';
+import { LoginThrottlerGuard } from '../../guard/login-throttler.guard.js';
 import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { ForgotPasswordRequest } from './dto/forgot-password.request.js';
@@ -27,6 +28,7 @@ export class AuthController {
   ) {}
 
   @Post('login')
+  @UseGuards(LoginThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   async login(
     @Body(new ValidationPipe()) authRequest: AuthRequest,

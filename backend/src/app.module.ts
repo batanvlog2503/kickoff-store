@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { getRedisUrl } from './common/utils/redis.util.js';
+import { CouponsModule } from './modules/coupons/coupons.module.js';
+import { CustomDesignsModule } from './modules/custom-designs/custom-designs.module.js';
 import { AppService } from './app.service.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { TestModule } from './modules/test/test.module.js';
@@ -18,7 +20,6 @@ import { MediaAssetsModule } from './modules/media-assets/media-assets.module.js
 import { SeasonsModule } from './modules/seasons/seasons.module.js';
 import { CompetitionsModule } from './modules/competitions/competitions.module.js';
 import { TeamsModule } from './modules/teams/teams.module.js';
-
 
 import { KitDesignsModule } from './modules/kit-designs/kit-designs.module.js';
 
@@ -111,6 +112,8 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
     PaymentsModule,
     ReviewsModule,
     DashboardModule,
+    CouponsModule,
+    CustomDesignsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

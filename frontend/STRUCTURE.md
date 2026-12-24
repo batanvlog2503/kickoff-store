@@ -46,6 +46,7 @@ src/
 | `products.ts` | Lấy sản phẩm và đổi sang kiểu `Product` của giao diện |
 | `auth.ts`, `account.ts` | Đăng nhập, hồ sơ, địa chỉ, yêu thích, đánh giá |
 | `cart.ts`, `orders.ts` | Giỏ hàng, đơn hàng, chuyển khoản |
+| `coupons.ts`, `designs.ts` | Mã giảm giá, áo tự thiết kế |
 | `admin.ts` | API chỉ dành cho admin |
 
 ### config, types, utils
@@ -56,6 +57,7 @@ src/
 | `types/navigation.ts` | `Page`: tên các màn hình, `pagePaths`: URL của từng màn |
 | `types/user.ts`, `types/order.ts` | Người dùng, địa chỉ, đơn hàng |
 | `types/product.ts` | `Product`, `Variant`, `CartItem` |
+| `types/design.ts` | Màu, họa tiết của áo tự thiết kế |
 | `utils/format.ts` | `formatPrice` (VND), `formatDate` |
 | `utils/cartTotals.ts` | Phí ship để hiển thị |
 | `utils/validate.ts` | `isEmail`, `isEmpty` |
@@ -90,6 +92,7 @@ src/
 | `common/PageMessage.tsx`, `common/Toast.tsx` | Báo đang tải, báo lỗi |
 | `common/AddressForm.tsx` | Form địa chỉ |
 | `common/Pager.tsx` | Nút chuyển trang |
+| `common/OrderLine.tsx` | Một món trong đơn hàng |
 | `common/QuantityStepper.tsx` | Nút tăng giảm số lượng |
 | `common/FormField.tsx` | Ô nhập kèm dòng báo lỗi |
 | `layout/Header.tsx` | Thanh khuyến mãi, logo, menu, icon giỏ hàng |
@@ -99,6 +102,7 @@ src/
 | `product/QuickView.tsx` | Hộp xem nhanh |
 | `product/VersionPicker.tsx` | Chọn phiên bản áo |
 | `product/SizeGuide.tsx` | Bảng size |
+| `product/JerseyPreview.tsx`, `JerseyPattern.tsx` | Vẽ áo tự thiết kế bằng SVG |
 
 ### pages/ — mỗi màn một thư mục
 
@@ -123,11 +127,15 @@ src/
 | `product/SizePicker.tsx` | Chọn size |
 | `product/CustomPrintFields.tsx` | Ô nhập tên và số in |
 | `product/ProductAccordions.tsx` | Các mục bấm để mở ở cuối trang |
+| `custom/CustomPage.tsx` | Trang tự thiết kế áo, giữ state |
+| `custom/DesignControls.tsx` | Chọn họa tiết, màu, tên và số |
+| `custom/SavedDesigns.tsx` | Các thiết kế đã lưu |
 | `cart/CartPage.tsx` | Giỏ hàng |
 | `cart/CartItemRow.tsx` | Một dòng sản phẩm trong giỏ |
 | `cart/CartSummary.tsx` | Tóm tắt tiền |
 | `checkout/CheckoutPage.tsx` | Thanh toán |
 | `checkout/CheckoutForm.tsx` | Form thanh toán |
+| `checkout/CouponForm.tsx` | Ô nhập mã giảm giá |
 | `order/OrderPage.tsx` | Chi tiết đơn: hủy, chuyển khoản, đánh giá |
 | `auth/LoginPage.tsx` | Đăng nhập, đăng ký |
 | `auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Quên và đặt lại mật khẩu |
@@ -158,6 +166,7 @@ src/
 | `forms.css` | Báo lỗi dưới ô nhập |
 | `account-tabs.css`, `admin-tables.css` | Các mục hồ sơ, bảng quản trị |
 | `shared.css`, `order.css`, `admin-products.css` | Thông báo, đơn hàng, sửa sản phẩm |
+| `custom.css` | Tự thiết kế áo, ô nhập mã giảm giá |
 | `info.css` | Trang thông tin, bảng size |
 | `responsive.css`, `responsive-catalog.css` | Giao diện điện thoại và máy tính bảng |
 

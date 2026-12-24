@@ -105,6 +105,33 @@ Ba điều kiện: món hàng thuộc đơn của bạn, đơn đã `DELIVERED`,
 
 `modules/dashboard` viết SQL trực tiếp, vì cộng dồn hàng nghìn đơn là việc database làm nhanh hơn nhiều so với tải hết về rồi cộng bằng JavaScript. Doanh thu chỉ tính đơn đã `PAID`.
 
+### 2.8. Mã giảm giá
+
+`modules/coupons`. Khách bấm APPLY thì gọi `POST /coupons/check`, chỉ để **xem trước**. Lúc đặt hàng, `OrdersService` gọi `CouponsService.use` và tính lại từ đầu:
+
+1. Tìm mã, kiểm tra còn bật, còn hạn, còn lượt, đủ tiền tối thiểu (`calculate-discount.ts`).
+2. Kiểm tra khách chưa dùng mã này. Đơn đã hủy thì không tính.
+3. Cộng lượt dùng bằng một câu `UPDATE ... WHERE used_count < usage_limit`, giống cách trừ kho.
+
+Ba bước nằm trong transaction của việc đặt hàng, nên đặt hàng lỗi thì không mất lượt. Hủy đơn thì trả lại lượt. Mức giảm luôn nhỏ hơn tiền hàng, vì đơn 0đ không chuyển khoản được.
+
+### 2.9. Áo thiết kế riêng
+
+`modules/custom-designs` lưu họa tiết, ba màu, tên và số. **Không lưu ảnh**: từ các thông tin đó, React vẽ lại được áo bất cứ lúc nào.
+
+| Chỗ | Lưu gì | Khách sửa thiết kế thì |
+|---|---|---|
+| Giỏ hàng | `custom_design_id` | Giỏ đổi theo |
+| Đơn hàng | Bản sao trong `order_items.design` | Đơn giữ nguyên |
+
+Giá và tồn kho lấy từ sản phẩm "Áo thiết kế riêng" (phiên bản `CUSTOM`), do `npm run seed` tạo. Đổi giá ở trang admin như áo thường.
+
+So với `database.txt`: bỏ `base_product_id`, `preview_asset_id`, `status` vì chưa dùng tới, và thay `options_json` bằng các cột riêng để database kiểm tra được.
+
+### 2.10. Giới hạn đăng nhập
+
+`guard/login-throttler.guard.ts`: mỗi cặp IP và email được thử 10 lần một phút, quá thì nhận lỗi 429. Bộ đếm nằm trong RAM của backend, nên chạy nhiều máy chủ thì phải chuyển nó sang Redis.
+
 ## 3. Vì sao làm theo cách này
 
 - **Vì sao chặn trùng bằng `UNIQUE` thay vì kiểm tra trước?** Hai request tới cùng lúc đều kiểm tra thấy "chưa có", rồi cả hai cùng thêm. Chỉ database chặn được chắc chắn.
@@ -119,14 +146,14 @@ Các bài kiểm tra này được viết thành test chính thức ở [giai đ
 
 ## 5. Tự kiểm tra
 
-1. Thêm module `coupons`. Route nào công khai, route nào cho admin?
+1. Vì sao `POST /coupons/check` nhận `subtotal` từ client mà vẫn an toàn?
 2. Vì sao `@Get('me')` phải đứng trước `@Get(':id')`?
 3. Tắt `UNIQUE` ở `sepay_transaction_id` thì chuyện gì có thể xảy ra?
 
 <details>
 <summary>Gợi ý trả lời</summary>
 
-1. Kiểm tra mã giảm giá: cần đăng nhập. Tạo, sửa, xóa: chỉ admin.
+1. Số đó chỉ dùng để xem trước. Lúc đặt hàng, backend tự tính lại từ giỏ trong database.
 2. NestJS xét từ trên xuống. `:id` khớp mọi chữ, kể cả `me`.
 3. Một giao dịch bị ghi nhiều lần, sổ sách sai số tiền đã nhận.
 

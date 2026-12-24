@@ -6,11 +6,13 @@ import { useLoad } from '../../../hooks/useLoad.ts'
 import type { OrderStatus } from '../../../types/order.ts'
 import { formatDate, formatPrice } from '../../../utils/format.ts'
 import { nextStatuses } from '../../../utils/orderStatus.ts'
+import { OrderDetail } from './OrderDetail.tsx'
 
 export function OrdersTab() {
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
   const [message, setMessage] = useState('')
+  const [openId, setOpenId] = useState('') // đơn đang xem chi tiết, '' là đang xem bảng
   const { data, error, reload } = useLoad(() => getOrders(keyword, page), `${keyword}|${page}`)
 
   // Gửi thay đổi rồi tải lại bảng
@@ -23,6 +25,8 @@ export function OrdersTab() {
     }
     await reload()
   }
+
+  if (openId) return <OrderDetail orderId={openId} onBack={() => setOpenId('')} />
 
   return (
     <section className="admin-panel">
@@ -56,7 +60,9 @@ export function OrdersTab() {
 
             return (
               <tr key={order.id}>
-                <td>#{order.orderCode}</td>
+                <td>
+                  #{order.orderCode} <button onClick={() => setOpenId(order.id)}>VIEW</button>
+                </td>
                 <td>
                   {order.recipientName}
                   <br />

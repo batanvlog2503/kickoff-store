@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { getError } from '../../api/errors.ts'
 import { cancelOrder, getMyOrder } from '../../api/orders.ts'
+import { OrderLine } from '../../components/common/OrderLine.tsx'
 import { PageMessage } from '../../components/common/PageMessage.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { formatDate, formatPrice } from '../../utils/format.ts'
@@ -47,22 +48,18 @@ export function OrderPage() {
       {needsTransfer && <BankPayment orderId={order.id} checkPaid={reload} />}
 
       {order.items.map((item) => (
-        <article className="order-line" key={item.id}>
-          <div>
-            <h3>{item.productName}</h3>
-            <p>
-              {item.versionType} · Size {item.size} · x{item.quantity}
-              {(item.customName || item.customNumber) &&
-                ` · Print: ${item.customName ?? ''} ${item.customNumber ?? ''}`}
-            </p>
-            {order.status === 'DELIVERED' && <ReviewForm orderItemId={item.id} />}
-          </div>
-          <b>{formatPrice(item.lineTotal)}</b>
-        </article>
+        <OrderLine key={item.id} item={item}>
+          {order.status === 'DELIVERED' && <ReviewForm orderItemId={item.id} />}
+        </OrderLine>
       ))}
 
       <div className="order-total">
         <p>Subtotal: {formatPrice(order.subtotal)}</p>
+        {order.couponCode && (
+          <p>
+            Discount ({order.couponCode}): −{formatPrice(order.discountAmount)}
+          </p>
+        )}
         <p>Delivery: {order.shippingFee === 0 ? 'Free' : formatPrice(order.shippingFee)}</p>
         <h2>TOTAL {formatPrice(order.totalAmount)}</h2>
       </div>

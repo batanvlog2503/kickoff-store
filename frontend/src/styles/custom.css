@@ -1,0 +1,139 @@
+/* Tự thiết kế áo, hình áo trong giỏ và đơn, ô nhập mã giảm giá */
+.jersey-preview {
+  display: block;
+  width: 100%;
+  background: #e9e9e5;
+}
+.custom-stage {
+  position: sticky;
+  top: 78px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 680px;
+  padding: 30px;
+  background: #e9e9e5;
+}
+.custom-stage .jersey-preview {
+  max-width: 620px;
+}
+.custom-stage .segmented {
+  grid-template-columns: repeat(2, 110px);
+}
+.choice-title {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+.pattern-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.pattern-list button {
+  height: 46px;
+  margin: 0 -1px -1px 0;
+  border: 1px solid #ccc;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+.pattern-list button.active {
+  background: #111;
+  color: #fff;
+}
+.color-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 24px;
+}
+.color-list label {
+  display: grid;
+  gap: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.color-list input {
+  width: 100%;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+}
+.design-name {
+  margin-top: 24px;
+}
+.design-name input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #ccc;
+  font-size: 12px;
+}
+.custom-page .add-row .dark {
+  flex: none;
+}
+.design-message {
+  margin: 14px 0;
+  font-size: 12px;
+}
+.saved-designs {
+  padding: 50px 4vw 80px;
+}
+.saved-designs h2 {
+  margin: 0 0 20px;
+  font: 800 32px "Barlow Condensed";
+}
+.saved-designs > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 24px;
+}
+.saved-designs h3 {
+  margin: 12px 0 8px;
+  font: 800 19px "Barlow Condensed";
+  overflow-wrap: anywhere;
+}
+.saved-designs .text-button {
+  margin-right: 12px;
+}
+.order-line > div:not(.order-design) {
+  flex: 1;
+}
+.order-design {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.order-design .jersey-preview {
+  width: 110px;
+}
+.coupon-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.coupon-row .field {
+  flex: 1;
+}
+.coupon-applied {
+  font-size: 13px;
+}
+.date-field {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 11px;
+}
+@media (max-width: 800px) {
+  .custom-stage {
+    position: static;
+    min-height: 0;
+  }
+  .order-line {
+    flex-wrap: wrap;
+  }
+}

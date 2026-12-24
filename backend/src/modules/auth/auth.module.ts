@@ -11,6 +11,7 @@ import { JwtStrategy } from '../../strategy/jwt.strategy.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { BullModule } from '@nestjs/bull';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
@@ -30,6 +31,8 @@ import { BullModule } from '@nestjs/bull';
       }),
     }),
     BullModule.registerQueue({ name: 'emails' }),
+    // Tối đa 10 lần đăng nhập mỗi phút, xem login-throttler.guard.ts
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, PasswordResetService],

@@ -12,8 +12,6 @@ function matchesValue(product: Product, key: string, value: string) {
   switch (key) {
     case 'category':
       if (value === 'Retro Jerseys') return product.isRetro
-      // Áo nào cũng in được tên và số ở trang chi tiết
-      if (value === 'Custom Jerseys') return true
       return product.category === value
     case 'club':
       return product.club === value

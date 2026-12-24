@@ -1,5 +1,5 @@
 // Trang chi tiết sản phẩm: lấy id trên URL (/products/1) rồi tìm áo tương ứng
-import { useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { EmptyState } from '../../components/common/EmptyState.tsx'
 import type { Product, ProductOptions } from '../../types/product.ts'
 import { ProductGallery } from './ProductGallery.tsx'
@@ -33,6 +33,9 @@ export function ProductDetailPage({
       />
     )
   }
+
+  // Áo này phải thiết kế trước khi mua
+  if (product.isCustom) return <Navigate to="/custom" replace />
 
   return (
     <main className="detail-page">

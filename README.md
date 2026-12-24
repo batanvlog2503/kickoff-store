@@ -23,7 +23,7 @@ npm install
 cp src/.env.example .env     # rồi điền thông tin
 npm run start:dev
 
-# 3. Lần đầu, mở cửa sổ khác: bảo vệ bảng và nạp 100 áo mẫu
+# 3. Lần đầu, mở cửa sổ khác: bảo vệ bảng và nạp 100 áo mẫu và áo nền để tự thiết kế
 cd backend
 npm run db:rls
 npm run seed

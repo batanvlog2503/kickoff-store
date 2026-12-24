@@ -10,6 +10,8 @@ import { Cart } from '../../entities/cart.entity.js';
 import { CartItem } from '../../entities/cart-item.entity.js';
 import { ProductVariant } from '../../entities/product-variant.entity.js';
 import { ProductImage } from '../../entities/product-image.entity.js';
+import { CustomDesign } from '../../entities/custom-design.entity.js';
+import { VersionType } from '../product-variants/enums/version-type.enum.js';
 import { ProductStatus } from '../products/enums/product-status.enum.js';
 import { isDuplicateError } from '../../common/utils/db-error.util.js';
 import { CartItemIssue } from './enums/cart-item-issue.enum.js';
@@ -30,6 +32,8 @@ export class CartsService {
     private readonly variantRepo: Repository<ProductVariant>,
     @InjectRepository(ProductImage)
     private readonly productImageRepo: Repository<ProductImage>,
+    @InjectRepository(CustomDesign)
+    private readonly designRepo: Repository<CustomDesign>,
   ) {}
 
   // Giỏ luôn lấy theo userId từ JWT, tạo mới nếu chưa có
@@ -58,6 +62,31 @@ export class CartsService {
       throw new BadRequestException('Tên in chỉ gồm chữ cái, khoảng trắng'); // custome chỉ gồm chữ cái và khoảng trắng
     }
     return { customName, customNumber };
+  }
+
+  // Tên, số và thiết kế của dòng sẽ thêm vào giỏ
+  private async getPrint(
+    userId: string,
+    dto: AddCartItemDto,
+    versionType: VersionType,
+  ) {
+    // Áo thường: tên và số khách gõ ở trang sản phẩm
+    if (versionType !== VersionType.CUSTOM) {
+      if (dto.customDesignId) {
+        throw new BadRequestException('Áo này không dùng thiết kế riêng');
+      }
+      return { ...this.normalizeCustom(dto), customDesignId: '0' };
+    }
+
+    // Áo thiết kế riêng: tên và số nằm sẵn trong thiết kế
+    if (!dto.customDesignId) {
+      throw new BadRequestException('Hãy thiết kế áo trước khi thêm vào giỏ');
+    }
+    const design = await this.designRepo.findOne({
+      where: { id: dto.customDesignId, userId },
+    });
+    if (!design) throw new NotFoundException('Không tìm thấy thiết kế');
+    return { customName: '', customNumber: '', customDesignId: design.id };
   }
 
   private getIssue(item: CartItem): CartItemIssue | null {
@@ -110,6 +139,12 @@ export class CartsService {
       ...new Set(items.map((i) => i.productVariant.productId)),
     ]); // đây là mảng set tập hợp các productId khác nhau của cartItems
 
+    // Thiết kế của các áo làm riêng, cũng lấy bằng một query
+    const designs = await this.designRepo.find({
+      where: { id: In(items.map((item) => item.customDesignId)) },
+    });
+    const designMap = new Map(designs.map((design) => [design.id, design]));
+
     let totalQuantity = 0;
     let subtotal = 0;
     let hasIssues = false;
@@ -118,6 +153,7 @@ export class CartsService {
     // cái lines này trả về CartItemsResponseDto
     const lines = items.map((item) => {
       const variant = item.productVariant;
+      const design = designMap.get(item.customDesignId) ?? null;
       const issue = this.getIssue(item);
       // nếu issue trả về thì chứng tỏ có vấn đề
       const lineTotal = variant.price * item.quantity; // giá thật * số lượng
@@ -132,8 +168,10 @@ export class CartsService {
       return {
         id: item.id,
         quantity: item.quantity,
-        customName: item.customName,
-        customNumber: item.customNumber,
+        // Áo làm riêng: tên và số lấy từ thiết kế, sửa thiết kế thì giỏ đổi theo
+        customName: design?.customName ?? item.customName,
+        customNumber: design?.customNumber ?? item.customNumber,
+        design,
         // giá luôn lấy từ variant hiện tại, không lưu trong giỏ
         unitPrice: variant.price,
         compareAtPrice: variant.compareAtPrice, // giá ban đầu
@@ -176,7 +214,11 @@ export class CartsService {
     }
 
     // Bước 2: chuẩn hóa tên/số in ('' thay vì null, tên viết hoa) và validate ký tự
-    const { customName, customNumber } = this.normalizeCustom(dto);
+    const { customName, customNumber, customDesignId } = await this.getPrint(
+      userId,
+      dto,
+      variant.versionType,
+    );
     // Không gửi quantity thì mặc định thêm 1
     const addQty = dto.quantity ?? 1;
     // Giỏ lấy theo userId từ JWT, chưa có thì tạo mới
@@ -189,6 +231,7 @@ export class CartsService {
       productVariantId: variant.id,
       customName,
       customNumber,
+      customDesignId,
     };
 
     // Bước 3: tìm dòng đã có, tính số lượng sau khi cộng và kiểm tra với tồn kho

@@ -8,6 +8,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { decimalTransformer } from '../common/transformers/decimal.transformer.js';
+import type { DesignLookDto } from '../modules/custom-designs/dto/design.response.dto.js';
 import type { Order } from './order.entity.js';
 import type { ProductVariant } from './product-variant.entity.js';
 
@@ -66,6 +67,11 @@ export class OrderItem {
   // Số in lên lưng áo; NULL nếu không in
   @Column({ name: 'custom_number', type: 'varchar', length: 3, nullable: true })
   customNumber: string | null;
+
+  // Bản sao thiết kế riêng lúc mua, NULL nếu là áo thường.
+  // Khách sửa hay xóa thiết kế sau đó thì đơn vẫn in đúng mẫu đã đặt
+  @Column({ type: 'jsonb', nullable: true })
+  design: DesignLookDto | null;
 
   // Giá một cái tại thời điểm đặt (DECIMAL, dùng transformer vì PostgreSQL trả string)
   @Column({

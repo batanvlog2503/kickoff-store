@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Icon } from '../../components/common/Icon.tsx'
 import type { User } from '../../types/user.ts'
+import { CouponsTab } from './tabs/CouponsTab.tsx'
 import { CustomersTab } from './tabs/CustomersTab.tsx'
 import { OrdersTab } from './tabs/OrdersTab.tsx'
 import { OverviewTab } from './tabs/OverviewTab.tsx'
@@ -12,6 +13,7 @@ const tabs = [
   { icon: 'chart', label: 'Overview', title: 'STORE OVERVIEW' },
   { icon: 'box', label: 'Products', title: 'PRODUCTS' },
   { icon: 'bag', label: 'Orders', title: 'ORDERS' },
+  { icon: 'heart', label: 'Discounts', title: 'DISCOUNT CODES' },
   { icon: 'user', label: 'Customers', title: 'CUSTOMERS' },
   { icon: 'check', label: 'Payments', title: 'BANK TRANSFERS' },
 ]
@@ -67,6 +69,7 @@ export function DashboardPage({
         {tab.label === 'Overview' && <OverviewTab />}
         {tab.label === 'Products' && <ProductsTab onCatalogChange={onCatalogChange} />}
         {tab.label === 'Orders' && <OrdersTab />}
+        {tab.label === 'Discounts' && <CouponsTab />}
         {tab.label === 'Customers' && <CustomersTab />}
         {tab.label === 'Payments' && <PaymentsTab />}
       </div>

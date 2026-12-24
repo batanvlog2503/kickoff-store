@@ -1,5 +1,6 @@
 import { Expose, Type } from 'class-transformer';
 import { MediaAssetResponseDto } from '../../media-assets/dto/media-asset.response.dto.js';
+import { DesignResponseDto } from '../../custom-designs/dto/design.response.dto.js';
 import { CartItemIssue } from '../enums/cart-item-issue.enum.js';
 
 export class CartVariantDto {
@@ -45,6 +46,11 @@ export class CartItemResponseDto {
   @Expose()
   @Type(() => CartProductDto)
   product: CartProductDto;
+
+  // Thiết kế riêng, null nếu là áo thường
+  @Expose()
+  @Type(() => DesignResponseDto)
+  design: DesignResponseDto | null;
 
   @Expose()
   @Type(() => MediaAssetResponseDto)

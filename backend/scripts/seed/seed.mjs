@@ -135,6 +135,48 @@ async function createImages(kits) {
   return rows
 }
 
+// Một sản phẩm phiên bản CUSTOM. Giá và tồn kho của áo khách tự thiết kế lấy từ đây
+async function insertCustomProduct() {
+  const slug = 'ao-thiet-ke-rieng'
+  const storageKey = `${IMAGE_FOLDER}/${slug}.svg`
+  const svg = drawJersey(['#111111', '#e21b2d', '#e21b2d', 'sash'])
+  await writeFile(`uploads/${storageKey}`, svg)
+  await insertMany('media_assets', [{
+    storage_key: storageKey,
+    public_url: `${BASE_URL}/uploads/${storageKey}`,
+    original_filename: `${slug}.svg`,
+    mime_type: 'image/svg+xml',
+    file_size: Buffer.byteLength(svg),
+    width: 900,
+    height: 900,
+  }])
+
+  const [product] = await insertMany('products', [{
+    name: 'Áo thiết kế riêng',
+    slug,
+    description: 'Tự chọn màu, họa tiết, tên và số.',
+    created_at: new Date('2025-01-01'), // cũ nhất nên nằm cuối danh sách
+  }])
+  if (!product) return // đã có từ lần chạy trước
+
+  await insertMany('product_variants', ['S', 'M', 'L', 'XL', 'XXL'].map((size) => ({
+    product_id: product.id,
+    sku: `CUSTOM-${size}`,
+    version_type: 'CUSTOM',
+    size,
+    price: 750000,
+    stock_quantity: 50,
+  })))
+  const mediaIds = await getIds('media_assets', 'storage_key')
+  await insertMany('product_images', [{
+    product_id: product.id,
+    media_asset_id: mediaIds.get(storageKey),
+    image_type: 'MAIN',
+    sort_order: 0,
+    is_primary: true,
+  }])
+}
+
 async function seed() {
   // Bước 1: Dữ liệu nền, không phụ thuộc bảng nào
   await insertMany('competitions', competitions.map(([slug, name, country, type]) => ({
@@ -205,6 +247,9 @@ async function seed() {
       })),
     )
   await insertMany('product_images', images)
+
+  // Bước 6: Sản phẩm nền cho trang tự thiết kế áo
+  await insertCustomProduct()
 
   console.log(`Thêm mới: ${newProducts.length} sản phẩm, ${variants.length} biến thể, ${images.length} ảnh`)
 }

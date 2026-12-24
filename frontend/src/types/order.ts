@@ -1,3 +1,5 @@
+import type { DesignLook } from './design.ts'
+
 export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
@@ -17,6 +19,7 @@ export type OrderItem = {
   versionType: string | null
   customName: string | null
   customNumber: string | null
+  design: DesignLook | null // khác null là áo thiết kế riêng
   unitPrice: number
   quantity: number
   lineTotal: number
@@ -32,6 +35,8 @@ export type OrderSummary = {
   recipientName: string
   recipientPhone: string
   subtotal: number
+  discountAmount: number
+  couponCode: string | null
   shippingFee: number
   totalAmount: number
   placedAt: string

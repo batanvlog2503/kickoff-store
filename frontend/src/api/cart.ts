@@ -18,6 +18,7 @@ export function addCartItem(options: ProductOptions, quantity: number) {
     // Để trống thì không gửi, vì backend chỉ nhận số in gồm 1-3 chữ số
     customName: options.customName || undefined,
     customNumber: options.customNumber || undefined,
+    customDesignId: options.customDesignId,
   })
 }
 

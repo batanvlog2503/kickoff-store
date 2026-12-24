@@ -58,6 +58,9 @@ function toProduct(item: ApiProduct): Product {
     gallery: item.imageUrls,
     tag: getTag(item),
     category: kit?.team.teamType === 'NATIONAL' ? 'National Teams' : 'Club Jerseys',
+    isCustom:
+      item.variants.length > 0 &&
+      item.variants.every((variant) => variant.versionType === 'CUSTOM'),
     isRetro: kit?.designType === 'RETRO',
     kit: kitNames[kit?.kitType ?? ''] ?? '',
     versions: [...new Set(item.variants.map((variant) => variant.versionType))],

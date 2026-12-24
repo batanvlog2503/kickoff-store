@@ -11,11 +11,12 @@ import {
 import type { Cart } from './cart.entity.js';
 import type { ProductVariant } from './product-variant.entity.js';
 
-@Unique('uq_cart_variant_custom', [
+@Unique('uq_cart_variant_design', [
   'cartId',
   'productVariantId',
   'customName',
   'customNumber',
+  'customDesignId',
 ])
 @Check('chk_cart_item_quantity', 'quantity > 0')
 @Entity('cart_items')
@@ -49,6 +50,11 @@ export class CartItem {
   @Column({ name: 'custom_number', type: 'varchar', length: 3, default: '' })
   customNumber: string;
 
+  // Thiết kế riêng của khách, '0' là áo thường. Không dùng NULL vì cột này cũng nằm
+  // trong UNIQUE key, nên không khai báo khóa ngoại được (không có thiết kế số 0)
+  @Column({ name: 'custom_design_id', type: 'bigint', default: '0' })
+  customDesignId: string;
+
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
@@ -60,6 +66,7 @@ export class CartItem {
 //   quantity INT NOT NULL DEFAULT 1,
 //   custom_name VARCHAR(20) NOT NULL DEFAULT '',
 //   custom_number VARCHAR(3) NOT NULL DEFAULT '',
+//   custom_design_id BIGINT NOT NULL DEFAULT 0,
 //   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
 //   CONSTRAINT fk_cart_item_cart
@@ -69,7 +76,7 @@ export class CartItem {
 //   CONSTRAINT fk_cart_item_variant
 //     FOREIGN KEY (product_variant_id) REFERENCES product_variants(id),
 
-//   CONSTRAINT uq_cart_variant_custom UNIQUE (
-//     cart_id, product_variant_id, custom_name, custom_number
+//   CONSTRAINT uq_cart_variant_design UNIQUE (
+//     cart_id, product_variant_id, custom_name, custom_number, custom_design_id
 //   )
 // );

@@ -20,7 +20,8 @@ export const createOrder = (
   addressId: string,
   paymentMethod: PaymentMethod,
   customerNote: string,
-) => apiPost<Order>('/orders', { addressId, paymentMethod, customerNote })
+  couponCode?: string,
+) => apiPost<Order>('/orders', { addressId, paymentMethod, customerNote, couponCode })
 
 export const getBankPayment = (orderId: string) =>
   apiPost<BankPayment>(`/payments/orders/${orderId}`)

@@ -58,7 +58,7 @@ Dữ liệu đi một chiều: **hook giữ dữ liệu → truyền xuống com
 
 ### 2.3. Thiết kế database
 
-18 bảng, chia theo nhóm:
+20 bảng, chia theo nhóm:
 
 ```mermaid
 erDiagram
@@ -80,6 +80,7 @@ erDiagram
   order_items ||--o| reviews : "được đánh giá"
   users ||--o{ wishlists : "thích"
   products ||--o{ wishlists : ""
+  users ||--o{ custom_designs : "thiết kế"
 ```
 
 **Các quyết định quan trọng**
@@ -90,6 +91,8 @@ erDiagram
 | Tách `kit_designs` khỏi `products` | Một mẫu áo có thể tồn tại mà chưa bán |
 | `order_items` sao chép tên và giá | Đơn cũ không được đổi khi sản phẩm đổi |
 | `UNIQUE` cho `sepay_transaction_id` | SePay gửi lại webhook thì database tự chặn |
+| `order_items.design` là một ô JSON | Bản sao màu và họa tiết lúc mua, không bao giờ cần tìm kiếm bên trong |
+| `orders` lưu `coupon_code` bằng chữ | Đọc đơn cũ là biết đã dùng mã gì |
 | `CHECK (stock_quantity >= 0)` | Lớp bảo vệ cuối nếu code có lỗi |
 
 **Khái niệm cần nắm**

@@ -26,6 +26,6 @@ export const collections = [
     label: 'MAKE IT YOURS',
     image:
       'https://images.unsplash.com/photo-1781863075870-b13ed7323dda?auto=format&fit=crop&w=1100&q=85',
-    path: '/shop?category=Custom+Jerseys',
+    path: '/custom',
   },
 ]

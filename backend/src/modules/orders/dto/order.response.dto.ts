@@ -1,5 +1,6 @@
 // dto/order.response.dto.ts
 import { Expose, Type } from 'class-transformer';
+import { DesignLookDto } from '../../custom-designs/dto/design.response.dto.js';
 import { OrderStatus } from '../enums/order-status.enum.js';
 import { PaymentMethod } from '../enums/payment-method.enum.js';
 import { PaymentStatus } from '../enums/payment-status.enum.js';
@@ -13,6 +14,11 @@ export class OrderItemResponseDto {
   @Expose() versionType: string | null;
   @Expose() customName: string | null;
   @Expose() customNumber: string | null;
+
+  @Expose()
+  @Type(() => DesignLookDto)
+  design: DesignLookDto | null;
+
   @Expose() unitPrice: number;
   @Expose() quantity: number;
   @Expose() lineTotal: number;
@@ -36,6 +42,7 @@ export class OrderSummaryResponseDto {
   @Expose() recipientPhone: string;
   @Expose() subtotal: number;
   @Expose() discountAmount: number;
+  @Expose() couponCode: string | null;
   @Expose() shippingFee: number;
   @Expose() totalAmount: number;
   @Expose() placedAt: Date;
