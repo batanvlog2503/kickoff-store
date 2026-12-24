@@ -1,28 +1,44 @@
 // Thanh toán
 import { useState } from 'react'
-import type { Page } from '../../types/navigation.ts'
+import { Navigate, useNavigate } from 'react-router'
+import type { Cart } from '../../api/cart.ts'
 import { Icon } from '../../components/common/Icon.tsx'
+import { PageMessage } from '../../components/common/PageMessage.tsx'
 import { photos } from '../../mocks/photos.ts'
+import type { Page } from '../../types/navigation.ts'
+import type { Order } from '../../types/order.ts'
+import { getDeliveryFee } from '../../utils/cartTotals.ts'
+import { formatPrice } from '../../utils/format.ts'
+import { CheckoutForm } from './CheckoutForm.tsx'
 
-export function CheckoutPage({ go }: { go: (p: Page) => void }) {
-  const [done, setDone] = useState(false);
-  if (done)
-    return (
-      <div className="success-page">
-        <span>
-          <Icon name="check" size={35} />
-        </span>
-        <p>ORDER #KS-250418</p>
-        <h1>YOU'RE ALL SET.</h1>
-        <p>Your new colours are on the way. A confirmation has been sent to your email.</p>
-        <button className="btn dark" onClick={() => go("home")}>
-          BACK TO HOME
-        </button>
-      </div>
-    );
+export function CheckoutPage({
+  go,
+  cart,
+  isLoaded,
+  onOrdered,
+}: {
+  go: (page: Page) => void
+  cart: Cart
+  isLoaded: boolean
+  onOrdered: () => void
+}) {
+  const navigate = useNavigate()
+  const [ordered, setOrdered] = useState(false)
+
+  function handleOrdered(order: Order) {
+    setOrdered(true)
+    onOrdered()
+    // replace: bấm nút quay lại của trình duyệt sẽ không về form đã gửi
+    navigate(`/orders/${order.id}`, { replace: true, state: { justOrdered: true } })
+  }
+
+  if (!isLoaded) return <PageMessage text="LOADING..." />
+  // Đặt xong thì giỏ trống, lúc đó đang chuyển sang trang đơn hàng nên không về giỏ
+  if (cart.items.length === 0 && !ordered) return <Navigate to="/cart" replace />
+
   return (
     <main className="checkout-page">
-      <button className="back" onClick={() => go("cart")}>
+      <button className="back" onClick={() => go('cart')}>
         <Icon name="left" /> BACK TO BAG
       </button>
       <div className="checkout-head">
@@ -30,50 +46,15 @@ export function CheckoutPage({ go }: { go: (p: Page) => void }) {
         <h1>FINISH STRONG.</h1>
       </div>
       <div className="checkout-grid">
-        <div className="form-area">
-          <h2>1. CONTACT</h2>
-          <input placeholder="Email address" />
-          <h2>2. DELIVERY</h2>
-          <div className="two">
-            <input placeholder="First name" />
-            <input placeholder="Last name" />
-          </div>
-          <input placeholder="Address" />
-          <div className="two">
-            <input placeholder="City" />
-            <input placeholder="Postal code" />
-          </div>
-          <select>
-            <option>Vietnam</option>
-            <option>United States</option>
-            <option>United Kingdom</option>
-          </select>
-          <h2>3. PAYMENT</h2>
-          <div className="payment-choice">
-            <b>CREDIT / DEBIT CARD</b>
-            <span>VISA · MC</span>
-          </div>
-          <input placeholder="Card number" />
-          <div className="two">
-            <input placeholder="MM / YY" />
-            <input placeholder="CVC" />
-          </div>
-          <button className="btn red-btn" onClick={() => setDone(true)}>
-            PLACE ORDER <Icon name="arrow" />
-          </button>
-        </div>
+        <CheckoutForm onOrdered={handleOrdered} />
         <aside className="checkout-art">
           <img src={photos.redSmoke} alt="Football supporters with red smoke" />
           <div>
-            <span>YOUR ORDER</span>
-            <h2>
-              MADE FOR
-              <br />
-              THE MOMENT.
-            </h2>
+            <span>YOUR ORDER · {cart.totalQuantity} ITEMS</span>
+            <h2>{formatPrice(cart.subtotal + getDeliveryFee(cart.subtotal))}</h2>
           </div>
         </aside>
       </div>
     </main>
-  );
+  )
 }

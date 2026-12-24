@@ -3,17 +3,18 @@ import type { Page } from '../../types/navigation.ts'
 import type { Product } from '../../types/product.ts'
 import { ProductCard } from '../../components/product/ProductCard.tsx'
 import { EmptyState } from '../../components/common/EmptyState.tsx'
-import { products } from '../../mocks/products.ts'
 
 export function WishlistPage({
+  products,
   ids,
   open,
   toggle,
   go,
 }: {
-  ids: number[];
+  products: Product[];
+  ids: string[];
   open: (p: Product) => void;
-  toggle: (id: number) => void;
+  toggle: (id: string) => void;
   go: (p: Page) => void;
 }) {
   const list = products.filter((p) => ids.includes(p.id));

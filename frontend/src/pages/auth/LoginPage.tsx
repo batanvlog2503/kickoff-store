@@ -1,55 +1,123 @@
-// Đăng nhập, đăng ký
+// Đăng nhập và đăng ký
 import { useState } from 'react'
-import type { Page } from '../../types/navigation.ts'
+import type { FormEvent } from 'react'
+import { Link, Navigate, useLocation } from 'react-router'
+import { getError } from '../../api/errors.ts'
+import { FormField } from '../../components/common/FormField.tsx'
 import { Icon } from '../../components/common/Icon.tsx'
-import { photos } from '../../mocks/photos.ts'
+import { PageMessage } from '../../components/common/PageMessage.tsx'
+import type { useAuth } from '../../hooks/useAuth.ts'
+import { AuthLayout } from './AuthLayout.tsx'
+import { validateAuth } from './validateAuth.ts'
+import type { AuthErrors, AuthForm } from './validateAuth.ts'
 
-export function LoginPage({ go }: { go: (p: Page) => void }) {
-  const [register, setRegister] = useState(false);
+// Trang trước gửi kèm khi chuyển tới đây
+type LoginState = { from?: string; register?: boolean; email?: string } | null
+
+export function LoginPage({ auth }: { auth: ReturnType<typeof useAuth> }) {
+  const state = useLocation().state as LoginState
+  const [register, setRegister] = useState(state?.register === true)
+  const [form, setForm] = useState<AuthForm>({
+    fullName: '',
+    email: state?.email ?? '',
+    password: '',
+  })
+  const [errors, setErrors] = useState<AuthErrors>({})
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
+
+  if (!auth.ready) return <PageMessage text="LOADING..." />
+
+  // Đăng nhập xong thì quay lại trang đang xem dở
+  if (auth.user) {
+    return <Navigate to={state?.from ?? '/profile'} replace />
+  }
+
+  // Sửa một ô, các ô khác giữ nguyên
+  function updateField(field: keyof AuthForm, value: string) {
+    setForm({ ...form, [field]: value })
+  }
+
+  function switchMode() {
+    setRegister(!register)
+    setErrors({})
+    setMessage('')
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+
+    // Bước 1: kiểm tra, có lỗi thì dừng
+    const newErrors = validateAuth(form, register)
+    setErrors(newErrors)
+    if (Object.keys(newErrors).length > 0) return
+
+    // Bước 2: gọi API
+    setSending(true)
+    setMessage('')
+    const email = form.email.trim()
+    try {
+      if (register) {
+        await auth.signUp(form.fullName.trim(), email, form.password)
+      } else {
+        await auth.signIn(email, form.password)
+      }
+    } catch (failure) {
+      setMessage(getError(failure).message)
+      setSending(false)
+    }
+  }
+
   return (
-    <main className="auth-page">
-      <div className="auth-art">
-        <img src={photos.heroAlt} alt="Football player on the pitch" />
-        <div>
-          <span>MEMBERS ONLY</span>
-          <h1>
-            JOIN THE
-            <br />
-            FIRST TEAM.
-          </h1>
-          <p>Early access. Member drops. Your football world, all in one place.</p>
-        </div>
-      </div>
-      <div className="auth-form">
-        <span className="kicker red">KICKOFF MEMBERS</span>
-        <h2>{register ? "CREATE ACCOUNT" : "WELCOME BACK"}</h2>
-        <p>
-          {register
-            ? "One account. Every advantage."
-            : "Sign in to access your orders and member benefits."}
-        </p>
+    <AuthLayout
+      title={register ? 'CREATE ACCOUNT' : 'WELCOME BACK'}
+      text={
+        register
+          ? 'One account. Every advantage.'
+          : 'Sign in to access your orders and member benefits.'
+      }
+    >
+      <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         {register && (
-          <div className="two">
-            <input placeholder="First name" />
-            <input placeholder="Last name" />
-          </div>
+          <FormField
+            placeholder="Full name"
+            autoComplete="name"
+            value={form.fullName}
+            onChange={(value) => updateField('fullName', value)}
+            error={errors.fullName}
+          />
         )}
-        <input type="email" placeholder="Email address" />
-        <input type="password" placeholder="Password" />
-        <button className="btn dark" onClick={() => go("profile")}>
-          {register ? "CREATE ACCOUNT" : "SIGN IN"} <Icon name="arrow" />
+        <FormField
+          type="email"
+          placeholder="Email address"
+          autoComplete="email"
+          value={form.email}
+          onChange={(value) => updateField('email', value)}
+          error={errors.email}
+        />
+        <FormField
+          type="password"
+          placeholder="Password"
+          autoComplete={register ? 'new-password' : 'current-password'}
+          value={form.password}
+          onChange={(value) => updateField('password', value)}
+          error={errors.password}
+        />
+        {message && <small className="field-error">{message}</small>}
+        <button className="btn dark" disabled={sending}>
+          {sending ? 'PLEASE WAIT...' : register ? 'CREATE ACCOUNT' : 'SIGN IN'}{' '}
+          <Icon name="arrow" />
         </button>
-        <div className="or">
-          <i />
-          OR
-          <i />
-        </div>
-        <button className="social">CONTINUE WITH GOOGLE</button>
+      </form>
+      {!register && (
         <p className="switch">
-          {register ? "Already a member?" : "Not a member yet?"}{" "}
-          <button onClick={() => setRegister(!register)}>{register ? "SIGN IN" : "JOIN US"}</button>
+          <Link to="/forgot-password">Forgot your password?</Link>
         </p>
-      </div>
-    </main>
-  );
+      )}
+      <p className="switch">
+        {register ? 'Already a member?' : 'Not a member yet?'}{' '}
+        <button onClick={switchMode}>{register ? 'SIGN IN' : 'JOIN US'}</button>
+      </p>
+    </AuthLayout>
+  )
 }

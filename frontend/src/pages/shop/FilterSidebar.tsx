@@ -1,8 +1,10 @@
 // Cột bộ lọc bên trái
+import type { FilterGroup } from './filterOptions.ts'
 import { Icon } from '../../components/common/Icon.tsx'
-import { filterGroups } from './filterOptions.ts'
+import { MAX_PRICE } from './filterOptions.ts'
 
 export function FilterSidebar({
+  groups,
   open,
   onClose,
   selected,
@@ -12,6 +14,7 @@ export function FilterSidebar({
   maxPrice,
   setMaxPrice,
 }: {
+  groups: FilterGroup[]
   open: boolean
   onClose: () => void
   selected: Record<string, string[]>
@@ -29,7 +32,7 @@ export function FilterSidebar({
           <Icon name="close" />
         </button>
       </div>
-      {filterGroups.map((group) => (
+      {groups.map((group) => (
         <div className="filter-group" key={group.key}>
           <h3>{group.title}</h3>
           {group.options.map((option) => (
@@ -52,7 +55,8 @@ export function FilterSidebar({
         <input
           type="range"
           min="0"
-          max="160"
+          max={MAX_PRICE}
+          step="50000"
           value={maxPrice}
           onChange={(event) => setMaxPrice(Number(event.target.value))}
         />
@@ -71,7 +75,7 @@ export function FilterSidebar({
             MAX
             <input
               type="number"
-              max="160"
+              max={MAX_PRICE}
               value={maxPrice}
               onChange={(event) => setMaxPrice(Number(event.target.value))}
             />

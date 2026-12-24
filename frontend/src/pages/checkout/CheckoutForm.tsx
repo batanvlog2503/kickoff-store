@@ -1,0 +1,116 @@
+// Form thanh toán: chọn địa chỉ, cách trả tiền, ghi chú
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { createAddress, getAddresses } from '../../api/account.ts'
+import type { AddressInput } from '../../api/account.ts'
+import { getError } from '../../api/errors.ts'
+import { createOrder } from '../../api/orders.ts'
+import { AddressForm } from '../../components/common/AddressForm.tsx'
+import { FormField } from '../../components/common/FormField.tsx'
+import { Icon } from '../../components/common/Icon.tsx'
+import { useLoad } from '../../hooks/useLoad.ts'
+import type { Order, PaymentMethod } from '../../types/order.ts'
+
+const paymentOptions: { value: PaymentMethod; title: string; note: string }[] = [
+  { value: 'COD', title: 'CASH ON DELIVERY', note: 'Pay when you receive it' },
+  { value: 'BANK_TRANSFER', title: 'BANK TRANSFER', note: 'Scan a QR code after ordering' },
+]
+
+export function CheckoutForm({ onOrdered }: { onOrdered: (order: Order) => void }) {
+  const { data: addresses, error: loadError, reload } = useLoad(getAddresses)
+  const [selectedId, setSelectedId] = useState('')
+  const [showForm, setShowForm] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+
+  if (loadError) return <p className="field-error">{loadError}</p>
+  if (!addresses) return <p className="tab-note">Loading your addresses...</p>
+
+  // Khách chưa bấm chọn thì dùng địa chỉ mặc định (backend xếp lên đầu)
+  const addressId = selectedId || addresses[0]?.id || ''
+
+  async function saveAddress(input: AddressInput) {
+    const address = await createAddress(input)
+    await reload()
+    setSelectedId(address.id)
+    setShowForm(false)
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+
+    // Khóa nút để bấm hai lần không thành hai đơn
+    setSending(true)
+    setError('')
+    try {
+      onOrdered(await createOrder(addressId, paymentMethod, note))
+    } catch (failure) {
+      setError(getError(failure).message)
+      setSending(false)
+    }
+  }
+
+  return (
+    <div>
+      <div className="form-area">
+        <h2>1. DELIVERY</h2>
+        {addresses.map((address) => (
+          <label className="choice-row" key={address.id}>
+            <input
+              type="radio"
+              name="address"
+              checked={addressId === address.id}
+              onChange={() => setSelectedId(address.id)}
+            />
+            <span>
+              <b>
+                {address.recipientName} · {address.phone}
+              </b>
+              {address.addressLine}, {address.ward}, {address.district}, {address.province}
+            </span>
+          </label>
+        ))}
+      </div>
+      {showForm || addresses.length === 0 ? (
+        <AddressForm onSave={saveAddress} />
+      ) : (
+        <button className="text-button" onClick={() => setShowForm(true)}>
+          + USE ANOTHER ADDRESS
+        </button>
+      )}
+
+      <form className="form-area" onSubmit={(event) => void handleSubmit(event)}>
+        <h2>2. PAYMENT</h2>
+        {paymentOptions.map((option) => (
+          <label className="choice-row" key={option.value}>
+            <input
+              type="radio"
+              name="payment"
+              checked={paymentMethod === option.value}
+              onChange={() => setPaymentMethod(option.value)}
+            />
+            <span>
+              <b>{option.title}</b>
+              {option.note}
+            </span>
+          </label>
+        ))}
+
+        <h2>3. NOTE</h2>
+        <FormField
+          placeholder="Note for the store (optional)"
+          maxLength={500}
+          value={note}
+          onChange={setNote}
+        />
+
+        {error && <small className="field-error">{error}</small>}
+        <button className="btn red-btn" disabled={sending || addressId === ''}>
+          {sending ? 'PLACING ORDER...' : 'PLACE ORDER'} <Icon name="arrow" />
+        </button>
+      </form>
+    </div>
+  )
+}

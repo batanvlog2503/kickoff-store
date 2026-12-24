@@ -1,20 +1,21 @@
-// 4 sản phẩm bán chạy
+// 4 sản phẩm nổi bật (backend xếp sản phẩm nổi bật lên đầu)
 import { Icon } from '../../components/common/Icon.tsx'
 import { ProductCard } from '../../components/product/ProductCard.tsx'
-import { products } from '../../mocks/products.ts'
 import type { Page } from '../../types/navigation.ts'
 import type { Product } from '../../types/product.ts'
 
 export function TrendingSection({
   go,
+  products,
   openProduct,
   wishlist,
   toggleWish,
 }: {
   go: (p: Page) => void
+  products: Product[]
   openProduct: (p: Product) => void
-  wishlist: number[]
-  toggleWish: (id: number) => void
+  wishlist: string[]
+  toggleWish: (id: string) => void
 }) {
   return (
     <section className="section trending">

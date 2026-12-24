@@ -15,7 +15,7 @@
   justify-content: center;
   gap: 7px;
 }
-.promo span {
+.promo a {
   color: #aaa;
 }
 .header {

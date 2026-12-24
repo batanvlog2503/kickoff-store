@@ -2,33 +2,48 @@
 import { Icon } from '../../components/common/Icon.tsx'
 import { QuantityStepper } from '../../components/common/QuantityStepper.tsx'
 import type { CartItem } from '../../types/product.ts'
+import { formatPrice } from '../../utils/format.ts'
+
+const MAX_QUANTITY = 10 // backend cho tối đa 10 áo mỗi dòng
 
 export function CartItemRow({
-  item: { product, qty },
+  item,
   remove,
   updateQty,
 }: {
   item: CartItem
-  remove: (id: number) => void
-  updateQty: (id: number, d: number) => void
+  remove: (itemId: string) => void
+  updateQty: (itemId: string, quantity: number) => void
 }) {
+  const { product, variant, quantity } = item
+  const hasPrint = Boolean(item.customName || item.customNumber)
+
   return (
     <article className="cart-item">
-      <img src={product.image} alt={product.name} />
+      <img src={item.image?.publicUrl ?? '/favicon.svg'} alt={product.name} />
       <div className="cart-data">
         <div>
-          <span>{product.club}</span>
+          <span>{variant.versionType}</span>
           <h3>{product.name}</h3>
-          <p>Version: Fan · Size: M</p>
+          <p>Size: {variant.size}</p>
+          {/* Chỉ hiện dòng này khi khách có in tên hoặc số */}
+          {hasPrint && (
+            <p>
+              Print: {item.customName} {item.customNumber}
+            </p>
+          )}
+          {item.issue && (
+            <p className="field-error">Not available. Only {item.availableStock} left.</p>
+          )}
         </div>
-        <strong>${product.price}</strong>
+        <strong>{formatPrice(item.unitPrice)}</strong>
         <QuantityStepper
-          value={qty}
+          value={quantity}
           iconSize={16}
-          onDecrease={() => updateQty(product.id, -1)}
-          onIncrease={() => updateQty(product.id, 1)}
+          onDecrease={() => quantity > 1 && updateQty(item.id, quantity - 1)}
+          onIncrease={() => quantity < MAX_QUANTITY && updateQty(item.id, quantity + 1)}
         />
-        <button className="remove" onClick={() => remove(product.id)}>
+        <button className="remove" onClick={() => remove(item.id)}>
           <Icon name="trash" size={17} /> REMOVE
         </button>
       </div>

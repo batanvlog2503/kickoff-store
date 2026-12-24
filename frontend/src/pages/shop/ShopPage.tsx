@@ -1,31 +1,39 @@
 // Trang cửa hàng: tìm kiếm, bộ lọc, sắp xếp
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import type { Product } from '../../types/product.ts'
 import { Icon } from '../../components/common/Icon.tsx'
 import { ProductCard } from '../../components/product/ProductCard.tsx'
-import { products } from '../../mocks/products.ts'
 import { CatalogToolbar } from './CatalogToolbar.tsx'
 import { FilterSidebar } from './FilterSidebar.tsx'
+import { getFilterGroups, MAX_PRICE } from './filterOptions.ts'
 import { filterProducts, matchesKeyword } from './filterProducts.ts'
 
 export function ShopPage({
+  products,
   openProduct,
   wishlist,
   toggleWish,
   quickView,
   addToBag,
 }: {
+  products: Product[];
   openProduct: (p: Product) => void;
-  wishlist: number[];
-  toggleWish: (id: number) => void;
+  wishlist: string[];
+  toggleWish: (id: string) => void;
   quickView: (p: Product) => void;
   addToBag: (p: Product) => void;
 }) {
-  const [selected, setSelected] = useState<Record<string, string[]>>({});
+  // Menu và bộ sưu tập mở trang này kèm bộ lọc trên URL, ví dụ /shop?category=National+Teams
+  const [searchParams] = useSearchParams();
+  const category = searchParams.get("category");
+  const [selected, setSelected] = useState<Record<string, string[]>>(
+    category ? { category: [category] } : {},
+  );
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("Featured");
+  const [sort, setSort] = useState(searchParams.get("sort") ?? "Featured");
   const [minPrice, setMinPrice] = useState(0);
-  const [maxPrice, setMaxPrice] = useState(160);
+  const [maxPrice, setMaxPrice] = useState(MAX_PRICE);
   const [visible, setVisible] = useState(12);
   const [filterOpen, setFilterOpen] = useState(false);
   const toggleFilter = (key: string, value: string) =>
@@ -44,7 +52,7 @@ export function ShopPage({
   const clearAll = () => {
     setSelected({});
     setMinPrice(0);
-    setMaxPrice(160);
+    setMaxPrice(MAX_PRICE);
     setQuery("");
   };
   return (
@@ -56,7 +64,7 @@ export function ShopPage({
           <h1>{query ? "SEARCH RESULTS" : "ALL FOOTBALL JERSEYS"}</h1>
           <p>
             {query
-              ? `Matching “${query}” across products, clubs, players and seasons.`
+              ? `Matching “${query}” across products, clubs and seasons.`
               : "Every club. Every nation. Every era."}
           </p>
         </div>
@@ -90,6 +98,7 @@ export function ShopPage({
       )}
       <div className="catalog-layout">
         <FilterSidebar
+          groups={getFilterGroups(products)}
           open={filterOpen}
           onClose={() => setFilterOpen(false)}
           selected={selected}

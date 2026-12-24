@@ -1,16 +1,31 @@
-// Danh sách yêu thích. Khi nối API chỉ cần sửa file này
-import { useState } from 'react'
+// Danh sách yêu thích lưu ở backend
+import { useEffect, useState } from 'react'
+import { addWish, getWishlistIds, removeWish } from '../api/account.ts'
 
-export function useWishlist() {
-  // [2] là dữ liệu giả có sẵn trong bản demo
-  const [ids, setIds] = useState<number[]>([2])
+export function useWishlist(userId: string) {
+  const [ids, setIds] = useState<string[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      const result = userId ? await getWishlistIds() : []
+      if (!cancelled) setIds(result)
+    }
+    load().catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
 
   // Đang thích thì bỏ, chưa thích thì thêm
-  function toggle(productId: number) {
-    setIds((current) => {
-      if (current.includes(productId)) return current.filter((id) => id !== productId)
-      return [...current, productId]
-    })
+  async function toggle(productId: string) {
+    if (ids.includes(productId)) {
+      await removeWish(productId)
+      setIds((current) => current.filter((id) => id !== productId))
+    } else {
+      await addWish(productId)
+      setIds((current) => [...current, productId])
+    }
   }
 
   return { ids, toggle }

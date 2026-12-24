@@ -1,0 +1,93 @@
+/* Các mục trong trang hồ sơ */
+.tab-note {
+  color: #777;
+  font-size: 12px;
+}
+.saved-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.saved-grid .product-image {
+  height: min(26vw, 360px);
+}
+.order .status.processing,
+.order .status.shipped {
+  color: #111;
+  background: #f3f3f1;
+}
+.order .status.cancelled {
+  color: var(--red);
+  background: #fbe9eb;
+}
+.address {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid #ddd;
+}
+.address h3 {
+  margin: 0 0 7px;
+  font: 800 20px "Barlow Condensed";
+}
+.address p {
+  margin: 0;
+  color: #888;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.address > span {
+  color: #16874b;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.address-actions {
+  display: flex;
+  gap: 18px;
+}
+.address-actions button {
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid;
+  background: none;
+  font-size: 8px;
+  font-weight: 700;
+}
+.address + .btn {
+  margin-top: 20px;
+}
+
+/* Màn hình nhỏ: thiết kế ẩn hẳn menu hồ sơ, ở đây đổi thành hàng ngang để vẫn chuyển mục được */
+@media (max-width: 800px) {
+  .profile-page > aside {
+    display: flex;
+    gap: 22px;
+    padding: 6px 20px;
+    overflow-x: auto;
+  }
+  .profile-page aside .avatar,
+  .profile-page aside h2,
+  .profile-page aside p,
+  .profile-page aside svg {
+    display: none;
+  }
+  .profile-page aside button {
+    width: auto;
+    border: 0;
+    white-space: nowrap;
+  }
+  .profile-page aside .signout {
+    margin: 0;
+  }
+  .profile-page {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .saved-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .saved-grid .product-image {
+    height: 55vw;
+  }
+}

@@ -1,63 +1,85 @@
-// Hồ sơ người dùng
-import type { Page } from '../../types/navigation.ts'
+// Hồ sơ: menu bên trái, nội dung của từng mục nằm trong thư mục tabs
+import { useState } from 'react'
+import { getMyOrders } from '../../api/orders.ts'
 import { Icon } from '../../components/common/Icon.tsx'
-import { products } from '../../mocks/products.ts'
+import { useLoad } from '../../hooks/useLoad.ts'
+import type { Product } from '../../types/product.ts'
+import type { User } from '../../types/user.ts'
+import { AddressesTab } from './tabs/AddressesTab.tsx'
+import { OrdersTab } from './tabs/OrdersTab.tsx'
+import { OverviewTab } from './tabs/OverviewTab.tsx'
+import { SavedItemsTab } from './tabs/SavedItemsTab.tsx'
+import { SettingsTab } from './tabs/SettingsTab.tsx'
 
-export function ProfilePage({ go }: { go: (p: Page) => void }) {
+const tabs = ['OVERVIEW', 'ORDERS', 'SAVED ITEMS', 'ADDRESSES', 'ACCOUNT SETTINGS']
+
+// "Phạm Thanh Tân" -> "PT": chữ đầu của họ và của tên
+function getInitials(fullName: string) {
+  const words = fullName.trim().split(/\s+/)
+  const first = words[0][0]
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
+
+export function ProfilePage({
+  user,
+  saveUser,
+  signOut,
+  products,
+  wishlist,
+  toggleWish,
+  openProduct,
+}: {
+  user: User
+  saveUser: (user: User) => void
+  signOut: () => void
+  products: Product[]
+  wishlist: string[]
+  toggleWish: (id: string) => void
+  openProduct: (product: Product) => void
+}) {
+  const [tab, setTab] = useState('OVERVIEW')
+  const { data: orders, error } = useLoad(getMyOrders)
+  const orderList = orders?.items ?? []
+
   return (
     <main className="profile-page">
       <aside>
-        <div className="avatar">NK</div>
-        <h2>NGUYEN KHOA</h2>
-        <p>Member since 2024</p>
-        {["OVERVIEW", "ORDERS", "SAVED ITEMS", "ADDRESSES", "ACCOUNT SETTINGS"].map((x, i) => (
-          <button key={x} className={i === 0 ? "active" : ""}>
-            {x}
+        <div className="avatar">{getInitials(user.fullName)}</div>
+        <h2>{user.fullName.toUpperCase()}</h2>
+        <p>Member since {new Date(user.createdAt).getFullYear()}</p>
+        {tabs.map((name) => (
+          <button key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>
+            {name}
             <Icon name="arrow" size={16} />
           </button>
         ))}
-        <button className="signout" onClick={() => go("home")}>
+        <button className="signout" onClick={signOut}>
           SIGN OUT
         </button>
       </aside>
       <div className="profile-main">
-        <span className="kicker red">GOOD MORNING</span>
-        <h1>
-          WELCOME BACK,
-          <br />
-          KHOA.
-        </h1>
-        <div className="profile-stats">
-          <div>
-            <b>03</b>
-            <span>ORDERS</span>
-          </div>
-          <div>
-            <b>02</b>
-            <span>WISHLIST</span>
-          </div>
-          <div>
-            <b>250</b>
-            <span>KICKOFF POINTS</span>
-          </div>
-        </div>
-        <div className="orders-head">
-          <h2>RECENT ORDERS</h2>
-          <button>VIEW ALL</button>
-        </div>
-        <article className="order">
-          <img src={products[0].image} />
-          <div>
-            <span>ORDER #KS-240982</span>
-            <h3>{products[0].name}</h3>
-            <p>Placed 18 April 2025 · 1 item</p>
-          </div>
-          <div>
-            <span className="status">DELIVERED</span>
-            <b>${products[0].price}</b>
-          </div>
-        </article>
+        {error && <p className="field-error">{error}</p>}
+        {tab === 'OVERVIEW' && (
+          <OverviewTab
+            user={user}
+            orders={orderList}
+            wishCount={wishlist.length}
+            viewAllOrders={() => setTab('ORDERS')}
+          />
+        )}
+        {tab === 'ORDERS' && <OrdersTab orders={orderList} />}
+        {tab === 'SAVED ITEMS' && (
+          <SavedItemsTab
+            products={products}
+            wishlist={wishlist}
+            openProduct={openProduct}
+            toggleWish={toggleWish}
+          />
+        )}
+        {tab === 'ADDRESSES' && <AddressesTab />}
+        {tab === 'ACCOUNT SETTINGS' && <SettingsTab user={user} saveUser={saveUser} />}
       </div>
     </main>
-  );
+  )
 }

@@ -22,3 +22,10 @@
 @import "./stock.css";
 @import "./quick-view.css";
 @import "./responsive-catalog.css";
+@import "./forms.css";
+@import "./account-tabs.css";
+@import "./admin-tables.css";
+@import "./info.css";
+@import "./shared.css";
+@import "./order.css";
+@import "./admin-products.css";

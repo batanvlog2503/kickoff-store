@@ -1,6 +1,7 @@
 // Ô tìm kiếm (kèm gợi ý), nút mở bộ lọc, ô sắp xếp
 import { Icon } from '../../components/common/Icon.tsx'
 import type { Product } from '../../types/product.ts'
+import { formatPrice } from '../../utils/format.ts'
 import { sortOptions } from './filterOptions.ts'
 
 export function CatalogToolbar({
@@ -31,7 +32,7 @@ export function CatalogToolbar({
         <input
           value={query}
           onChange={(event) => onSearch(event.target.value)}
-          placeholder="Search jersey, club, player or season"
+          placeholder="Search jersey, club or season"
         />
         {query && (
           <button aria-label="Clear search" onClick={() => setQuery("")}>
@@ -48,7 +49,7 @@ export function CatalogToolbar({
                   <b>{product.name}</b>
                   {product.club} · {product.season}
                 </span>
-                <strong>${product.price}</strong>
+                <strong>{formatPrice(product.price)}</strong>
               </button>
             ))}
           </div>

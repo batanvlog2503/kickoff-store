@@ -1,28 +1,43 @@
 // Thanh khuyến mãi, logo, menu, icon giỏ hàng
 import { useState } from 'react'
-import type { Page } from '../../types/navigation.ts'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { FREE_DELIVERY_FROM } from '../../utils/cartTotals.ts'
+import { formatPrice } from '../../utils/format.ts'
 import { Icon } from '../common/Icon.tsx'
 
+const navItems = [
+  { label: "Home", path: "/" },
+  { label: "Shop", path: "/shop" },
+  { label: "Clubs", path: "/shop?category=Club+Jerseys" },
+  { label: "National Teams", path: "/shop?category=National+Teams" },
+  { label: "Retro Jerseys", path: "/shop?category=Retro+Jerseys" },
+  { label: "Custom Jersey", path: "/shop?category=Custom+Jerseys" },
+];
+
 export function Header({
-  page,
-  go,
   bagCount,
   wishCount,
 }: {
-  page: Page;
-  go: (p: Page) => void;
   bagCount: number;
   wishCount: number;
 }) {
   const [open, setOpen] = useState(false);
-  const nav = ["Home", "Shop", "Clubs", "National Teams", "Retro Jerseys", "Custom Jersey"];
+  const navigate = useNavigate();
+  const location = useLocation();
+  const currentPath = location.pathname + location.search;
+
+  const goFromMenu = (path: string) => {
+    navigate(path);
+    setOpen(false); // đóng menu trên điện thoại
+  };
   return (
     <>
       <div className="promo">
-        FREE EXPRESS SHIPPING ON ORDERS OVER $150 <span>— SHOP NOW</span>
+        FREE EXPRESS SHIPPING ON ORDERS OVER {formatPrice(FREE_DELIVERY_FROM)}{' '}
+        <Link to="/shop">— SHOP NOW</Link>
       </div>
       <header className="header">
-        <button className="logo" onClick={() => go("home")}>
+        <button className="logo" onClick={() => navigate("/")}>
           <i>K</i>
           <span>
             KICKOFF
@@ -31,31 +46,32 @@ export function Header({
           </span>
         </button>
         <nav className={open ? "nav open" : "nav"}>
-          {nav.map((item, i) => (
+          {navItems.map((item) => (
             <button
-              key={item}
-              className={(page === "home" && i === 0) || (page === "shop" && i > 0) ? "active" : ""}
-              onClick={() => {
-                go(i === 0 ? "home" : "shop");
-                setOpen(false);
-              }}
+              key={item.label}
+              className={currentPath === item.path ? "active" : ""}
+              onClick={() => goFromMenu(item.path)}
             >
-              {item}
+              {item.label}
             </button>
           ))}
+          {/* Trên điện thoại icon tài khoản bị ẩn nên đưa vào menu */}
+          <button className="mobile-only" onClick={() => goFromMenu("/profile")}>
+            Account
+          </button>
         </nav>
         <div className="header-actions">
-          <button aria-label="Search" onClick={() => go("shop")}>
+          <button aria-label="Search" onClick={() => navigate("/shop")}>
             <Icon name="search" />
           </button>
-          <button aria-label="Account" onClick={() => go("login")}>
+          <button aria-label="Account" onClick={() => navigate("/profile")}>
             <Icon name="user" />
           </button>
-          <button aria-label="Wishlist" onClick={() => go("wishlist")} className="count-wrap">
+          <button aria-label="Wishlist" onClick={() => navigate("/wishlist")} className="count-wrap">
             <Icon name="heart" />
             {wishCount > 0 && <b>{wishCount}</b>}
           </button>
-          <button aria-label="Shopping bag" onClick={() => go("cart")} className="count-wrap">
+          <button aria-label="Shopping bag" onClick={() => navigate("/cart")} className="count-wrap">
             <Icon name="bag" />
             {bagCount > 0 && <b>{bagCount}</b>}
           </button>

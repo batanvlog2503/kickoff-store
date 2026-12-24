@@ -1,75 +1,97 @@
+import type { Product, Version } from '../types/product.ts'
 import { apiGet } from './client.ts'
 
-// id là chuỗi vì backend dùng bigint
-export type Product = {
+// Dữ liệu đúng như backend trả về
+type ApiProduct = {
   id: string
   name: string
-  slug: string
   description: string | null
   isFeatured: boolean
+  createdAt: string
   kitDesign: {
-    name: string
-    manufacturer: string | null
-    team: { name: string } | null
+    kitType: string
+    designType: string
+    releaseYear: number | null
+    team: { name: string; teamType: 'CLUB' | 'NATIONAL' }
     season: { name: string } | null
-    competition: { name: string } | null
   } | null
+  variants: {
+    id: string
+    versionType: Version
+    size: string
+    price: number
+    compareAtPrice: number | null
+    inStock: boolean
+  }[]
+  imageUrls: string[]
 }
 
-export type ProductPage = {
-  items: Product[]
-  total: number
-  // backend có lúc trả page/limit dạng chuỗi, nên luôn đổi bằng Number()
-  page: number | string
-  limit: number | string
+const kitNames: Record<string, string> = {
+  HOME: 'Home',
+  AWAY: 'Away',
+  THIRD: 'Third Kit',
+  GOALKEEPER: 'Goalkeeper',
+  SPECIAL: 'Special',
 }
 
-export type Variant = {
-  id: string
-  sku: string
-  versionType: string
-  size: string
-  color: string
-  sleeveType: string
-  price: number
-  compareAtPrice: number | null
-  inStock: boolean
+function getTag(product: ApiProduct) {
+  if (product.kitDesign?.designType === 'RETRO') return 'RETRO'
+  if (product.variants.some((variant) => variant.compareAtPrice !== null)) return 'SALE'
+  if (product.isFeatured) return 'FEATURED'
+  return ''
 }
 
-export type ProductImage = {
-  id: string
-  isPrimary: boolean
-  mediaAsset: { publicUrl: string }
+// Đổi dữ liệu API sang dạng giao diện cần. Backend đổi tên trường thì chỉ sửa ở đây
+function toProduct(item: ApiProduct): Product {
+  const kit = item.kitDesign
+  const prices = item.variants.map((variant) => variant.price)
+
+  return {
+    id: item.id,
+    name: item.name,
+    club: kit?.team.name ?? 'KickOff',
+    season: kit?.season?.name ?? '',
+    description: item.description ?? '',
+    price: prices.length > 0 ? Math.min(...prices) : 0,
+    image: item.imageUrls[0] ?? '/favicon.svg',
+    hover: item.imageUrls[1] ?? item.imageUrls[0] ?? '/favicon.svg',
+    gallery: item.imageUrls,
+    tag: getTag(item),
+    category: kit?.team.teamType === 'NATIONAL' ? 'National Teams' : 'Club Jerseys',
+    isRetro: kit?.designType === 'RETRO',
+    kit: kitNames[kit?.kitType ?? ''] ?? '',
+    versions: [...new Set(item.variants.map((variant) => variant.versionType))],
+    sizes: [...new Set(item.variants.map((variant) => variant.size))],
+    stock: item.variants.some((variant) => variant.inStock),
+    variants: item.variants.map((variant) => ({
+      id: variant.id,
+      version: variant.versionType,
+      size: variant.size,
+      price: variant.price,
+      inStock: variant.inStock,
+    })),
+    releaseYear: kit?.releaseYear ?? 0,
+    createdAt: item.createdAt,
+  }
 }
 
-export type ProductSort = 'newest' | 'name'
+const PAGE_SIZE = 100 // backend cho tối đa 100 sản phẩm mỗi trang
 
-export function getProducts(
-  params: { page: number; limit: number; search: string; sort: ProductSort },
-  signal?: AbortSignal,
-) {
-  const query = new URLSearchParams({
-    page: String(params.page),
-    limit: String(params.limit),
-    sort: params.sort,
-  })
-  if (params.search) query.set('search', params.search)
-  return apiGet<ProductPage>(`/products?${query}`, signal)
-}
+// Lấy tất cả sản phẩm đang bán, lần lượt từng trang
+export async function getAllProducts(): Promise<Product[]> {
+  const products: Product[] = []
+  let page = 1
+  let total = 0
 
-export function getProductBySlug(slug: string, signal?: AbortSignal) {
-  return apiGet<Product>(`/products/slug/${encodeURIComponent(slug)}`, signal)
-}
+  do {
+    const result = await apiGet<{ items: ApiProduct[]; total: number }>(
+      `/products?page=${page}&limit=${PAGE_SIZE}`,
+    )
+    if (result.items.length === 0) break
+    products.push(...result.items.map(toProduct))
+    total = result.total
+    page += 1
+  } while (products.length < total)
 
-// Giá và tồn kho nằm ở variant, không nằm ở product
-export function getVariants(productId: string, signal?: AbortSignal) {
-  return apiGet<Variant[]>(`/product-variants/products/${productId}/variants`, signal)
-}
-
-export async function getImages(productId: string, signal?: AbortSignal) {
-  const data = await apiGet<{ images: ProductImage[] }>(
-    `/product-images/products/${productId}/images`,
-    signal,
-  )
-  return data.images
+  return products
 }

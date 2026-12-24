@@ -1,93 +1,75 @@
-// Trang quản trị
+// Trang quản trị: menu bên trái, nội dung của từng mục nằm trong thư mục tabs
+import { useState } from 'react'
 import { Icon } from '../../components/common/Icon.tsx'
-import { products } from '../../mocks/products.ts'
+import type { User } from '../../types/user.ts'
+import { CustomersTab } from './tabs/CustomersTab.tsx'
+import { OrdersTab } from './tabs/OrdersTab.tsx'
+import { OverviewTab } from './tabs/OverviewTab.tsx'
+import { PaymentsTab } from './tabs/PaymentsTab.tsx'
+import { ProductsTab } from './tabs/ProductsTab.tsx'
 
-export function DashboardPage() {
+const tabs = [
+  { icon: 'chart', label: 'Overview', title: 'STORE OVERVIEW' },
+  { icon: 'box', label: 'Products', title: 'PRODUCTS' },
+  { icon: 'bag', label: 'Orders', title: 'ORDERS' },
+  { icon: 'user', label: 'Customers', title: 'CUSTOMERS' },
+  { icon: 'check', label: 'Payments', title: 'BANK TRANSFERS' },
+]
+
+export function DashboardPage({
+  user,
+  goHome,
+  onCatalogChange,
+}: {
+  user: User
+  goHome: () => void
+  onCatalogChange: () => Promise<void> // tải lại sản phẩm của cửa hàng sau khi admin sửa
+}) {
+  const [tab, setTab] = useState(tabs[0])
+  const today = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+
   return (
     <main className="admin-page">
       <aside className="admin-nav">
-        <div className="logo light">
-          <i>K</i>
-          <span>
-            KICKOFF
-            <br />
-            ADMIN
-          </span>
+        <div>
+          <button className="logo light" aria-label="Back to store" onClick={goHome}>
+            <i>K</i>
+            <span>
+              KICKOFF
+              <br />
+              ADMIN
+            </span>
+          </button>
         </div>
-        {[
-          ["chart", "Overview"],
-          ["box", "Products"],
-          ["bag", "Orders"],
-          ["user", "Customers"],
-          ["heart", "Promotions"],
-        ].map(([icon, label], i) => (
-          <button key={label} className={i === 0 ? "active" : ""}>
-            <Icon name={icon} />
-            {label}
+        {tabs.map((item) => (
+          <button
+            key={item.label}
+            className={tab.label === item.label ? 'active' : ''}
+            onClick={() => setTab(item)}
+          >
+            <Icon name={item.icon} />
+            {item.label}
           </button>
         ))}
       </aside>
       <div className="dashboard">
         <header>
           <div>
-            <span>MONDAY, 28 APRIL</span>
-            <h1>STORE OVERVIEW</h1>
+            <span>{today.toUpperCase()}</span>
+            <h1>{tab.title}</h1>
           </div>
-          <div className="admin-user">NK</div>
+          <div className="admin-user">{user.fullName.slice(0, 2).toUpperCase()}</div>
         </header>
-        <div className="metrics">
-          <div>
-            <span>TOTAL REVENUE</span>
-            <b>$48,280</b>
-            <small>↑ 12.4% THIS MONTH</small>
-          </div>
-          <div>
-            <span>ORDERS</span>
-            <b>384</b>
-            <small>↑ 8.2% THIS MONTH</small>
-          </div>
-          <div>
-            <span>AVERAGE ORDER</span>
-            <b>$125.70</b>
-            <small>↑ 3.1% THIS MONTH</small>
-          </div>
-          <div>
-            <span>LOW STOCK</span>
-            <b>08</b>
-            <small className="warning">NEEDS ATTENTION</small>
-          </div>
-        </div>
-        <div className="admin-grid">
-          <section className="chart-box">
-            <div>
-              <h2>REVENUE</h2>
-              <button>LAST 7 DAYS⌄</button>
-            </div>
-            <div className="bars">
-              {[42, 62, 48, 80, 67, 93, 76].map((h, i) => (
-                <div key={i}>
-                  <i style={{ height: `${h}%` }} />
-                  <span>{["M", "T", "W", "T", "F", "S", "S"][i]}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="top-products">
-            <h2>TOP PRODUCTS</h2>
-            {products.slice(0, 4).map((p, i) => (
-              <div key={p.id}>
-                <b>0{i + 1}</b>
-                <img src={p.image} />
-                <span>
-                  {p.name}
-                  <small>{18 - i * 3} SOLD</small>
-                </span>
-                <strong>${p.price * (18 - i * 3)}</strong>
-              </div>
-            ))}
-          </section>
-        </div>
+        {tab.label === 'Overview' && <OverviewTab />}
+        {tab.label === 'Products' && <ProductsTab onCatalogChange={onCatalogChange} />}
+        {tab.label === 'Orders' && <OrdersTab />}
+        {tab.label === 'Customers' && <CustomersTab />}
+        {tab.label === 'Payments' && <PaymentsTab />}
       </div>
     </main>
-  );
+  )
 }

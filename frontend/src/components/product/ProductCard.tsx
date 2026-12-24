@@ -1,5 +1,6 @@
 // Thẻ sản phẩm
 import type { Product } from '../../types/product.ts'
+import { formatPrice } from '../../utils/format.ts'
 import { Icon } from '../common/Icon.tsx'
 
 export function ProductCard({
@@ -22,7 +23,7 @@ export function ProductCard({
       <div className="product-image" onClick={onOpen}>
         {product.tag && <span className="tag">{product.tag}</span>}
         <img className="primary" src={product.image} alt={product.name} />
-        <img className="secondary" src={product.hover} alt={`${product.name} worn by model`} />
+        <img className="secondary" src={product.hover} alt={`${product.name} back`} />
         <button
           className={`heart-btn ${wished ? "wished" : ""}`}
           onClick={(e) => {
@@ -64,10 +65,10 @@ export function ProductCard({
             {product.club} · {product.season}
           </p>
           <p className="product-spec">
-            {product.version} · {product.sizes.join(" / ")}
+            {product.versions.join(" / ")} · {product.sizes.join(" / ")}
           </p>
         </div>
-        <strong>${product.price}</strong>
+        <strong>{formatPrice(product.price)}</strong>
       </div>
     </article>
   );

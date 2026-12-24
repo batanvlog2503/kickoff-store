@@ -1,0 +1,53 @@
+/* Trang thông tin và bảng size */
+.info-page section {
+  max-width: 640px;
+  padding: 24px 0;
+  border-top: 1px solid #ddd;
+}
+.info-page h2 {
+  margin: 0 0 8px;
+  font: 800 23px "Barlow Condensed";
+}
+.info-page p {
+  margin: 0;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.size-guide {
+  position: relative;
+  width: min(520px, 94vw);
+  padding: 48px 40px 40px;
+  background: #fff;
+  animation: modal-rise 0.35s both;
+}
+.size-guide h2 {
+  margin: 0 0 24px;
+  font: 900 44px/0.9 "Barlow Condensed";
+}
+.size-guide table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.size-guide th {
+  padding-bottom: 12px;
+  color: #888;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+.size-guide td {
+  padding: 13px 0;
+  border-top: 1px solid #ddd;
+  font-size: 12px;
+}
+
+/* Mục chỉ hiện trong menu điện thoại */
+.nav .mobile-only {
+  display: none;
+}
+@media (max-width: 800px) {
+  .nav .mobile-only {
+    display: block;
+  }
+}

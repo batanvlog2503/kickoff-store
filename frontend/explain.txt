@@ -1,0 +1,42 @@
+❯ ReactNode là gì
+
+ReactNode là kiểu của mọi thứ React hiển thị được trên màn hình.
+
+const a: ReactNode = <p>Xin chào</p>      // thẻ JSX
+const b: ReactNode = 'chữ'                // chuỗi
+const c: ReactNode = 42                   // số
+const d: ReactNode = [<li />, <li />]     // mảng các thứ trên
+const e: ReactNode = null                 // không hiện gì (undefined, false cũng vậy)
+
+Một object thường thì không được:
+
+const f: ReactNode = { name: 'Tan' }      // lỗi: React không biết vẽ cái này
+
+Trong Icon.tsx, mỗi giá trị của paths là một đoạn JSX:
+
+const paths: Record<string, ReactNode> = {
+  plus: <path d="M12 5v14M5 12h14" />,    // một thẻ
+  user: (
+    <>                                     {/* nhiều thẻ gói trong fragment */}
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+}
+
+Hay dùng nhất: kiểu của children
+
+Khi component bọc nội dung khác bên trong:
+
+function Box({ children }: { children: ReactNode }) {
+  return <div className="box">{children}</div>
+}
+
+<Box>
+  <h1>Tiêu đề</h1>
+  <p>Nội dung</p>
+</Box>
+
+Dùng ReactNode thì bên trong Box đặt gì cũng được: chữ, một thẻ hay nhiều thẻ.
+
+import type { ReactNode } có chữ type vì nó chỉ là kiểu để TypeScript kiểm tra, khi build sẽ bị bỏ đi.

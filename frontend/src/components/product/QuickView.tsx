@@ -1,8 +1,11 @@
 // Hộp xem nhanh
 import { useEffect, useState } from 'react'
-import type { Product } from '../../types/product.ts'
+import type { Product, ProductOptions } from '../../types/product.ts'
+import { useProductChoice } from '../../hooks/useProductChoice.ts'
+import { formatPrice } from '../../utils/format.ts'
 import { Icon } from '../common/Icon.tsx'
 import { QuantityStepper } from '../common/QuantityStepper.tsx'
+import { VersionPicker } from './VersionPicker.tsx'
 
 export function QuickView({
   product,
@@ -12,11 +15,11 @@ export function QuickView({
 }: {
   product: Product;
   close: () => void;
-  addToBag: (p: Product) => void;
+  addToBag: (options: ProductOptions, quantity: number) => Promise<boolean>;
   fullDetails: () => void;
 }) {
-  const [version, setVersion] = useState<Product["version"]>(product.version);
-  const [size, setSize] = useState(product.sizes.includes("M") ? "M" : product.sizes[0]);
+  const { version, size, variant, availableSizes, changeVersion, setSize } = useProductChoice(product);
+  const canBuy = variant?.inStock === true;
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   useEffect(() => {
@@ -25,6 +28,16 @@ export function QuickView({
       document.body.style.overflow = "";
     };
   }, []);
+  // Hộp xem nhanh không có ô nhập tên và số in, nên hai giá trị này để trống
+  async function handleAddToBag() {
+    if (!variant) return;
+    const success = await addToBag(
+      { variantId: variant.id, customName: "", customNumber: "" },
+      quantity,
+    );
+    setAdded(success);
+  }
+
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={close}>
       <div
@@ -47,27 +60,16 @@ export function QuickView({
           <p>
             {product.club} · {product.season}
           </p>
-          <strong>${product.price}</strong>
-          <div className={`stock-line ${product.stock ? "" : "out"}`}>
-            <i /> {product.stock ? "IN STOCK" : "OUT OF STOCK"}
+          <strong>{formatPrice(variant?.price ?? product.price)}</strong>
+          <div className={`stock-line ${canBuy ? "" : "out"}`}>
+            <i /> {canBuy ? "IN STOCK" : "OUT OF STOCK"}
           </div>
-          <div className="choice">
-            <div>
-              <b>VERSION</b>
-              <span>{version}</span>
-            </div>
-            <div className="segmented">
-              {(["FAN", "PLAYER", "RETRO"] as Product["version"][]).map((item) => (
-                <button
-                  key={item}
-                  className={version === item ? "active" : ""}
-                  onClick={() => setVersion(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </div>
+          <VersionPicker
+            title="VERSION"
+            versions={product.versions}
+            value={version}
+            onChange={changeVersion}
+          />
           <div className="choice">
             <div>
               <b>SIZE</b>
@@ -77,7 +79,7 @@ export function QuickView({
               {["S", "M", "L", "XL", "XXL"].map((item) => (
                 <button
                   key={item}
-                  disabled={!product.sizes.includes(item)}
+                  disabled={!availableSizes.includes(item)}
                   className={size === item ? "active" : ""}
                   onClick={() => setSize(item)}
                 >
@@ -90,17 +92,14 @@ export function QuickView({
             <QuantityStepper
               value={quantity}
               onDecrease={() => setQuantity(Math.max(1, quantity - 1))}
-              onIncrease={() => setQuantity(quantity + 1)}
+              onIncrease={() => setQuantity(Math.min(10, quantity + 1))}
             />
             <button
               className="btn red-btn"
-              disabled={!product.stock}
-              onClick={() => {
-                Array.from({ length: quantity }).forEach(() => addToBag(product));
-                setAdded(true);
-              }}
+              disabled={!canBuy}
+              onClick={() => void handleAddToBag()}
             >
-              {!product.stock ? "OUT OF STOCK" : added ? "ADDED TO BAG" : "ADD TO BAG"}
+              {!canBuy ? "OUT OF STOCK" : added ? "ADDED TO BAG" : "ADD TO BAG"}
               <Icon name={added ? "check" : "bag"} />
             </button>
           </div>

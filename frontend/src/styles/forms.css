@@ -1,0 +1,17 @@
+/* Dòng báo lỗi dưới ô nhập, dùng ở đăng nhập, thanh toán, hồ sơ */
+.field {
+  min-width: 0;
+}
+.field-error {
+  display: block;
+  margin: -3px 0 12px;
+  color: var(--red);
+  font-size: 10px;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.social + .field-error {
+  margin: 12px 0 0;
+  text-align: center;
+}

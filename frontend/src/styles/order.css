@@ -1,0 +1,125 @@
+/* Đơn hàng: dòng trong danh sách, trang chi tiết, chuyển khoản, đánh giá */
+.order-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border-top: 1px solid #ddd;
+}
+.order-link h3,
+.order-line h3 {
+  margin: 0 0 6px;
+  font: 800 20px "Barlow Condensed";
+}
+.order-link p,
+.order-line p {
+  margin: 0;
+  color: #666;
+  font-size: 12px;
+}
+.order-link > div:last-child {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  font-size: 12px;
+}
+.order-page {
+  max-width: 900px;
+  margin: 0 auto;
+}
+/* Mã đơn dài nên chữ nhỏ hơn tiêu đề các trang khác */
+.order-page h1 {
+  font-size: clamp(34px, 6vw, 72px);
+  letter-spacing: 0;
+}
+.order-meta {
+  margin: 0 0 30px;
+  font-size: 13px;
+}
+.order-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border-top: 1px solid #ddd;
+}
+.order-total {
+  padding: 20px 0;
+  border-top: 2px solid #111;
+  font-size: 13px;
+  text-align: right;
+}
+.order-total p {
+  margin: 0 0 6px;
+}
+.order-total h2 {
+  margin: 0;
+  font: 800 28px "Barlow Condensed";
+}
+.order-page > .btn {
+  margin-top: 20px;
+}
+.bank-payment {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  margin-bottom: 30px;
+  padding: 24px;
+  background: #f3f3f1;
+  font-size: 13px;
+}
+.bank-payment img {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+  background: #fff;
+}
+.bank-payment h2,
+.reviews h2 {
+  margin: 0 0 14px;
+  font: 800 28px "Barlow Condensed";
+}
+.review-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.review-form select,
+.review-form input {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #ccc;
+  background: #fff;
+  font-size: 12px;
+}
+
+.review-form button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  background: #111;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.reviews {
+  padding: 50px 5vw;
+}
+.reviews article {
+  padding: 18px 0;
+  border-top: 1px solid #ddd;
+  font-size: 13px;
+}
+.reviews article b {
+  color: var(--red);
+}
+.reviews article small {
+  color: #666;
+}
+@media (max-width: 800px) {
+  .bank-payment {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

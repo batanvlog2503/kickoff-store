@@ -1,37 +1,36 @@
-// Logic tìm, lọc, sắp xếp (không dính tới giao diện).
-// Khi nối API, phần này chuyển sang cho backend làm.
-import type { Product } from '../../types/product.ts'
+// Logic tìm, lọc, sắp xếp (không dính tới giao diện)
+import type { Product, Version } from '../../types/product.ts'
 
 export function matchesKeyword(product: Product, keyword: string) {
-  return `${product.name} ${product.club} ${product.player || ""} ${product.season}`
+  return `${product.name} ${product.club} ${product.season}`
     .toLowerCase()
-    .includes(keyword.toLowerCase())
+    .includes(keyword.trim().toLowerCase())
 }
 
-const matchesFilter = (product: Product, key: string, values: string[]) => {
-  if (!values.length) return true;
-  if (key === "category") return values.includes(product.category);
-  if (key === "club")
-    return values.some((value) =>
-      value === "Other Clubs"
-        ? !["Manchester United", "Real Madrid", "Barcelona", "Liverpool", "Arsenal", "PSG"].some(
-            (club) => product.club.includes(club),
-          )
-        : product.club.includes(value),
-    );
-  if (key === "season")
-    return values.some((value) =>
-      value === "Historical Seasons"
-        ? product.version === "RETRO" || /19|200/.test(product.season)
-        : product.season.includes(value),
-    );
-  if (key === "kit") return values.includes(product.kit);
-  if (key === "version") return values.some((value) => value.startsWith(product.version));
-  if (key === "size") return values.some((value) => product.sizes.includes(value));
-  if (key === "availability")
-    return values.some((value) => (value === "In Stock" ? product.stock : !product.stock));
-  return true;
-};
+// Áo có khớp MỘT giá trị của một nhóm lọc không
+function matchesValue(product: Product, key: string, value: string) {
+  switch (key) {
+    case 'category':
+      if (value === 'Retro Jerseys') return product.isRetro
+      // Áo nào cũng in được tên và số ở trang chi tiết
+      if (value === 'Custom Jerseys') return true
+      return product.category === value
+    case 'club':
+      return product.club === value
+    case 'season':
+      return value === 'Historical Seasons' ? product.isRetro : product.season === value
+    case 'kit':
+      return product.kit === value
+    case 'version':
+      return product.versions.includes(value as Version)
+    case 'size':
+      return product.variants.some((variant) => variant.size === value && variant.inStock)
+    case 'availability':
+      return product.stock === (value === 'In Stock')
+    default:
+      return true
+  }
+}
 
 export function filterProducts(
   products: Product[],
@@ -45,19 +44,19 @@ export function filterProducts(
 ) {
   const { query, minPrice, maxPrice, selected, sort } = options
 
-  return products
-    .filter(
-      (product) =>
-        matchesKeyword(product, query) &&
-        product.price >= minPrice &&
-        product.price <= maxPrice &&
-        Object.entries(selected).every(([key, values]) => matchesFilter(product, key, values)),
+  const results = products.filter((product) => {
+    if (!matchesKeyword(product, query)) return false
+    if (product.price < minPrice || product.price > maxPrice) return false
+
+    // Trong một nhóm: khớp một giá trị là đủ. Giữa các nhóm: phải khớp tất cả
+    return Object.entries(selected).every(
+      ([key, values]) =>
+        values.length === 0 || values.some((value) => matchesValue(product, key, value)),
     )
-    .sort((a, b) => {
-      if (sort === "Price: Low to High") return a.price - b.price
-      if (sort === "Price: High to Low") return b.price - a.price
-      if (sort === "Newest Arrivals") return Number(b.newest) - Number(a.newest)
-      if (sort === "Best Selling") return b.sold - a.sold
-      return Number(Boolean(b.tag)) - Number(Boolean(a.tag))
-    })
+  })
+
+  if (sort === 'Price: Low to High') return results.sort((a, b) => a.price - b.price)
+  if (sort === 'Price: High to Low') return results.sort((a, b) => b.price - a.price)
+  if (sort === 'Newest Arrivals') return results.sort((a, b) => b.releaseYear - a.releaseYear)
+  return results // Featured: giữ thứ tự của backend
 }

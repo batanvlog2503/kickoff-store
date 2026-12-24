@@ -1,8 +1,17 @@
 // Chân trang
-import type { Page } from '../../types/navigation.ts'
-import { Icon } from '../common/Icon.tsx'
+import { useNavigate } from 'react-router'
+import { NewsletterForm } from './NewsletterForm.tsx'
 
-export function Footer({ go }: { go: (p: Page) => void }) {
+const shopLinks = [
+  { label: 'New arrivals', path: '/shop?sort=Newest+Arrivals' },
+  { label: 'Club jerseys', path: '/shop?category=Club+Jerseys' },
+  { label: 'National teams', path: '/shop?category=National+Teams' },
+  { label: 'Retro', path: '/shop?category=Retro+Jerseys' },
+]
+
+export function Footer({ openSizeGuide }: { openSizeGuide: () => void }) {
+  const navigate = useNavigate()
+
   return (
     <footer>
       <div className="footer-top">
@@ -23,34 +32,26 @@ export function Footer({ go }: { go: (p: Page) => void }) {
         </div>
         <div>
           <h4>SHOP</h4>
-          <button onClick={() => go("shop")}>New arrivals</button>
-          <button onClick={() => go("shop")}>Club jerseys</button>
-          <button onClick={() => go("shop")}>National teams</button>
-          <button onClick={() => go("shop")}>Retro</button>
+          {shopLinks.map((link) => (
+            <button key={link.label} onClick={() => navigate(link.path)}>
+              {link.label}
+            </button>
+          ))}
         </div>
         <div>
           <h4>HELP</h4>
-          <button>Delivery & returns</button>
-          <button>Size guide</button>
-          <button>Contact us</button>
-          <button>FAQs</button>
+          <button onClick={() => navigate('/info/delivery')}>Delivery & returns</button>
+          <button onClick={openSizeGuide}>Size guide</button>
+          <button onClick={() => navigate('/info/contact')}>Contact us</button>
+          <button onClick={() => navigate('/info/faqs')}>FAQs</button>
         </div>
-        <div className="newsletter">
-          <h4>GET 10% OFF YOUR FIRST ORDER</h4>
-          <p>Join our community for first access and football stories.</p>
-          <div>
-            <input placeholder="Email address" />
-            <button aria-label="Subscribe">
-              <Icon name="arrow" />
-            </button>
-          </div>
-        </div>
+        <NewsletterForm />
       </div>
       <div className="footer-bottom">
-        <span>© 2025 KICKOFF STORE</span>
-        <span>VIETNAM / USD</span>
+        <span>© 2026 KICKOFF STORE</span>
+        <span>VIETNAM / VND</span>
         <span>PRIVACY · TERMS</span>
       </div>
     </footer>
-  );
+  )
 }

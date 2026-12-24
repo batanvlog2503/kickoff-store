@@ -1,12 +1,12 @@
-// Lưới tất cả sản phẩm
+// Lưới 16 sản phẩm tiếp theo, xem đủ thì sang trang cửa hàng
 import { Icon } from '../../components/common/Icon.tsx'
 import { ProductCard } from '../../components/product/ProductCard.tsx'
-import { products } from '../../mocks/products.ts'
 import type { Page } from '../../types/navigation.ts'
 import type { Product } from '../../types/product.ts'
 
 export function DiscoverySection({
   go,
+  products,
   openProduct,
   wishlist,
   toggleWish,
@@ -14,9 +14,10 @@ export function DiscoverySection({
   addToBag,
 }: {
   go: (p: Page) => void
+  products: Product[]
   openProduct: (p: Product) => void
-  wishlist: number[]
-  toggleWish: (id: number) => void
+  wishlist: string[]
+  toggleWish: (id: string) => void
   quickView: (p: Product) => void
   addToBag: (p: Product) => void
 }) {
@@ -28,7 +29,7 @@ export function DiscoverySection({
         <p>Explore jerseys from clubs, national teams and football legends.</p>
       </div>
       <div className="product-grid discovery-grid">
-        {products.map((p) => (
+        {products.slice(4, 20).map((p) => (
           <ProductCard
             key={p.id}
             product={p}

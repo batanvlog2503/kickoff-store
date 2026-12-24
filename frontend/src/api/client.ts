@@ -1,6 +1,7 @@
 import { API_URL } from '../config/env.ts'
 import { ApiError } from './errors.ts'
 import type { FieldErrors } from './errors.ts'
+import { getAccessToken, refreshSession } from './session.ts'
 
 // Khuôn response chung của backend (common/api-response.ts)
 type ApiResponse<T> = {
@@ -11,22 +12,36 @@ type ApiResponse<T> = {
   message: string
 }
 
-// Hàm gọi API chung: thành công thì trả về data, thất bại thì ném ApiError
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const options: RequestInit = { method, credentials: 'include', signal }
-  if (body !== undefined) {
-    options.headers = { 'Content-Type': 'application/json' }
+// Gửi một request, tự kèm access token nếu đã đăng nhập
+async function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
+  const headers: Record<string, string> = {}
+  const token = getAccessToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const options: RequestInit = { method, credentials: 'include', signal, headers }
+  if (body instanceof FormData) {
+    // Gửi file: trình duyệt tự đặt Content-Type
+    options.body = body
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
     options.body = JSON.stringify(body)
   }
 
-  // Bước 1: gửi request
-  let response: Response
   try {
-    response = await fetch(`${API_URL}/v1/api${path}`, options)
+    return await fetch(`${API_URL}/v1/api${path}`, options)
   } catch (error) {
     // Request bị hủy chủ động thì giữ nguyên, không coi là lỗi mạng
     if (signal?.aborted) throw error
     throw new ApiError(0, 'Không kết nối được máy chủ, vui lòng kiểm tra mạng.')
+  }
+}
+
+// Hàm gọi API chung: thành công thì trả về data, thất bại thì ném ApiError
+async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  // Bước 1: gửi request. Token hết hạn (401) thì làm mới rồi gửi lại đúng một lần
+  let response = await send(method, path, body, signal)
+  if (response.status === 401 && getAccessToken() && (await refreshSession())) {
+    response = await send(method, path, body, signal)
   }
 
   // Bước 2: đọc JSON

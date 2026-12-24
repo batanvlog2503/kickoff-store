@@ -1,0 +1,55 @@
+// Đặt mật khẩu mới. Người dùng tới đây từ link trong email: /reset-password?token=...
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { resetPassword } from '../../api/auth.ts'
+import { getError } from '../../api/errors.ts'
+import { FormField } from '../../components/common/FormField.tsx'
+import { AuthLayout } from './AuthLayout.tsx'
+
+export function ResetPasswordPage() {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') ?? ''
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (password.length < 8) {
+      setError('Use at least 8 characters')
+      return
+    }
+    try {
+      await resetPassword(token, password)
+      setDone(true)
+    } catch (failure) {
+      setError(getError(failure).message)
+    }
+  }
+
+  return (
+    <AuthLayout
+      title="NEW PASSWORD"
+      text={done ? 'Your password has been changed.' : 'Choose a new password for your account.'}
+    >
+      {done ? (
+        <p className="switch">
+          <Link to="/login">SIGN IN</Link>
+        </p>
+      ) : (
+        <form onSubmit={(event) => void handleSubmit(event)} noValidate>
+          <FormField
+            type="password"
+            placeholder="New password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+            error={error || undefined}
+          />
+          <button className="btn dark">CHANGE PASSWORD</button>
+        </form>
+      )}
+    </AuthLayout>
+  )
+}

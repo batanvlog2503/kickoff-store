@@ -10,6 +10,7 @@ import { TrendingSection } from './TrendingSection.tsx'
 
 export function HomePage({
   go,
+  products,
   openProduct,
   wishlist,
   toggleWish,
@@ -17,9 +18,10 @@ export function HomePage({
   addToBag,
 }: {
   go: (p: Page) => void
+  products: Product[]
   openProduct: (p: Product) => void
-  wishlist: number[]
-  toggleWish: (id: number) => void
+  wishlist: string[]
+  toggleWish: (id: string) => void
   quickView: (p: Product) => void
   addToBag: (p: Product) => void
 }) {
@@ -29,13 +31,20 @@ export function HomePage({
       <CollectionsSection go={go} />
       <DiscoverySection
         go={go}
+        products={products}
         openProduct={openProduct}
         wishlist={wishlist}
         toggleWish={toggleWish}
         quickView={quickView}
         addToBag={addToBag}
       />
-      <TrendingSection go={go} openProduct={openProduct} wishlist={wishlist} toggleWish={toggleWish} />
+      <TrendingSection
+        go={go}
+        products={products}
+        openProduct={openProduct}
+        wishlist={wishlist}
+        toggleWish={toggleWish}
+      />
       <StorySection />
       <ServiceStrip />
     </main>
