@@ -1,0 +1,135 @@
+# Giai đoạn 6: Phát triển
+
+## 1. Giai đoạn này là gì, vì sao cần
+
+Biến thiết kế thành code, **từng module một**, theo thứ tự nghiệp vụ. Thứ tự đến từ câu hỏi: *module này cần gì có trước?*
+
+```mermaid
+flowchart LR
+  U[users, auth] --> C[teams, seasons, competitions]
+  C --> K[kit-designs] --> P[products] --> V[variants, images]
+  V --> G[carts] --> O[orders]
+  U --> A[user-addresses] --> O
+  O --> PM[payments]
+  O --> RV[reviews]
+```
+
+Không thể làm đơn hàng trước giỏ hàng, vì đơn được tạo từ giỏ.
+
+### Các bước làm một module
+
+1. **Entity**: bảng có cột gì, ràng buộc gì.
+2. **DTO**: client được gửi gì, nhận lại gì.
+3. **Service**: quy tắc nghiệp vụ.
+4. **Controller**: đường dẫn, quyền.
+5. **Module**: nối lại, thêm vào `app.module.ts`.
+6. **Thử**: cả trường hợp đúng lẫn sai.
+
+## 2. Những gì đã làm trong giai đoạn này
+
+### 2.1. Phân quyền (FR-12, NFR-03)
+
+Trước đó, người lạ có thể xóa sản phẩm mà không cần đăng nhập. Giờ mỗi route thuộc một trong ba loại:
+
+| Loại | Khai báo | Ví dụ |
+|---|---|---|
+| Công khai | Không có guard | `GET /products` |
+| Cần đăng nhập | `@UseGuards(JwtAuthGuard)` | `GET /user-addresses` |
+| Chỉ admin | `@UseGuards(JwtAuthGuard, RolesGuard)` và `@Roles(UserRole.ADMIN)` | `POST /products` |
+
+Guard chạy từ trái sang phải: `JwtAuthGuard` xác định *bạn là ai* rồi `RolesGuard` mới xét *bạn được làm gì*. Đảo thứ tự thì `RolesGuard` không có `req.user` để đọc.
+
+### 2.2. Lỗ hổng tự phong admin
+
+Đây là lỗi thật từng có trong dự án, rất đáng học.
+
+```ts
+this.userRepository.create({ ...dto, email, passwordHash })
+```
+
+DTO không có trường `role`, nhưng kiểu TypeScript **biến mất khi chạy**. Client gửi thêm `"role": "ADMIN"` thì `...dto` chép luôn vào entity. Lỗi này tên là **mass assignment**.
+
+Cách sửa nằm ở `src/pipes/validation.pipe.ts`: bỏ mọi trường không khai báo trong DTO. Sửa ở pipe thì mọi route đều được bảo vệ, kể cả module viết sau này.
+
+> **Hệ quả cần nhớ:** trường trong DTO mà quên gắn decorator (`@IsString()`, `@IsOptional()`...) sẽ bị bỏ mất. Thấy dữ liệu gửi lên mà service không nhận được thì kiểm tra chỗ này trước.
+
+### 2.3. Không in mật khẩu ra console
+
+`auth.service.ts` từng in mật khẩu khi đăng nhập. Log thường được lưu và nhiều người đọc được, nên coi như lộ mật khẩu. Các dòng đó đã được xóa. Cần debug thì in `email` hoặc `user.id`, không in mật khẩu hay token.
+
+### 2.4. Sổ địa chỉ
+
+`userId` luôn lấy từ token, không lấy từ URL. Hàm `getMine` tìm theo **cả** `id` lẫn `userId`:
+
+```ts
+manager.findOne(UserAddress, { where: { id, userId } })
+```
+
+Nếu chỉ tìm theo `id`, khách đổi số trên URL là sửa được địa chỉ người khác. Lỗi này tên là **IDOR**.
+
+### 2.5. Thanh toán chuyển khoản
+
+| File | Việc |
+|---|---|
+| `entities/payment.entity.ts` | Khoản cần trả của một đơn |
+| `entities/payment-transaction.entity.ts` | Nhật ký giao dịch SePay gửi tới |
+| `guard/sepay.guard.ts` | Xác minh người gửi là SePay |
+| `modules/payments/payments.service.ts` | Đối chiếu tiền với đơn |
+
+**Webhook** là chiều ngược của API thông thường: dịch vụ khác chủ động gọi bạn khi có sự kiện.
+
+| Tình huống | Xử lý |
+|---|---|
+| Sai mã bí mật | 401, không đọc gì thêm |
+| Tiền ra | Ghi lại, bỏ qua |
+| Không có mã đơn, thiếu hoặc thừa tiền | Ghi lại, chờ admin xem |
+| Đơn đã hủy hoặc đã trả | Ghi lại, chờ admin xem |
+| Đúng mã, đúng số tiền | Đơn thành `PAID` |
+| SePay gửi lại lần nữa | `UNIQUE` chặn, vẫn trả thành công |
+
+Vì sao gửi trùng vẫn trả thành công? Vì nếu báo lỗi, SePay tưởng bạn chưa nhận được và tiếp tục gửi lại.
+
+**Việc bạn phải tự làm để nhận tiền thật:**
+1. Đăng ký tài khoản SePay và liên kết ngân hàng.
+2. Tạo webhook, chọn xác thực bằng API Key, địa chỉ `https://<backend>/v1/api/payments/webhooks/sepay`.
+3. Điền `BANK_NAME`, `BANK_ACCOUNT_NUMBER`, `SEPAY_API_KEY` vào `.env`.
+4. Chuyển thử một đơn giá trị nhỏ và xem `GET /v1/api/payments/admin/transactions`.
+
+SePay không gọi được vào `localhost`, nên bước này phải chờ có địa chỉ công khai ở giai đoạn 9. Code hiện mới được thử bằng webhook giả lập.
+
+### 2.6. Đánh giá
+
+Ba điều kiện: món hàng thuộc đơn của bạn, đơn đã `DELIVERED`, và chưa đánh giá món đó. Điều kiện cuối do `UNIQUE (order_item_id)` bảo đảm, nên bấm gửi hai lần cũng chỉ có một đánh giá.
+
+### 2.7. Thống kê cho admin
+
+`modules/dashboard` viết SQL trực tiếp, vì cộng dồn hàng nghìn đơn là việc database làm nhanh hơn nhiều so với tải hết về rồi cộng bằng JavaScript. Doanh thu chỉ tính đơn đã `PAID`.
+
+## 3. Vì sao làm theo cách này
+
+- **Vì sao chặn trùng bằng `UNIQUE` thay vì kiểm tra trước?** Hai request tới cùng lúc đều kiểm tra thấy "chưa có", rồi cả hai cùng thêm. Chỉ database chặn được chắc chắn.
+- **Vì sao không tự xác nhận khi khách chuyển thừa?** Thừa tiền thì phải hoàn lại. Đó là việc cần người quyết định.
+- **Vì sao chưa cấu hình `SEPAY_API_KEY` thì chặn hết?** Mặc định phải là đóng. Quên cấu hình thì hỏng tính năng, vẫn tốt hơn để ai cũng báo "đã trả tiền" được.
+
+## 4. Đã kiểm tra thế nào
+
+Chạy backend với một PostgreSQL tạm và gọi API như khách thật, gồm: chưa đăng nhập, khách thường vào chỗ của admin, đăng ký kèm `role: ADMIN`, sửa địa chỉ người khác, webhook sai mã, thiếu tiền, và ba webhook giống nhau tới cùng lúc. Tất cả đều cho kết quả đúng.
+
+Các bài kiểm tra này được viết thành test chính thức ở [giai đoạn 8](08-testing.md).
+
+## 5. Tự kiểm tra
+
+1. Thêm module `coupons`. Route nào công khai, route nào cho admin?
+2. Vì sao `@Get('me')` phải đứng trước `@Get(':id')`?
+3. Tắt `UNIQUE` ở `sepay_transaction_id` thì chuyện gì có thể xảy ra?
+
+<details>
+<summary>Gợi ý trả lời</summary>
+
+1. Kiểm tra mã giảm giá: cần đăng nhập. Tạo, sửa, xóa: chỉ admin.
+2. NestJS xét từ trên xuống. `:id` khớp mọi chữ, kể cả `me`.
+3. Một giao dịch bị ghi nhiều lần, sổ sách sai số tiền đã nhận.
+
+</details>
+
+Tiếp theo: [giai đoạn 7, nối frontend với backend](07-integration.md).

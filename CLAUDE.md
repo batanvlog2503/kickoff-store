@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository layout
 
-KickOff Store is a football-jersey shop. The NestJS API is in `backend/`; a React + Vite + TypeScript frontend is in `frontend/` (ported from a Figma Make design: all screens run on mock data in `src/mocks/`, not yet wired to the API; `src/api/` is kept for that; `npm run dev`, `build`, `lint`). The frontend runs on port 5173 to match the CORS origin `FRONTEND_URL`. Root-level `.txt` files are design docs written in Vietnamese and are the source of truth for planned scope:
+KickOff Store is a football-jersey shop. The NestJS API is in `backend/`; a React + Vite + TypeScript frontend is in `frontend/` (all screens use the API: page → hook → `src/api/*` → `client.ts`; `src/mocks/` only holds fixed page content; file map in `frontend/STRUCTURE.md`). The frontend runs on port 5173 to match the CORS origin `FRONTEND_URL`. Root-level `.txt` files are design docs written in Vietnamese and are the source of truth for planned scope:
 - `database.txt` / `mysql.txt`: the 22-table schema and the SQL for each table.
 - `apiEndpointRequirement.txt`: planned API surface.
 - `addPayment.txt`: SePay webhook payment design (`payments`, `payment_transactions`).
@@ -19,22 +19,22 @@ npm run build              # nest build (deletes dist first)
 npm run lint               # oxlint --type-aware src/ test/
 npm run format             # prettier
 npm test                   # vitest run (unit, **/*.spec.ts)
-npx vitest run src/modules/products/products.service.spec.ts   # single file
+npx vitest run src/pipes/validation.pipe.spec.ts   # single file
 npx vitest run -t "should be defined"                          # by test name
-npm run test:e2e           # vitest run --config vitest.config.e2e.ts (**/*.e2e-spec.ts)
+npm run test:e2e           # builds, then runs dist/ against in-memory PostgreSQL (PGlite); needs Redis, uses Redis db 15
 ```
 
-Local services needed: MySQL (see `.env.example` for `DATABASE_*`, `JWT_ACCESS_SECRET`, `MAIL_*`, `REDIS_*`) and Redis on `localhost:6379` (`docker run -d --name redis-kickoff -p 6379:6379 redis:7`).
+The database is PostgreSQL on Supabase (transaction pooler, port 6543; switched from MySQL, so `mysql.txt` keeps the old MySQL syntax). Settings are in `backend/.env` (see `.env.example` for `DATABASE_*`, `JWT_ACCESS_SECRET`, `MAIL_*`, `REDIS_*`) and Redis is needed on `localhost:6379` (`docker run -d --name redis-kickoff -p 6379:6379 redis:7`).
 
 ## Conventions that are easy to get wrong
 
 - **ESM**: relative imports must end in `.js` (`import { X } from './x.service.js'`), no `__dirname` (use `import.meta.dirname`), mocks are `vi.fn()` not `jest.fn()`.
-- **Bigint IDs are strings**: entity `id` columns are `bigint unsigned` typed as `string`.
-- **Entities live in `src/entities/*.entity.ts`**, not inside modules. Cross-entity relations use string names and `import type` (`@ManyToOne('Product', ...)`) to avoid circular imports. The `DATABASE` config uses `autoLoadEntities` plus `synchronize: true`, so entity edits change the schema directly and there are no migrations. Each entity ends with the intended SQL as a comment; keep the two in sync.
-- **Decimal columns** use `common/transformers/decimal.transformer.ts` (MySQL returns DECIMAL as string).
-- **Nullable text uniqueness**: columns that take part in a UNIQUE key use `''` instead of NULL (e.g. `product_variants.color`), because MySQL treats NULLs as distinct.
+- **Bigint IDs are strings**: entity `id` columns are `bigint` typed as `string`. PostgreSQL has no `unsigned`; use `@Check` when a number must not be negative, `timestamptz` for dates, and `ILIKE` for case-insensitive search.
+- **Entities live in `src/entities/*.entity.ts`**, not inside modules. Cross-entity relations use string names and `import type` (`@ManyToOne('Product', ...)`) to avoid circular imports. The `DATABASE` config uses `autoLoadEntities` plus `synchronize: true`, so entity edits change the Supabase schema directly and there are no migrations. New tables need `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`, otherwise Supabase's public API exposes them. Each entity ends with the intended SQL as a comment; keep the two in sync.
+- **Decimal columns** use `common/transformers/decimal.transformer.ts` (PostgreSQL returns DECIMAL as string).
+- **Nullable text uniqueness**: columns that take part in a UNIQUE key use `''` instead of NULL (e.g. `product_variants.color`), because PostgreSQL treats NULLs as distinct.
 - **Responses**: controllers return `ApiResponse.ok(data, message, HttpStatus.X)` / `ApiResponse.message(...)` from `common/api-response.ts`. Services return DTO instances built with `plainToInstance(Dto, entity, { excludeExtraneousValues: true })`, so every exposed field needs `@Expose()`.
-- **Validation**: the global pipe is the custom `src/pipes/validation.pipe.ts`, not Nest's. It validates but returns the original `value`, with no whitelist and no transform, so unknown body fields pass through to `Object.assign` in services.
+- **Validation**: the global pipe is the custom `src/pipes/validation.pipe.ts`, not Nest's. It drops top-level body fields that have no decorator in the DTO, but returns the original raw values (no type transform), so query numbers may still be strings.
 - **Errors**: services throw Nest HTTP exceptions; DB duplicate/FK errors are mapped with `isDuplicateError` / `isReferencedError` from `common/utils/db-error.util.ts`. `AllExceptionsFilter` formats the output.
 - **Route prefix** is hard-coded per controller as `v1/api/<resource>`. Declare static routes (`admin`, `slug/:slug`) before `:id` or they get swallowed.
 - **Files are Vietnamese-commented**; user-facing messages are Vietnamese.
@@ -55,9 +55,12 @@ Local services needed: MySQL (see `.env.example` for `DATABASE_*`, `JWT_ACCESS_S
 
 ## Current state and known gaps (verify before relying on these)
 
-- `product-variants` and `product-images` controllers import guard/decorator paths that do not exist (`../auth/guards/...`, `../../common/guards/...`, `../../common/decorators/...`), so the build is broken until they point to the files above.
-- Most admin routes (teams, competitions, seasons, kit-*, products, users, user-addresses) currently have no guard; the product guards are commented out.
-- Not started: payments + SePay webhook, reviews, custom designs, AI try-on, dashboard, `inventory_movements`.
-- All `*.spec.ts` files are generated "should be defined" stubs and mostly will not compile their DI graph; `test/app.e2e-spec.ts` is still the Nest hello-world sample.
-- `app.module.ts` hard-codes `redis://localhost:6379` for the cache, ignoring `REDIS_HOST`.
+- `docs/` holds one Vietnamese lesson per project phase (index: `docs/README.md`); update the matching file when a phase changes.
+- Admin routes use guards. New accounts are `CUSTOMER`; promote one with `npm run make-admin -- <email>`. `npm run seed` loads 100 sample products (images are SVGs drawn by `scripts/seed/jersey.mjs`), and `npm run db:rls` enables RLS on new tables.
+- SePay webhook (`POST /v1/api/payments/webhooks/sepay`, guarded by `SEPAY_API_KEY`) has only been tested with simulated requests.
+- Not started: custom designs, AI try-on, coupons, login rate limit, migrations, `inventory_movements`.
+- Deployment files (`docker-compose.prod.yml`, both Dockerfiles, `frontend/Caddyfile`) were tried locally only; nothing is deployed. Image URLs are stored absolute, so run `npm run fix-image-url` after changing `APP_URL`.
+- The frontend loads every active product once and filters in the browser.
+- Unit tests (`src/**/*.spec.ts`) cover guards, pipe, utils and order transitions; order, payment, security and upload flows are covered in `test/*.e2e-spec.ts`.
+- Redis address comes from `REDIS_URL`, else `REDIS_HOST`/`REDIS_PORT` (`common/utils/redis.util.ts`). `DATABASE_SYNC=false` turns off `synchronize`.
 - Planned order rules from `database.txt`: `order_items` stores snapshots (name, size, SKU, price); order creation must check and decrement stock in one transaction; never delete products with order history, archive them instead. For payments, mark paid only after verifying the SePay webhook (amount, payment code, unique `sepay_transaction_id`), never because the frontend says so.
