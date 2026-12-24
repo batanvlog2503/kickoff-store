@@ -1,0 +1,24 @@
+# {$DOMAIN} lấy từ biến môi trường. Tên miền thật thì Caddy tự xin và gia hạn HTTPS
+{$DOMAIN} {
+	encode gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# API và ảnh: chuyển cho backend
+	@backend path /v1/api/* /uploads/*
+	handle @backend {
+		reverse_proxy backend:3000
+	}
+
+	# Còn lại là trang web. try_files: F5 ở /shop vẫn mở được,
+	# vì /shop không phải file thật mà do React Router xử lý
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,46 @@
+# Chạy cả hệ thống trên máy chủ. Database vẫn nằm ở Supabase.
+# Lệnh: docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+name: kickoff-prod
+
+services:
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: https://${DOMAIN}
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports: # chỉ có web mở ra Internet
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data # giữ chứng chỉ HTTPS, mất là phải xin lại
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file: .env.production
+    environment:
+      PORT: 3000
+      APP_URL: https://${DOMAIN}
+      FRONTEND_URL: https://${DOMAIN}
+      REDIS_URL: redis://redis:6379 # "redis" là tên service bên dưới
+    volumes:
+      - uploads:/app/uploads # ảnh nằm ngoài container, build lại không mất
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: redis-server --appendonly yes # ghi xuống đĩa, khởi động lại khách vẫn còn đăng nhập
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  uploads:
+  redis-data:
