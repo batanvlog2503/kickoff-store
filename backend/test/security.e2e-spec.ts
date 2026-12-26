@@ -50,6 +50,15 @@ describe('Bảo mật', () => {
     expect(result.data).not.toHaveProperty('passwordHash');
   });
 
+  it('đăng nhập Google: thiếu mã thì 400, mã giả thì 401', async () => {
+    const missing = await call('POST', '/auth/google', { body: {} });
+    expect(missing.status).toBe(400);
+    const fake = await call('POST', '/auth/google', {
+      body: { credential: 'ma.gia.mao' },
+    });
+    expect(fake.status).toBe(401);
+  });
+
   it('sai email và sai mật khẩu trả về giống hệt nhau', async () => {
     const wrongEmail = await call('POST', '/auth/login', {
       body: { email: 'khong-co@example.com', password: PASSWORD },

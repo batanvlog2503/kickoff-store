@@ -36,6 +36,7 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 |---|---|---|
 | `POST /users` | — | Đăng ký `{ fullName, email, password }` |
 | `POST /auth/login` | — | Trả `accessToken`, `csrfToken`, đặt cookie |
+| `POST /auth/google` | — | `{ credential }`, trả về như `/auth/login` |
 | `POST /auth/refresh` | Cookie và header `x-csrf-token` | Xin token mới |
 | `POST /auth/logout` | Khách | Thu hồi phiên |
 | `POST /auth/forgot-password` | — | Gửi mail `{ email }` |

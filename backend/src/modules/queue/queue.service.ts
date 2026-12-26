@@ -11,6 +11,19 @@ export class QueueService {
   constructor(@InjectQueue('emails') private readonly emailQueue: Queue) {}
 
 
+  // Báo cho chủ tài khoản. Thư được gửi ở phía sau nên khách không phải chờ,
+  // máy chủ mail lỗi thì vẫn đăng nhập được. Lỗi thì thử lại, tối đa 3 lần
+  async sendAccountMail<T>(
+    jobName: 'send-welcome-mail' | 'send-login-mail',
+    data: T,
+  ) {
+    await this.addJob(jobName, data, {
+      attempts: 3,
+      backoff: 10_000,
+      removeOnComplete: true,
+    });
+  }
+
 // hàm dùng chnung để thêm một công việc
 // jobName: tên công việc. Worker dựa vào tên này để biết xử lí như thế nào
 // data :  dữ liệu đi kèm job (email, token), <T> là generateDeviceId

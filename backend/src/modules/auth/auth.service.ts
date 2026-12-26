@@ -38,9 +38,13 @@ import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes } from 'crypto';
 import { AuthRequest } from './dto/auth.request.js';
+import { getDeviceName } from '../../common/utils/device.util.js';
+import { QueueService } from '../queue/queue.service.js';
+import { GoogleAuthService } from './google-auth.service.js';
 import { ExceptionsHandler } from '@nestjs/core/exceptions/exceptions-handler.js';
 
 const MAX_SESSION_PER_USER = 5;
+const NEW_ACCOUNT_MS = 60 * 1000; // tài khoản tạo chưa tới 1 phút là tài khoản mới
 
 const REFRESH_TOKEN_COOKIE_NAME = 'kickoff_refresh_token';
 const PASSWORD_RESET_MAX_ATTEMPTS = 3; // số lần đăng nhập tối đa trong 1 khoảng REFRESH_TOKEN_TIME_TO_LIVE
@@ -56,6 +60,8 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly googleAuthService: GoogleAuthService,
+    private readonly queueService: QueueService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
@@ -76,12 +82,71 @@ export class AuthService {
 
     return await this.createAuthContext(authRequest, request)
       .then((context) => this.validateUser(context))
-      .then((context) => this.revokeExistingDeviceSession(context))
+      .then((context) => this.openSession(context, response));
+  }
+
+  // Đăng nhập bằng Google: chỉ khác bước xác định người dùng,
+  // các bước tạo phiên giống hệt đăng nhập bằng mật khẩu
+  async authenticateWithGoogle(
+    credential: string,
+    request: Request,
+    response: Response,
+  ): Promise<ILoginResponse> {
+    // 1. Hỏi Google xem mã có thật không, rồi tìm hoặc tạo tài khoản
+    const profile = await this.googleAuthService.getProfile(credential);
+    const { user, justLinked, justCreated } =
+      await this.googleAuthService.findOrCreateUser(profile);
+
+    // 2. Vừa nối tài khoản cũ với Google thì đăng xuất mọi thiết bị đang dùng mật khẩu cũ
+    if (justLinked) await this.revokeAllSessions(user.id);
+
+    // 3. Tài khoản mới thì gửi thư chào mừng
+    if (justCreated) {
+      await this.queueService.sendAccountMail('send-welcome-mail', {
+        email: user.email,
+      });
+    }
+
+    // 4. Tạo phiên đăng nhập
+    const context = await this.createAuthContext(
+      { email: user.email, password: '' },
+      request,
+    );
+    this.setContextUser(context, user);
+    return this.openSession(context, response);
+  }
+
+  // Từ bước 2 tới bước 7, dùng chung cho mọi cách đăng nhập
+  private openSession(
+    context: ITokenContext,
+    response: Response,
+  ): Promise<ILoginResponse> {
+    return this.revokeExistingDeviceSession(context)
       .then((context) => this.generateAccessToken(context))
       .then((context) => this.generateRefreshToken(context))
       .then((context) => this.generateCsrfToken(context))
       .then((context) => this.saveSession(context))
+      .then((context) => this.sendLoginMail(context))
       .then((context) => this.authResponse(context, response));
+  }
+
+  // Báo qua email là vừa có đăng nhập
+  private async sendLoginMail(context: ITokenContext): Promise<ITokenContext> {
+    const { user, request } = context;
+    if (!user) return context;
+
+    // Đăng ký xong web tự đăng nhập luôn. Thư chào mừng là đủ, không gửi thêm
+    const accountAge = Date.now() - user.createdAt.getTime();
+    if (accountAge < NEW_ACCOUNT_MS) return context;
+
+    await this.queueService.sendAccountMail('send-login-mail', {
+      email: user.email,
+      device: getDeviceName(request?.headers['user-agent']),
+      time: new Date().toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+      }),
+    });
+    return context;
   }
 
   //B1 tạo context
@@ -115,11 +180,23 @@ export class AuthService {
     // Báo "không có email này" thì người lạ dò được email nào có tài khoản
     const user = await this.findUserOrNull(email);
     const isPasswordValid =
-      user !== null && (await bcrypt.compare(password, user.passwordHash));
+      user !== null && (await this.checkPassword(password, user));
     if (!isPasswordValid) {
       throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
     }
 
+    this.setContextUser(context, user);
+    return context;
+  }
+
+  // Tài khoản chỉ dùng Google thì không có mật khẩu, nhập gì cũng là sai
+  private async checkPassword(password: string, user: User): Promise<boolean> {
+    if (!user.passwordHash) return false;
+    return bcrypt.compare(password, user.passwordHash);
+  }
+
+  // Ghi người dùng vào context, tài khoản bị khóa thì dừng lại
+  private setContextUser(context: ITokenContext, user: User): void {
     if (user.status !== UserStatus.ACTIVE) {
       throw new ForbiddenException('Tài khoản đã bị khóa hoặc chưa kích hoạt');
     }
@@ -130,8 +207,6 @@ export class AuthService {
     context.user = savedUser;
 
     context.role = user.role;
-
-    return context;
   }
 
   // findByEmail ném lỗi 404 khi không có email, ở đây đổi thành null
@@ -401,7 +476,7 @@ export class AuthService {
       return null;
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    const isPasswordValid = await this.checkPassword(password, user);
 
     if (!isPasswordValid) {
       throw new BadRequestException('Mật khẩu hoặc email không đúng');

@@ -10,11 +10,13 @@ import { User } from '../../entities/user.entity.js';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { plainToInstance } from 'class-transformer';
+import { QueueService } from '../queue/queue.service.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
+    private readonly queueService: QueueService,
   ) {}
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
@@ -34,6 +36,7 @@ export class UsersService {
     });
 
     const savedUser = await this.userRepository.save(user);
+    await this.queueService.sendAccountMail('send-welcome-mail', { email });
 
     return plainToInstance(UserResponseDto, savedUser, {
       excludeExtraneousValues: true,

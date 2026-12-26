@@ -132,6 +132,22 @@ So với `database.txt`: bỏ `base_product_id`, `preview_asset_id`, `status` v�
 
 `guard/login-throttler.guard.ts`: mỗi cặp IP và email được thử 10 lần một phút, quá thì nhận lỗi 429. Bộ đếm nằm trong RAM của backend, nên chạy nhiều máy chủ thì phải chuyển nó sang Redis.
 
+### 2.11. Đăng nhập bằng Google
+
+1. Khách bấm nút Google (`GoogleButton.tsx`) và chọn tài khoản. Google trả cho trình duyệt một mã gọi là **ID token**.
+2. Trình duyệt gửi mã đó tới `POST /auth/google`.
+3. `google-auth.service.ts` kiểm tra mã: đúng chữ ký của Google, còn hạn, cấp cho đúng `GOOGLE_CLIENT_ID`, email đã xác minh.
+4. Tìm tài khoản theo `google_id`, rồi theo email, chưa có thì tạo khách mới.
+5. Tạo phiên như đăng nhập thường (`openSession` trong `auth.service.ts`).
+
+Cách này không cần Client Secret.
+
+**Tài khoản mật khẩu có cùng email:** lần đầu vào bằng Google thì mật khẩu cũ bị xóa và mọi thiết bị bị đăng xuất. Web chưa xác minh email lúc đăng ký, nên người lạ có thể đã đăng ký trước bằng email của người khác. Giữ mật khẩu cũ thì họ vào chung tài khoản được. Muốn có lại mật khẩu thì dùng "Quên mật khẩu".
+
+### 2.12. Thư báo tài khoản
+
+Tạo tài khoản thì gửi thư chào mừng, mỗi lần đăng nhập thì gửi thư báo thời gian và thiết bị. Thư đi qua hàng đợi `emails`, nên máy chủ mail chậm hay lỗi cũng không làm hỏng việc đăng nhập.
+
 ## 3. Vì sao làm theo cách này
 
 - **Vì sao chặn trùng bằng `UNIQUE` thay vì kiểm tra trước?** Hai request tới cùng lúc đều kiểm tra thấy "chưa có", rồi cả hai cùng thêm. Chỉ database chặn được chắc chắn.

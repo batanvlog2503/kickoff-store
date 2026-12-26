@@ -19,6 +19,7 @@ import { LoginThrottlerGuard } from '../../guard/login-throttler.guard.js';
 import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { ForgotPasswordRequest } from './dto/forgot-password.request.js';
+import { GoogleLoginRequest } from './dto/google-login.request.js';
 import { ResetPasswordRequest } from './dto/reset-password.request.js';
 @Controller('v1/api/auth')
 export class AuthController {
@@ -37,6 +38,24 @@ export class AuthController {
   ): Promise<TApiResponse<ILoginResponse>> {
     const result = await this.authService.authenticate(
       authRequest,
+      request,
+      response,
+    );
+
+    return ApiResponse.ok(result, 'Đăng nhập thành công', HttpStatus.OK);
+  }
+
+  // Trình duyệt gửi mã đăng nhập mà Google vừa cấp
+  @Post('google')
+  @UseGuards(LoginThrottlerGuard)
+  @HttpCode(HttpStatus.OK)
+  async loginWithGoogle(
+    @Body(new ValidationPipe()) dto: GoogleLoginRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<TApiResponse<ILoginResponse>> {
+    const result = await this.authService.authenticateWithGoogle(
+      dto.credential,
       request,
       response,
     );

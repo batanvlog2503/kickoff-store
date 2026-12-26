@@ -7,6 +7,8 @@ COPY . .
 # Vite ghi địa chỉ backend thẳng vào file JS lúc build, nên phải có ngay ở bước này
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_GOOGLE_CLIENT_ID
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 # Giai đoạn 2: Caddy phát file tĩnh, tự xin HTTPS và chuyển /v1/api cho backend

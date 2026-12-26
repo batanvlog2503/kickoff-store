@@ -8,6 +8,7 @@ import { PageMessage } from '../../components/common/PageMessage.tsx'
 import type { useAuth } from '../../hooks/useAuth.ts'
 import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
+import { GoogleButton } from './GoogleButton.tsx'
 import { validateAuth } from './validateAuth.ts'
 import type { AuthErrors, AuthForm } from './validateAuth.ts'
 
@@ -68,6 +69,18 @@ export function LoginPage({ auth }: { auth: ReturnType<typeof useAuth> }) {
     }
   }
 
+  // Khách vừa chọn xong tài khoản Google
+  async function handleGoogle(credential: string) {
+    setSending(true)
+    setMessage('')
+    try {
+      await auth.signInWithGoogle(credential)
+    } catch (failure) {
+      setMessage(getError(failure).message)
+      setSending(false)
+    }
+  }
+
   return (
     <AuthLayout
       title={register ? 'CREATE ACCOUNT' : 'WELCOME BACK'}
@@ -122,6 +135,10 @@ export function LoginPage({ auth }: { auth: ReturnType<typeof useAuth> }) {
           <Icon name="arrow" />
         </button>
       </form>
+      <GoogleButton
+        register={register}
+        onSuccess={(credential) => void handleGoogle(credential)}
+      />
       <p className="switch">
         {register ? 'Already a member?' : 'Not a member yet?'}{' '}
         <button onClick={switchMode}>{register ? 'SIGN IN' : 'JOIN US'}</button>

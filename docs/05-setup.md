@@ -36,6 +36,7 @@ Chép `backend/src/.env.example` thành `backend/.env` rồi điền giá trị 
 | `DATABASE_*` | Supabase → Connect → Transaction pooler |
 | `JWT_ACCESS_SECRET` | Tự sinh chuỗi ngẫu nhiên dài, xem lệnh dưới |
 | `MAIL_*` | Gmail → App password (không phải mật khẩu Gmail) |
+| `GOOGLE_CLIENT_ID` | Google Cloud → Google Auth Platform → Clients. Điền cùng mã vào `VITE_GOOGLE_CLIENT_ID` của frontend |
 | `BANK_*`, `SEPAY_API_KEY` | Cần khi nhận chuyển khoản, xem [giai đoạn 6](06-development.md) |
 
 ```bash

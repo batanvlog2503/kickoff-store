@@ -141,14 +141,20 @@
   align-items: center;
   gap: 15px;
   justify-content: center;
-  color: #aaa;
-  font-size: 9px;
-  margin: 25px 0;
+  color: #666;
+  font-size: 12px;
+  margin: 22px 0;
 }
 .or i {
   height: 1px;
   background: #ddd;
   flex: 1;
+}
+/* Giữ sẵn chỗ để trang không giật khi nút Google hiện ra */
+.google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
 }
 .social {
   width: 100%;

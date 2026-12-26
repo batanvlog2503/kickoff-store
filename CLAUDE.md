@@ -62,6 +62,8 @@ The database is PostgreSQL on Supabase (transaction pooler, port 6543; switched 
 - Custom designs (`modules/custom-designs`): only colors/pattern are stored, no image; the frontend draws them (`JerseyPreview.tsx`). Cart rows reference the design (`custom_design_id`, `'0'` = none), order rows keep a copy in `order_items.design`. Price and stock come from the seeded product whose variants are all `CUSTOM`.
 - TypeORM `synchronize` compares UNIQUE constraints by name only: rename the constraint when its columns change.
 - Login is limited to 10 tries per minute per IP + email (`guard/login-throttler.guard.ts`, in memory).
+- Google login (`POST /v1/api/auth/google`, `google-auth.service.ts`) verifies the ID token with `GOOGLE_CLIENT_ID` (frontend: `VITE_GOOGLE_CLIENT_ID`), no client secret. `users.password_hash` is null for Google accounts; the first Google login on a password account clears its password and revokes its sessions, because sign-up emails are not verified. Real Google sign-in has not been automated in tests.
+- Sign-up and login queue an email (`QueueService.sendAccountMail`).
 - Not started: AI try-on, migrations, `inventory_movements`.
 - Deployment files (`docker-compose.prod.yml`, both Dockerfiles, `frontend/Caddyfile`) were tried locally only; nothing is deployed. Image URLs are stored absolute, so run `npm run fix-image-url` after changing `APP_URL`.
 - The frontend loads every active product once and filters in the browser.

@@ -31,6 +31,12 @@ export function useAuth() {
     setUser(await authApi.getMe())
   }
 
+  // Google dùng chung cho đăng nhập và đăng ký: chưa có tài khoản thì backend tự tạo
+  async function signInWithGoogle(credential: string) {
+    saveSession(await authApi.loginWithGoogle(credential))
+    setUser(await authApi.getMe())
+  }
+
   async function signUp(fullName: string, email: string, password: string) {
     await authApi.register(fullName, email, password)
     await signIn(email, password)
@@ -46,5 +52,5 @@ export function useAuth() {
     setUser(null)
   }
 
-  return { user, ready, setUser, signIn, signUp, signOut }
+  return { user, ready, setUser, signIn, signInWithGoogle, signUp, signOut }
 }

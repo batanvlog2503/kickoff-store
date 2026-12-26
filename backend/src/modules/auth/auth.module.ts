@@ -8,6 +8,7 @@ import { User } from '../../entities/user.entity.js';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { JwtStrategy } from '../../strategy/jwt.strategy.js';
+import { GoogleAuthService } from './google-auth.service.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { BullModule } from '@nestjs/bull';
@@ -35,6 +36,6 @@ import { ThrottlerModule } from '@nestjs/throttler';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, PasswordResetService],
+  providers: [AuthService, GoogleAuthService, JwtStrategy, PasswordResetService],
 })
 export class AuthModule {}

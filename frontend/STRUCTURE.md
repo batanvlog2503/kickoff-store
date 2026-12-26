@@ -142,6 +142,7 @@ src/
 | `auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Quên và đặt lại mật khẩu |
 | `auth/AuthField.tsx` | Ô nhập có nhãn và báo lỗi |
 | `auth/PasswordInput.tsx` | Ô mật khẩu có nút hiện, ẩn |
+| `auth/GoogleButton.tsx` | Nút đăng nhập Google, tải bằng `utils/googleScript.ts` |
 | `auth/validateAuth.ts` | Kiểm tra form đăng nhập |
 | `account/ProfilePage.tsx` | Hồ sơ, menu chọn mục |
 | `account/tabs/` | Nội dung từng mục của hồ sơ |

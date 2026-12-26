@@ -42,6 +42,7 @@ export default async function startApp() {
       REDIS_URL,
       MAIL_HOST: '127.0.0.1', // không có máy chủ mail ở đây nên không gửi thư thật
       SEPAY_API_KEY: SEPAY_KEY,
+      GOOGLE_CLIENT_ID: 'client-test',
       BANK_NAME: 'MBBank',
       BANK_ACCOUNT_NUMBER: '123456789',
     },

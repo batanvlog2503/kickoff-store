@@ -97,6 +97,7 @@ git checkout <commit-cũ> && DC up -d --build  # quay lại
 ## 4. Trước khi mở cửa hàng
 
 - [ ] Đổi mật khẩu database Supabase, dùng mật khẩu khác lúc học
+- [ ] Thêm `https://tên-miền` vào Authorized JavaScript origins của Google Client, rồi bấm Publish app
 - [ ] `JWT_ACCESS_SECRET` và `SEPAY_API_KEY` là chuỗi ngẫu nhiên mới, khác trên máy
 - [ ] `.env.production` không nằm trong git (`git status` không thấy nó)
 - [ ] Mở `/docs` phải **không** thấy Swagger

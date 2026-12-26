@@ -5,6 +5,10 @@ import type { LoginResult } from './session.ts'
 export const login = (email: string, password: string) =>
   apiPost<LoginResult>('/auth/login', { email, password })
 
+// credential là mã Google cấp sau khi khách chọn tài khoản
+export const loginWithGoogle = (credential: string) =>
+  apiPost<LoginResult>('/auth/google', { credential })
+
 export const register = (fullName: string, email: string, password: string) =>
   apiPost<User>('/users', { fullName, email, password })
 

@@ -21,13 +21,25 @@ export class User {
   @Column({ type: 'varchar', length: 255, unique: true })
   email: string;
 
+  // null: tài khoản chỉ đăng nhập bằng Google, không có mật khẩu
   @Column({
     name: 'password_hash',
     type: 'varchar',
     length: 255,
+    nullable: true,
     select: false,
   })
-  passwordHash: string;
+  passwordHash: string | null;
+
+  // Mã người dùng bên Google. null: chưa từng đăng nhập bằng Google
+  @Column({
+    name: 'google_id',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    unique: true,
+  })
+  googleId: string | null;
 
   @Column({ type: 'varchar', length: 30, nullable: true })
   phone: string | null;
@@ -60,7 +72,8 @@ export class User {
 //   id BIGSERIAL PRIMARY KEY,
 //   full_name VARCHAR(150) NOT NULL,
 //   email VARCHAR(255) NOT NULL UNIQUE,
-//   password_hash VARCHAR(255) NOT NULL,
+//   password_hash VARCHAR(255) NULL,
+//   google_id VARCHAR(255) NULL UNIQUE,
 //   phone VARCHAR(30) NULL,
 //   avatar_url VARCHAR(2048) NULL,
 //   role ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',

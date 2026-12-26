@@ -13,4 +13,19 @@ export class EmailProcessor {
     await this.mailService.sendForgotResetEmail(job.data.email, job.data.token);
     this.logger.log(`Đã gửi mail reset (job ${job.id} ${job.data.email})`);
   }
+
+  @Process('send-welcome-mail')
+  async handleWelcomeMail(job: Job<{ email: string }>) {
+    await this.mailService.sendWelcomeEmail(job.data.email);
+    this.logger.log(`Đã gửi mail chào mừng (job ${job.id})`);
+  }
+
+  @Process('send-login-mail')
+  async handleLoginMail(
+    job: Job<{ email: string; device: string; time: string }>,
+  ) {
+    const { email, device, time } = job.data;
+    await this.mailService.sendLoginEmail(email, device, time);
+    this.logger.log(`Đã gửi mail báo đăng nhập (job ${job.id})`);
+  }
 }
