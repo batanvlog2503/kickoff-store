@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { resetPassword } from '../../api/auth.ts'
 import { getError } from '../../api/errors.ts'
-import { FormField } from '../../components/common/FormField.tsx'
+import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
 
 export function ResetPasswordPage() {
@@ -39,13 +39,15 @@ export function ResetPasswordPage() {
         </p>
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)} noValidate>
-          <FormField
+          <AuthField
             type="password"
-            placeholder="New password"
+            id="password"
+            label="New password"
             autoComplete="new-password"
             value={password}
             onChange={setPassword}
             error={error || undefined}
+            hint="At least 8 characters"
           />
           <button className="btn dark">CHANGE PASSWORD</button>
         </form>

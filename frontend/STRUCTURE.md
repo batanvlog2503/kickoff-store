@@ -140,6 +140,8 @@ src/
 | `order/OrderPage.tsx` | Chi tiết đơn: hủy, chuyển khoản, đánh giá |
 | `auth/LoginPage.tsx` | Đăng nhập, đăng ký |
 | `auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Quên và đặt lại mật khẩu |
+| `auth/AuthField.tsx` | Ô nhập có nhãn và báo lỗi |
+| `auth/PasswordInput.tsx` | Ô mật khẩu có nút hiện, ẩn |
 | `auth/validateAuth.ts` | Kiểm tra form đăng nhập |
 | `account/ProfilePage.tsx` | Hồ sơ, menu chọn mục |
 | `account/tabs/` | Nội dung từng mục của hồ sơ |

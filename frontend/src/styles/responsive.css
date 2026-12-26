@@ -263,11 +263,24 @@
   .auth-page {
     grid-template-columns: 1fr;
   }
+  .auth-page {
+    min-height: 0;
+  }
+  /* Ảnh thấp lại để thấy form ngay, không phải kéo xuống */
   .auth-art {
-    height: 520px;
+    height: 190px;
+  }
+  .auth-art img {
+    object-position: 50% 22%; /* giữ khuôn mặt trong khung */
+  }
+  .auth-art > div {
+    bottom: 20px;
+  }
+  .auth-art p {
+    display: none;
   }
   .auth-form {
-    padding: 70px 25px;
+    padding: 36px 20px 60px;
   }
   .profile-page {
     grid-template-columns: 1fr;
@@ -372,7 +385,8 @@
     gap: 0;
   }
   .auth-art h1 {
-    font-size: 65px;
+    margin: 8px 0 0;
+    font-size: 42px;
   }
   .profile-main h1 {
     font-size: 58px;

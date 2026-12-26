@@ -3,8 +3,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { forgotPassword } from '../../api/auth.ts'
 import { getError } from '../../api/errors.ts'
-import { FormField } from '../../components/common/FormField.tsx'
 import { isEmail } from '../../utils/validate.ts'
+import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
 
 export function ForgotPasswordPage() {
@@ -37,9 +37,10 @@ export function ForgotPasswordPage() {
     >
       {!sent && (
         <form onSubmit={(event) => void handleSubmit(event)} noValidate>
-          <FormField
+          <AuthField
             type="email"
-            placeholder="Email address"
+            id="email"
+            label="Email address"
             autoComplete="email"
             value={email}
             onChange={setEmail}

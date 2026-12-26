@@ -1,6 +1,6 @@
 .app {
   min-height: 100vh;
-  overflow: hidden;
+  overflow-x: clip; /* không dùng hidden: hidden làm header hết đứng yên khi kéo trang */
 }
 .promo {
   height: 29px;

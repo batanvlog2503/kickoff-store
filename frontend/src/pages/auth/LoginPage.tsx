@@ -3,10 +3,10 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { getError } from '../../api/errors.ts'
-import { FormField } from '../../components/common/FormField.tsx'
 import { Icon } from '../../components/common/Icon.tsx'
 import { PageMessage } from '../../components/common/PageMessage.tsx'
 import type { useAuth } from '../../hooks/useAuth.ts'
+import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
 import { validateAuth } from './validateAuth.ts'
 import type { AuthErrors, AuthForm } from './validateAuth.ts'
@@ -79,41 +79,49 @@ export function LoginPage({ auth }: { auth: ReturnType<typeof useAuth> }) {
     >
       <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         {register && (
-          <FormField
-            placeholder="Full name"
+          <AuthField
+            id="fullName"
+            label="Full name"
             autoComplete="name"
             value={form.fullName}
             onChange={(value) => updateField('fullName', value)}
             error={errors.fullName}
           />
         )}
-        <FormField
+        <AuthField
           type="email"
-          placeholder="Email address"
+          id="email"
+          label="Email address"
           autoComplete="email"
           value={form.email}
           onChange={(value) => updateField('email', value)}
           error={errors.email}
         />
-        <FormField
+        <AuthField
           type="password"
-          placeholder="Password"
+          id="password"
+          label="Password"
           autoComplete={register ? 'new-password' : 'current-password'}
           value={form.password}
           onChange={(value) => updateField('password', value)}
           error={errors.password}
+          hint={register ? 'At least 8 characters' : undefined}
         />
-        {message && <small className="field-error">{message}</small>}
+        {!register && (
+          <Link className="forgot" to="/forgot-password">
+            Forgot your password?
+          </Link>
+        )}
+        {message && (
+          <p className="auth-message" role="alert">
+            {message}
+          </p>
+        )}
         <button className="btn dark" disabled={sending}>
           {sending ? 'PLEASE WAIT...' : register ? 'CREATE ACCOUNT' : 'SIGN IN'}{' '}
           <Icon name="arrow" />
         </button>
       </form>
-      {!register && (
-        <p className="switch">
-          <Link to="/forgot-password">Forgot your password?</Link>
-        </p>
-      )}
       <p className="switch">
         {register ? 'Already a member?' : 'Not a member yet?'}{' '}
         <button onClick={switchMode}>{register ? 'SIGN IN' : 'JOIN US'}</button>

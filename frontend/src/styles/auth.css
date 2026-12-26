@@ -1,13 +1,14 @@
 .auth-page {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
-  min-height: 800px;
+  min-height: max(680px, calc(100vh - 106px)); /* vừa một màn hình, trừ phần đầu trang */
 }
 .auth-art {
   position: relative;
   color: white;
 }
 .auth-art img {
+  position: absolute; /* để ảnh không đẩy trang cao thêm */
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -39,30 +40,101 @@
   line-height: 1.6;
 }
 .auth-form {
-  padding: 110px 9vw;
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  padding: 60px 30px;
 }
 .auth-form h2 {
-  font: 900 clamp(45px, 5vw, 68px)/0.9 "Barlow Condensed";
+  font: 900 clamp(42px, 4vw, 56px)/0.95 "Barlow Condensed";
   margin: 15px 0;
 }
 .auth-form > p {
-  color: #777;
-  font-size: 11px;
+  color: #666;
+  font-size: 14px;
   line-height: 1.6;
   margin-bottom: 30px;
 }
-.auth-form input {
-  height: 53px;
+/* Ô nhập */
+.auth-field {
+  margin-bottom: 18px;
+}
+.auth-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-field input {
   width: 100%;
-  border: 0;
-  border-bottom: 1px solid #aaa;
-  margin-bottom: 15px;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid #c9c9c9;
+  border-radius: 0;
   outline: 0;
+  background: #fff;
+  font-size: 16px; /* nhỏ hơn 16px thì iPhone tự phóng to trang khi bấm vào ô */
+}
+.auth-field input:focus {
+  border-color: #111;
+  outline: 1px solid #111;
+}
+/* Trình duyệt tự điền sẽ tô nền xanh, phủ lại màu trắng */
+.auth-field input:-webkit-autofill {
+  box-shadow: 0 0 0 50px #fff inset;
+}
+/* Nút SHOW / HIDE nằm đè lên bên phải ô mật khẩu */
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 64px;
+}
+.password-input button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: #666;
   font-size: 11px;
+  font-weight: 700;
+}
+.auth-field small {
+  display: block;
+  margin-top: 6px;
+  color: #666;
+  font-size: 12px;
+}
+.auth-field.invalid input {
+  border-color: var(--red);
+}
+.auth-field.invalid small {
+  color: var(--red);
+}
+.auth-form .forgot {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  color: #555;
+  font-size: 13px;
+  text-decoration: underline;
+}
+/* Lỗi chung từ backend, ví dụ sai mật khẩu */
+.auth-message {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  background: #fdecee;
+  color: #b3121f;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .auth-form .btn {
   width: 100%;
-  margin-top: 15px;
+  height: 52px;
+  margin-top: 20px;
 }
 .or {
   display: flex;
@@ -95,6 +167,6 @@
   border: 0;
   border-bottom: 1px solid;
   background: none;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
 }
