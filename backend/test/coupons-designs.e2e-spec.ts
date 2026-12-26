@@ -53,6 +53,46 @@ describe('Mã giảm giá và áo thiết kế riêng', () => {
         body: { discountType: 'PERCENT', discountValue: 10, ...body },
       });
 
+    it('khách chỉ thấy mã còn dùng được và mình chưa dùng', async () => {
+      // Bước 1: một mã dùng được, ba mã không dùng được
+      await createCoupon({ code: 'CONDUNG' });
+      await createCoupon({ code: 'HETHAN' });
+      await createCoupon({ code: 'HETLUOT', usageLimit: 1 });
+      const off = await createCoupon({ code: 'DATAT' });
+      await call('PATCH', `/coupons/${off.data.id}`, {
+        token: admin,
+        body: { isActive: false },
+      });
+      await runSql(
+        "UPDATE coupons SET expires_at = now() - interval '1 day' WHERE code = $1",
+        ['HETHAN'],
+      );
+      await runSql('UPDATE coupons SET used_count = 1 WHERE code = $1', [
+        'HETLUOT',
+      ]);
+
+      const khach = await createCustomer('xem-ma@example.com');
+      const getCodes = async () => {
+        const { data } = await call('GET', '/coupons/available', {
+          token: khach,
+        });
+        return data.map((coupon: any) => coupon.code);
+      };
+      expect((await call('GET', '/coupons/available')).status).toBe(401);
+      const codes = await getCodes();
+      expect(codes).toContain('CONDUNG');
+      expect(codes).not.toContain('HETHAN');
+      expect(codes).not.toContain('HETLUOT');
+      expect(codes).not.toContain('DATAT');
+
+      // Bước 2: đặt hàng bằng mã đó thì mã biến mất khỏi danh sách
+      const { variantId } = await createProduct(admin, 'ao-xem-ma', 2);
+      await addToCart(khach, { productVariantId: variantId });
+      const address = await createAddress(khach);
+      expect((await order(khach, address, 'CONDUNG')).status).toBe(201);
+      expect(await getCodes()).not.toContain('CONDUNG');
+    });
+
     it('chỉ admin được tạo, mã sai điều kiện bị từ chối', async () => {
       const body = { code: 'HACK', discountType: 'PERCENT', discountValue: 90 };
       expect((await call('POST', '/coupons', { body })).status).toBe(401);

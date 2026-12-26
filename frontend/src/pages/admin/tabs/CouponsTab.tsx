@@ -4,15 +4,10 @@ import { getCoupons, setCouponActive } from '../../../api/coupons.ts'
 import type { Coupon } from '../../../api/coupons.ts'
 import { getError } from '../../../api/errors.ts'
 import { useLoad } from '../../../hooks/useLoad.ts'
+import { getDiscountText } from '../../../utils/couponText.ts'
 import { formatDate, formatPrice } from '../../../utils/format.ts'
 import { StatusBadge } from '../common/StatusBadge.tsx'
 import { NewCouponForm } from './NewCouponForm.tsx'
-
-// 10 -> "10%" hoặc 50000 -> "50.000 ₫"
-function getDiscountText(coupon: Coupon) {
-  if (coupon.discountType === 'PERCENT') return `${coupon.discountValue}%`
-  return formatPrice(coupon.discountValue)
-}
 
 export function CouponsTab() {
   const { data: coupons, error, reload } = useLoad(getCoupons)

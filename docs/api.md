@@ -75,6 +75,7 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 | `PATCH`, `DELETE /carts/me/items/:itemId` | Khách | Đổi số lượng, bỏ món |
 | `GET /wishlists/me`, `POST`, `DELETE /wishlists/me/:productId` | Khách | Yêu thích |
 | `POST /orders` | Khách | `{ addressId, paymentMethod: COD hoặc BANK_TRANSFER, customerNote?, couponCode? }` |
+| `GET /coupons/available` | Khách | Các mã đang bật, còn hạn, còn lượt và khách chưa dùng |
 | `POST /coupons/check` | Khách | `{ code, subtotal }`: xem trước số tiền giảm |
 | `GET`, `POST /custom-designs`, `PATCH`, `DELETE /custom-designs/:id` | Khách | Thiết kế áo của tôi |
 | `GET /orders`, `/orders/:id` | Khách | Đơn của tôi |

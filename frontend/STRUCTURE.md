@@ -142,6 +142,7 @@ src/
 | `checkout/CheckoutPage.tsx` | Thanh toán |
 | `checkout/CheckoutForm.tsx` | Form thanh toán |
 | `checkout/CouponForm.tsx` | Ô nhập mã giảm giá |
+| `checkout/CouponList.tsx` | Các mã đang có, bấm là dùng |
 | `order/OrderPage.tsx` | Chi tiết đơn: hủy, chuyển khoản, đánh giá |
 | `auth/LoginPage.tsx` | Đăng nhập, đăng ký |
 | `auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Quên và đặt lại mật khẩu |

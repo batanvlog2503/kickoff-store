@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
-import { EntityManager, Not, Repository } from 'typeorm';
+import { EntityManager, In, Not, Repository } from 'typeorm';
 import { Coupon } from '../../entities/coupon.entity.js';
 import { Order } from '../../entities/order.entity.js';
 import { isDuplicateError } from '../../common/utils/db-error.util.js';
@@ -14,6 +14,7 @@ import { OrderStatus } from '../orders/enums/order-status.enum.js';
 import { calculateDiscount } from './calculate-discount.js';
 import { CheckCouponDto } from './dto/check-coupon.dto.js';
 import {
+  AvailableCouponResponseDto,
   CheckCouponResponseDto,
   CouponResponseDto,
 } from './dto/coupon.response.dto.js';
@@ -30,6 +31,36 @@ export class CouponsService {
   ) {}
 
   // ===== KHÁCH =====
+
+  // Các mã đang bật, còn hạn, còn lượt và khách này chưa dùng
+  async findAvailable(userId: string): Promise<AvailableCouponResponseDto[]> {
+    const coupons = await this.couponRepo
+      .createQueryBuilder('coupon')
+      .where('coupon.isActive')
+      .andWhere('(coupon.expiresAt IS NULL OR coupon.expiresAt > now())')
+      .andWhere(
+        '(coupon.usageLimit IS NULL OR coupon.usedCount < coupon.usageLimit)',
+      )
+      .orderBy('coupon.minSubtotal', 'ASC')
+      .getMany();
+
+    // Mỗi khách chỉ dùng một mã một lần, đơn đã hủy thì không tính
+    const orders = await this.couponRepo.manager.find(Order, {
+      select: { id: true, couponCode: true },
+      where: {
+        userId,
+        couponCode: In(coupons.map((coupon) => coupon.code)),
+        status: Not(OrderStatus.CANCELLED),
+      },
+    });
+    const usedCodes = orders.map((order) => order.couponCode);
+
+    return plainToInstance(
+      AvailableCouponResponseDto,
+      coupons.filter((coupon) => !usedCodes.includes(coupon.code)),
+      { excludeExtraneousValues: true },
+    );
+  }
 
   // Xem trước số tiền giảm, chưa tính là đã dùng mã
   async check(

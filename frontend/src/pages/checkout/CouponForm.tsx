@@ -1,4 +1,4 @@
-// Ô nhập mã giảm giá
+// Ô nhập mã giảm giá, bên dưới là các mã đang có
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { checkCoupon } from '../../api/coupons.ts'
@@ -6,6 +6,7 @@ import type { AppliedCoupon } from '../../api/coupons.ts'
 import { getError } from '../../api/errors.ts'
 import { FormField } from '../../components/common/FormField.tsx'
 import { formatPrice } from '../../utils/format.ts'
+import { CouponList } from './CouponList.tsx'
 
 export function CouponForm({
   subtotal,
@@ -19,11 +20,15 @@ export function CouponForm({
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
 
-  async function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!code.trim()) return
+    if (code.trim()) void applyCode(code)
+  }
+
+  // Dùng chung cho mã khách tự gõ và mã bấm từ danh sách
+  async function applyCode(newCode: string) {
     try {
-      onChange(await checkCoupon(code, subtotal))
+      onChange(await checkCoupon(newCode, subtotal))
       setError(undefined)
     } catch (failure) {
       setError(getError(failure).message)
@@ -31,7 +36,7 @@ export function CouponForm({
   }
 
   return (
-    <form className="form-area" onSubmit={(event) => void handleSubmit(event)}>
+    <form className="form-area" onSubmit={handleSubmit}>
       <h2>2. DISCOUNT CODE</h2>
       {coupon ? (
         <p className="coupon-applied">
@@ -41,16 +46,19 @@ export function CouponForm({
           </button>
         </p>
       ) : (
-        <div className="coupon-row">
-          <FormField
-            placeholder="Discount code (optional)"
-            maxLength={30}
-            value={code}
-            onChange={setCode}
-            error={error}
-          />
-          <button className="btn dark">APPLY</button>
-        </div>
+        <>
+          <div className="coupon-row">
+            <FormField
+              placeholder="Discount code (optional)"
+              maxLength={30}
+              value={code}
+              onChange={setCode}
+              error={error}
+            />
+            <button className="btn dark">APPLY</button>
+          </div>
+          <CouponList subtotal={subtotal} onPick={(picked) => void applyCode(picked)} />
+        </>
       )}
     </form>
   )

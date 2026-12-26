@@ -19,6 +19,7 @@ import { UserRole } from '../users/enums/user.enum.js';
 import { CouponsService } from './coupons.service.js';
 import { CheckCouponDto } from './dto/check-coupon.dto.js';
 import {
+  AvailableCouponResponseDto,
   CheckCouponResponseDto,
   CouponResponseDto,
 } from './dto/coupon.response.dto.js';
@@ -31,6 +32,15 @@ type AuthRequest = Request & { user: { id: string } };
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CouponsController {
   constructor(private readonly service: CouponsService) {}
+
+  // Các mã khách này đang dùng được
+  @Get('available')
+  async findAvailable(
+    @Req() req: AuthRequest,
+  ): Promise<TApiResponse<AvailableCouponResponseDto[]>> {
+    const result = await this.service.findAvailable(req.user.id);
+    return ApiResponse.ok(result, 'Lấy mã đang có thành công');
+  }
 
   // Khách nhập mã ở trang thanh toán
   @Post('check')

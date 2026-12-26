@@ -1,0 +1,56 @@
+/* Danh sách mã giảm giá ở trang thanh toán (CouponList.tsx) */
+.coupon-list {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.coupon-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 14px;
+  border: 1px dashed #bbb;
+  background: #fff;
+  font-size: 13px;
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.coupon-list span {
+  flex: 1;
+  color: #555;
+}
+.coupon-list i {
+  color: var(--red);
+  font-style: normal;
+  font-weight: 700;
+}
+.coupon-list button:hover:enabled {
+  border-color: var(--red);
+  background: #fdf3f4;
+}
+/* Đơn chưa đủ tiền để dùng mã */
+.coupon-list button:disabled {
+  background: #f6f6f4;
+  cursor: not-allowed;
+}
+.coupon-list button:disabled i {
+  color: #666;
+  font-weight: 500;
+}
+@media (max-width: 480px) {
+  .coupon-list button {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .coupon-list span {
+    flex-basis: 100%;
+    order: 1; /* mô tả xuống dòng dưới */
+  }
+  .coupon-list i {
+    margin-left: auto;
+  }
+}

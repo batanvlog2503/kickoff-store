@@ -3,6 +3,9 @@ import { apiGet, apiPatch, apiPost } from './client.ts'
 // Mã khách đã áp dụng và số tiền được giảm
 export type AppliedCoupon = { code: string; discountAmount: number }
 
+// Các mã khách này đang dùng được
+export const getAvailableCoupons = () => apiGet<AvailableCoupon[]>('/coupons/available')
+
 export const checkCoupon = (code: string, subtotal: number) =>
   apiPost<AppliedCoupon>('/coupons/check', { code, subtotal })
 
@@ -19,6 +22,11 @@ export type Coupon = {
   expiresAt: string | null // null là không hết hạn
   isActive: boolean
 }
+// Khách chỉ thấy bấy nhiêu, không thấy số lượt đã dùng
+export type AvailableCoupon = Pick<
+  Coupon,
+  'code' | 'discountType' | 'discountValue' | 'minSubtotal' | 'expiresAt'
+>
 // Trường để undefined thì không được gửi đi
 export type NewCoupon = {
   code: string
