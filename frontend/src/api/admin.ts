@@ -16,8 +16,11 @@ export type Dashboard = {
 export const getDashboard = () => apiGet<Dashboard>('/dashboard')
 
 // ===== Đơn hàng =====
-export const getOrders = (keyword: string, page: number) =>
-  apiGet<OrderList>(`/orders/admin?${new URLSearchParams({ keyword, page: String(page), limit: '20' })}`)
+export function getOrders(keyword: string, status: string, page: number) {
+  const params = new URLSearchParams({ keyword, page: String(page), limit: '20' })
+  if (status) params.set('status', status) // '' là lấy tất cả nên không gửi
+  return apiGet<OrderList>(`/orders/admin?${params}`)
+}
 export const getOrderDetail = (id: string) => apiGet<Order>(`/orders/admin/${id}`)
 export const updateOrderStatus = (id: string, status: OrderStatus) =>
   apiPatch<Order>(`/orders/admin/${id}/status`, { status })
@@ -47,10 +50,11 @@ export type AdminProduct = {
   imageUrls: string[]
   kitDesign: { name: string } | null
 }
-export const getAdminProducts = (search: string, page: number) =>
-  apiGet<{ items: AdminProduct[]; total: number }>(
-    `/products/admin?${new URLSearchParams({ search, page: String(page), limit: '20' })}`,
-  )
+export function getAdminProducts(search: string, status: string, page: number) {
+  const params = new URLSearchParams({ search, page: String(page), limit: '20' })
+  if (status) params.set('status', status)
+  return apiGet<{ items: AdminProduct[]; total: number }>(`/products/admin?${params}`)
+}
 export const createProduct = (product: { name: string; slug: string; kitDesignId?: string }) =>
   apiPost<AdminProduct>('/products', { ...product, status: 'INACTIVE' })
 export const updateProductStatus = (id: string, status: ProductStatus) =>

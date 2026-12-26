@@ -122,12 +122,6 @@
 .coupon-applied {
   font-size: 13px;
 }
-.date-field {
-  display: grid;
-  gap: 6px;
-  margin: 12px 0;
-  font-size: 11px;
-}
 @media (max-width: 800px) {
   .custom-stage {
     position: static;

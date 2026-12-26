@@ -146,9 +146,13 @@ src/
 | `account/ProfilePage.tsx` | Hồ sơ, menu chọn mục |
 | `account/tabs/` | Nội dung từng mục của hồ sơ |
 | `account/WishlistPage.tsx` | Danh sách yêu thích |
-| `admin/DashboardPage.tsx` | Trang quản trị, menu chọn mục |
+| `admin/DashboardPage.tsx` | Trang quản trị, mở mục theo URL `?tab=` |
+| `admin/AdminNav.tsx`, `adminTabs.ts` | Menu bên trái, danh sách mục |
 | `admin/tabs/` | Nội dung từng mục quản trị |
+| `admin/overview/` | Ô số liệu, biểu đồ, đơn chờ xác nhận |
+| `admin/orders/` | Dòng đơn hàng, ô chọn trạng thái |
 | `admin/products/` | Sửa giá, kho, ảnh của một áo |
+| `admin/common/` | Nhãn màu, nút lọc, ô nhập dùng chung |
 | `info/InfoPage.tsx` | Giao hàng, liên hệ, FAQs, câu chuyện |
 
 ### styles/ — CSS

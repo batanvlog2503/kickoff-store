@@ -307,31 +307,6 @@
   .order > div:last-child {
     display: none;
   }
-  .admin-page {
-    grid-template-columns: 1fr;
-  }
-  .admin-nav {
-    padding: 18px;
-    display: flex;
-    align-items: center;
-    overflow: auto;
-  }
-  .admin-nav .logo {
-    margin: 0 25px 0 0;
-  }
-  .admin-nav > button {
-    width: auto;
-    white-space: nowrap;
-  }
-  .dashboard {
-    padding: 28px 16px;
-  }
-  .metrics {
-    grid-template-columns: 1fr 1fr;
-  }
-  .admin-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 480px) {

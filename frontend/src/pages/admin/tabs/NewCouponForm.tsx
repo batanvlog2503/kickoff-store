@@ -4,10 +4,19 @@ import type { FormEvent } from 'react'
 import { createCoupon } from '../../../api/coupons.ts'
 import type { DiscountType } from '../../../api/coupons.ts'
 import { getError } from '../../../api/errors.ts'
-import { FormField } from '../../../components/common/FormField.tsx'
+import { AdminField } from '../common/AdminField.tsx'
 
 // Ô để trống thì trả về undefined, để không gửi trường đó cho backend
-const toNumber = (text: string) => (text === '' ? undefined : Number(text))
+function toNumber(text: string) {
+  if (text === '') return undefined
+  return Number(text)
+}
+
+// Mã dùng được tới hết ngày đã chọn, theo giờ trên máy admin
+function toEndOfDay(day: string) {
+  if (day === '') return undefined
+  return new Date(`${day}T23:59:59`).toISOString()
+}
 
 export function NewCouponForm({ onCreated }: { onCreated: () => void }) {
   const [code, setCode] = useState('')
@@ -27,12 +36,8 @@ export function NewCouponForm({ onCreated }: { onCreated: () => void }) {
         discountValue: Number(value),
         minSubtotal: toNumber(minSubtotal),
         usageLimit: toNumber(usageLimit),
-        // Mã dùng được tới hết ngày đã chọn, theo giờ trên máy admin
-        expiresAt: lastDay ? new Date(`${lastDay}T23:59:59`).toISOString() : undefined,
+        expiresAt: toEndOfDay(lastDay),
       })
-      // Xong thì xóa trắng form
-      for (const clear of [setCode, setValue, setMinSubtotal, setUsageLimit, setLastDay]) clear('')
-      setError('')
       onCreated()
     } catch (failure) {
       setError(getError(failure).message)
@@ -40,43 +45,51 @@ export function NewCouponForm({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <form className="form-area admin-form" onSubmit={(event) => void handleSubmit(event)}>
-      <h2>NEW DISCOUNT CODE</h2>
-      <FormField placeholder="Code, e.g. SALE10" maxLength={30} value={code} onChange={setCode} />
-      <select
-        aria-label="Discount type"
-        value={discountType}
-        onChange={(event) => setDiscountType(event.target.value as DiscountType)}
-      >
-        <option value="PERCENT">Percent (%)</option>
-        <option value="FIXED">Fixed amount (VND)</option>
-      </select>
-      <FormField
-        type="number"
-        placeholder={discountType === 'PERCENT' ? 'Percent off, 1 to 90' : 'Amount off (VND)'}
-        value={value}
-        onChange={setValue}
-      />
-      <FormField
-        type="number"
-        placeholder={
+    <form className="admin-form" onSubmit={(event) => void handleSubmit(event)}>
+      <AdminField label="Code">
+        <input
+          placeholder="SALE10"
+          maxLength={30}
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+        />
+      </AdminField>
+      <AdminField label="Discount type">
+        <select
+          value={discountType}
+          onChange={(event) => setDiscountType(event.target.value as DiscountType)}
+        >
+          <option value="PERCENT">Percent (%)</option>
+          <option value="FIXED">Fixed amount (VND)</option>
+        </select>
+      </AdminField>
+      <AdminField label={discountType === 'PERCENT' ? 'Percent off (1 to 90)' : 'Amount off (VND)'}>
+        <input type="number" value={value} onChange={(event) => setValue(event.target.value)} />
+      </AdminField>
+      {/* Giảm số tiền cố định thì backend bắt buộc có đơn tối thiểu, lớn hơn số tiền giảm */}
+      <AdminField
+        label={
           discountType === 'PERCENT' ? 'Minimum order (optional)' : 'Minimum order, above the discount'
         }
-        value={minSubtotal}
-        onChange={setMinSubtotal}
-      />
-      <FormField
-        type="number"
-        placeholder="How many times it can be used (optional)"
-        value={usageLimit}
-        onChange={setUsageLimit}
-      />
-      <label className="date-field">
-        Last day (optional)
+      >
+        <input
+          type="number"
+          value={minSubtotal}
+          onChange={(event) => setMinSubtotal(event.target.value)}
+        />
+      </AdminField>
+      <AdminField label="Number of uses (optional)">
+        <input
+          type="number"
+          value={usageLimit}
+          onChange={(event) => setUsageLimit(event.target.value)}
+        />
+      </AdminField>
+      <AdminField label="Last day (optional)">
         <input type="date" value={lastDay} onChange={(event) => setLastDay(event.target.value)} />
-      </label>
-      {error && <small className="field-error">{error}</small>}
-      <button className="btn dark">CREATE CODE</button>
+      </AdminField>
+      {error && <p className="admin-error">{error}</p>}
+      <button className="admin-btn">CREATE CODE</button>
     </form>
   )
 }

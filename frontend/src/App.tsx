@@ -114,7 +114,14 @@ export default function App() {
   function getAdminPage() {
     // Đây chỉ là để giao diện gọn. Việc chặn thật nằm ở RolesGuard của backend
     if (auth.user?.role !== 'ADMIN') return <Navigate to="/" replace />
-    return <DashboardPage user={auth.user} goHome={() => go('home')} onCatalogChange={reload} />
+    return (
+      <DashboardPage
+        user={auth.user}
+        goHome={() => go('home')}
+        signOut={() => void auth.signOut()}
+        onCatalogChange={reload}
+      />
+    )
   }
 
   const productActions = {

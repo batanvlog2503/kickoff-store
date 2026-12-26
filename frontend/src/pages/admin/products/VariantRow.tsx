@@ -17,6 +17,11 @@ export function VariantRow({
   const canSavePrice = Number(price) > 0 && Number(price) !== variant.price
   const canChangeStock = Number.isInteger(Number(delta)) && Number(delta) !== 0
 
+  function applyStock() {
+    changeStock(Number(delta))
+    setDelta('')
+  }
+
   return (
     <tr>
       <td>{variant.sku}</td>
@@ -34,7 +39,10 @@ export function VariantRow({
         </button>
       </td>
       <td>
-        <b>{variant.stockQuantity}</b>
+        {/* Còn từ 5 áo trở xuống thì tô đỏ */}
+        <b className={variant.stockQuantity <= 5 ? 'low' : ''}>{variant.stockQuantity}</b>
+      </td>
+      <td>
         {/* Nhập 10 là thêm 10 áo, -2 là bớt 2 áo */}
         <input
           type="number"
@@ -43,13 +51,7 @@ export function VariantRow({
           value={delta}
           onChange={(event) => setDelta(event.target.value)}
         />
-        <button
-          disabled={!canChangeStock}
-          onClick={() => {
-            changeStock(Number(delta))
-            setDelta('')
-          }}
-        >
+        <button disabled={!canChangeStock} onClick={applyStock}>
           APPLY
         </button>
       </td>

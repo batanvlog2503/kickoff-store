@@ -3,8 +3,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createVariant } from '../../../api/admin.ts'
 import { getError } from '../../../api/errors.ts'
-import { FormField } from '../../../components/common/FormField.tsx'
 import type { Version } from '../../../types/product.ts'
+import { AdminField } from '../common/AdminField.tsx'
 
 const versions: Version[] = ['FAN', 'PLAYER', 'RETRO', 'CUSTOM']
 const sizes = ['S', 'M', 'L', 'XL', 'XXL']
@@ -44,26 +44,29 @@ export function NewVariantForm({
   }
 
   return (
-    <form className="form-area admin-form" onSubmit={(event) => void handleSubmit(event)}>
-      <h2>ADD SIZE</h2>
-      <select
-        aria-label="New version"
-        value={version}
-        onChange={(event) => setVersion(event.target.value as Version)}
-      >
-        {versions.map((item) => (
-          <option key={item}>{item}</option>
-        ))}
-      </select>
-      <select aria-label="New size" value={size} onChange={(event) => setSize(event.target.value)}>
-        {sizes.map((item) => (
-          <option key={item}>{item}</option>
-        ))}
-      </select>
-      <FormField type="number" placeholder="Price (VND)" value={price} onChange={setPrice} />
-      <FormField type="number" placeholder="Stock" value={stock} onChange={setStock} />
-      {error && <small className="field-error">{error}</small>}
-      <button className="btn dark">ADD SIZE</button>
+    <form className="admin-form" onSubmit={(event) => void handleSubmit(event)}>
+      <AdminField label="Version">
+        <select value={version} onChange={(event) => setVersion(event.target.value as Version)}>
+          {versions.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </AdminField>
+      <AdminField label="Size">
+        <select value={size} onChange={(event) => setSize(event.target.value)}>
+          {sizes.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </AdminField>
+      <AdminField label="Price (VND)">
+        <input type="number" value={price} onChange={(event) => setPrice(event.target.value)} />
+      </AdminField>
+      <AdminField label="Stock">
+        <input type="number" value={stock} onChange={(event) => setStock(event.target.value)} />
+      </AdminField>
+      {error && <p className="admin-error">{error}</p>}
+      <button className="admin-btn">ADD SIZE</button>
     </form>
   )
 }

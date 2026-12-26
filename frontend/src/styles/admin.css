@@ -1,163 +1,230 @@
+/* Khung trang quản trị: menu, tiêu đề, trang tổng quan */
 .admin-page {
   display: grid;
-  grid-template-columns: 230px 1fr;
+  grid-template-columns: 220px 1fr;
   min-height: 100vh;
-  background: #f1f1ef;
+  background: #f4f4f2;
+  font-size: 14px;
 }
+
+/* Menu bên trái, đứng yên khi kéo trang */
 .admin-nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 28px 16px;
   background: #111;
-  color: white;
-  padding: 35px 25px;
+  color: #fff;
 }
 .admin-nav .logo {
-  margin-bottom: 60px;
+  margin: 0 0 36px 12px;
 }
-.admin-nav > button {
+.admin-nav nav button,
+.admin-nav-end button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 12px;
   border: 0;
   background: none;
-  color: #777;
-  width: 100%;
-  padding: 14px 12px;
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  font-size: 10px;
-  margin: 4px 0;
+  color: #bbb;
+  font-weight: 500;
+  white-space: nowrap;
 }
-.admin-nav > button.active {
+.admin-nav nav button:hover,
+.admin-nav-end button:hover {
+  color: #fff;
+}
+.admin-nav nav button.active {
   background: var(--red);
-  color: white;
+  color: #fff;
 }
+.admin-nav-end {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #333;
+}
+
+/* Nội dung bên phải */
 .dashboard {
-  padding: 40px 4vw;
   min-width: 0;
+  padding: 32px 3vw 60px;
 }
 .dashboard > header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 24px;
 }
-.dashboard header span {
-  color: #888;
-  font-size: 8px;
-  letter-spacing: 0.13em;
+.dashboard h1 {
+  margin: 0;
+  font: 900 44px/1 "Barlow Condensed";
 }
-.dashboard header h1 {
-  font: 900 clamp(38px, 5vw, 64px) "Barlow Condensed";
-  margin: 5px 0 25px;
+.dashboard h2 {
+  margin: 0;
+  font: 800 22px "Barlow Condensed";
 }
+.admin-account {
+  text-align: right;
+}
+.admin-account small {
+  display: block;
+  color: #666;
+  font-size: 13px;
+}
+
+/* Bốn ô số liệu */
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: white;
+  gap: 16px;
+  margin-bottom: 16px;
 }
-.metrics > div {
-  padding: 26px;
-  border-right: 1px solid #ddd;
-  display: flex;
-  flex-direction: column;
+.metric {
+  padding: 20px;
+  border: 1px solid #e3e3e0;
+  background: #fff;
 }
-.metrics span {
-  color: #888;
-  font-size: 8px;
-  letter-spacing: 0.1em;
+.metric span,
+.metric small {
+  display: block;
+  color: #666;
+  font-size: 13px;
 }
-.metrics b {
-  font: 800 32px "Barlow Condensed";
-  margin: 10px 0;
+.metric b {
+  display: block;
+  margin: 8px 0 6px;
+  font: 800 32px/1 "Barlow Condensed";
 }
-.metrics small {
-  color: #18884b;
-  font-size: 7px;
-}
-.metrics small.warning {
+.metric small.warning {
   color: var(--red);
 }
 .admin-grid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 18px;
-  margin-top: 18px;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
 }
-.admin-grid > section {
-  background: white;
-  padding: 28px;
-}
-.chart-box > div:first-child {
-  display: flex;
-  justify-content: space-between;
-}
-.admin-grid h2 {
-  font: 800 21px "Barlow Condensed";
+
+/* Biểu đồ doanh thu */
+.chart-total {
   margin: 0;
-}
-.chart-box button {
-  border: 0;
-  background: none;
-  font-size: 8px;
+  font: 800 28px "Barlow Condensed";
 }
 .bars {
-  height: 300px;
   display: flex;
-  gap: 5%;
+  gap: 4%;
   align-items: flex-end;
-  padding-top: 45px;
+  height: 220px;
+  margin-top: 20px;
   border-bottom: 1px solid #ccc;
 }
 .bars > div {
-  height: 100%;
-  flex: 1;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
 }
 .bars i {
   width: 100%;
   background: #111;
-  transition: 0.4s;
 }
-.bars > div:nth-child(6) i {
+.bars > div:hover i {
   background: var(--red);
 }
-.bars span {
-  font-size: 8px;
-  color: #888;
+.bar-dates {
+  display: flex;
+  gap: 4%;
+  margin-top: 8px;
 }
-.top-products > div {
-  display: grid;
-  grid-template-columns: 25px 52px 1fr auto;
-  gap: 12px;
+.bar-dates span {
+  flex: 1;
+  color: #666;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Dòng trong danh sách: tên bên trái, số tiền bên phải */
+.list-row {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  border-top: 1px solid #ddd;
+  gap: 16px;
   padding: 12px 0;
+  border-top: 1px solid #eee;
 }
-.top-products h2 {
-  margin-bottom: 20px;
+.list-row small {
+  display: block;
+  margin-top: 2px;
+  color: #666;
+  font-size: 13px;
 }
-.top-products img {
-  width: 52px;
-  height: 57px;
-  object-fit: cover;
-}
-.top-products b {
-  color: #aaa;
-  font: 700 11px "Barlow Condensed";
-}
-.top-products span {
-  font-size: 9px;
+.list-row b {
   font-weight: 600;
 }
-.top-products small {
-  display: block;
-  color: #aaa;
-  font-size: 7px;
-  margin-top: 5px;
+.list-row strong {
+  white-space: nowrap;
 }
-.top-products strong {
-  font-size: 9px;
+
+@media (max-width: 1000px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
 }
+/* Điện thoại: menu nằm ngang ở trên, vuốt sang để xem hết */
+@media (max-width: 800px) {
+  .admin-page {
+    display: block;
+  }
+  .admin-nav {
+    z-index: 20;
+    flex-direction: row;
+    align-items: center;
+    height: auto;
+    padding: 10px 14px;
+    overflow-x: auto;
+  }
+  .admin-nav .logo {
+    margin: 0 18px 0 0;
+  }
+  .admin-nav nav,
+  .admin-nav-end {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .admin-nav nav button,
+  .admin-nav-end button {
+    margin: 0;
+  }
+  .dashboard {
+    padding: 24px 14px 50px;
+  }
+  .dashboard h1 {
+    font-size: 34px;
+  }
+  .admin-account {
+    display: none;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .metric {
+    padding: 14px;
+  }
+  .metric b {
+    font-size: 24px;
+  }
+}
+
+/* Nút ADMIN ở mép phải cửa hàng, chỉ admin thấy */
 .admin-peek {
   position: fixed;
   right: -25px;

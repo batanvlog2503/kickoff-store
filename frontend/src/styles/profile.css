@@ -8,8 +8,7 @@
   color: #fff;
   padding: 65px 40px;
 }
-.avatar,
-.admin-user {
+.avatar {
   width: 56px;
   height: 56px;
   border-radius: 50%;

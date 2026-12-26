@@ -69,6 +69,10 @@ export function Icon({
     filter: <path d="M4 6h16M7 12h10m-7 6h4" />,
     // dấu tích
     check: <path d="m5 12 4 4L19 6" />,
+    // nhãn giá (mã giảm giá)
+    tag: <path d="M3 12V4h8l10 10-8 8L3 12Zm5-3.5v.01" />,
+    // thẻ ngân hàng
+    card: <path d="M3 6h18v13H3V6Zm0 5h18M7 15h4" />,
     // hộp sản phẩm
     box: (
       <>

@@ -4,9 +4,9 @@ import type { FormEvent } from 'react'
 import { createProduct, getKitOptions } from '../../../api/admin.ts'
 import type { AdminProduct } from '../../../api/admin.ts'
 import { getError } from '../../../api/errors.ts'
-import { FormField } from '../../../components/common/FormField.tsx'
 import { useLoad } from '../../../hooks/useLoad.ts'
 import { toSlug } from '../../../utils/slug.ts'
+import { AdminField } from '../common/AdminField.tsx'
 
 export function NewProductForm({ onCreated }: { onCreated: (product: AdminProduct) => void }) {
   const [name, setName] = useState('')
@@ -29,31 +29,36 @@ export function NewProductForm({ onCreated }: { onCreated: (product: AdminProduc
     }
   }
 
+  // Gõ tìm mẫu áo khác thì bỏ mẫu đang chọn
+  function changeKitSearch(value: string) {
+    setKitSearch(value)
+    setKitId('')
+  }
+
   return (
-    <form className="form-area admin-form" onSubmit={(event) => void handleSubmit(event)}>
-      <FormField placeholder="Product name" maxLength={200} value={name} onChange={setName} />
-      <FormField
-        placeholder="Find a kit design"
-        value={kitSearch}
-        onChange={(value) => {
-          setKitSearch(value)
-          setKitId('')
-        }}
-      />
-      <select
-        aria-label="Kit design"
-        value={kitId}
-        onChange={(event) => setKitId(event.target.value)}
-      >
-        <option value="">No kit design</option>
-        {kits?.map((kit) => (
-          <option key={kit.id} value={kit.id}>
-            {kit.name}
-          </option>
-        ))}
-      </select>
-      {error && <small className="field-error">{error}</small>}
-      <button className="btn dark">CREATE PRODUCT</button>
+    <form className="admin-form" onSubmit={(event) => void handleSubmit(event)}>
+      <AdminField label="Product name">
+        <input maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
+      </AdminField>
+      <AdminField label="Find a kit design">
+        <input
+          placeholder="Arsenal"
+          value={kitSearch}
+          onChange={(event) => changeKitSearch(event.target.value)}
+        />
+      </AdminField>
+      <AdminField label="Kit design">
+        <select value={kitId} onChange={(event) => setKitId(event.target.value)}>
+          <option value="">No kit design</option>
+          {kits?.map((kit) => (
+            <option key={kit.id} value={kit.id}>
+              {kit.name}
+            </option>
+          ))}
+        </select>
+      </AdminField>
+      {error && <p className="admin-error">{error}</p>}
+      <button className="admin-btn">CREATE PRODUCT</button>
     </form>
   )
 }
