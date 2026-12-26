@@ -17,6 +17,7 @@ import { SepayGuard } from '../../guard/sepay.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 import { UserRole } from '../users/enums/user.enum.js';
 import { PaymentsService } from './payments.service.js';
+import { SepaySyncService } from './sepay-sync.service.js';
 import { SepayWebhookDto } from './dto/sepay-webhook.dto.js';
 import {
   PaymentResponseDto,
@@ -27,7 +28,10 @@ type AuthRequest = Request & { user: { id: string } };
 
 @Controller('v1/api/payments')
 export class PaymentsController {
-  constructor(private readonly service: PaymentsService) {}
+  constructor(
+    private readonly service: PaymentsService,
+    private readonly sepaySync: SepaySyncService,
+  ) {}
 
   // Lấy mã QR và số tài khoản để chuyển khoản cho một đơn của mình
   @Post('orders/:orderId')
@@ -38,6 +42,7 @@ export class PaymentsController {
     @Param('orderId') orderId: string,
   ): Promise<TApiResponse<PaymentResponseDto>> {
     const result = await this.service.getOrCreate(req.user.id, orderId);
+    this.sepaySync.checkSoon(); // trang này gọi lại 5 giây một lần khi chờ tiền
     return ApiResponse.ok(result, 'Lấy thông tin chuyển khoản thành công');
   }
 

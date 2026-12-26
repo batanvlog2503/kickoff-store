@@ -1,0 +1,186 @@
+/* Menu bên trái trang hồ sơ (ProfileMenu.tsx) */
+.profile-page > aside {
+  background: #111;
+  color: #fff;
+}
+/* Kéo trang xuống thì menu vẫn đứng yên dưới header */
+.profile-menu {
+  position: sticky;
+  top: 77px;
+  padding: 50px 28px;
+}
+
+/* Ảnh chữ cái và tên */
+.profile-user {
+  padding: 0 14px 28px;
+  border-bottom: 1px solid #2b2b2b;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--red);
+  font: 700 20px "Barlow Condensed";
+}
+.profile-user h2 {
+  margin: 18px 0 4px;
+  font: 800 26px "Barlow Condensed";
+  overflow-wrap: anywhere;
+}
+.profile-user p {
+  margin: 0;
+  color: #999;
+  font-size: 12px;
+}
+
+/* Từng mục */
+.profile-menu ul {
+  margin: 20px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.profile-menu li button {
+  position: relative; /* để vạch đỏ bám theo nút */
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 15px 14px;
+  border: 0;
+  background: none;
+  color: #a6a6a6;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.profile-menu li span {
+  flex: 1; /* chiếm hết chỗ trống, đẩy mũi tên sang phải */
+  transition: transform 0.25s;
+}
+
+/* Vạch đỏ bên trái: bình thường cao bằng 0, rê chuột thì dài ra */
+.profile-menu li button::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--red);
+  transform: scaleY(0);
+  transition: transform 0.25s;
+}
+/* Mũi tên: bình thường ẩn và lùi lại một chút */
+.profile-menu li svg:last-child {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+
+/* Rê chuột vào mục, hoặc mục đang mở */
+.profile-menu li button:hover,
+.profile-menu li button.active {
+  background: #1e1e1e;
+  color: #fff;
+}
+.profile-menu li button:hover::before,
+.profile-menu li button.active::before {
+  transform: scaleY(1);
+}
+.profile-menu li button:hover span {
+  transform: translateX(4px);
+}
+.profile-menu li button:hover svg:last-child,
+.profile-menu li button.active svg:last-child {
+  opacity: 1;
+  transform: none;
+}
+.profile-menu li button.active svg:first-child {
+  color: #ff4b5b;
+}
+
+/* Nút đăng xuất: màu đỏ chạy từ trái sang phải khi rê chuột */
+.profile-menu .signout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #4a4a4a;
+  background: linear-gradient(var(--red), var(--red)) no-repeat left / 0% 100%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transition:
+    background-size 0.3s,
+    border-color 0.3s;
+}
+.profile-menu .signout svg {
+  transition: transform 0.3s;
+}
+.profile-menu .signout:hover {
+  border-color: var(--red);
+  background-size: 100% 100%;
+}
+.profile-menu .signout:hover svg {
+  transform: translateX(4px);
+}
+.profile-menu .signout:active {
+  transform: scale(0.98);
+}
+
+/* Dùng phím Tab vẫn thấy đang đứng ở nút nào */
+.profile-menu button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Điện thoại: các mục nằm trên một hàng ngang, vuốt để xem tiếp */
+@media (max-width: 800px) {
+  .profile-page > aside {
+    display: block;
+    min-width: 0;
+  }
+  .profile-menu {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    overflow-x: auto;
+  }
+  .profile-user,
+  .profile-menu li svg:last-child {
+    display: none;
+  }
+  .profile-menu ul {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+  }
+  .profile-menu li button,
+  .profile-menu .signout {
+    width: auto;
+    padding: 12px;
+    white-space: nowrap;
+  }
+  /* Hàng ngang thì vạch đỏ nằm dưới chân nút */
+  .profile-menu li button::before {
+    inset: auto 0 0 0;
+    width: auto;
+    height: 3px;
+    transform: scaleX(0);
+  }
+  .profile-menu li button:hover::before,
+  .profile-menu li button.active::before {
+    transform: scaleX(1);
+  }
+}

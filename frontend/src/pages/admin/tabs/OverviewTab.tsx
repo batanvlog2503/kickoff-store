@@ -1,5 +1,6 @@
 // Tổng quan: số liệu, đơn chờ xác nhận, biểu đồ doanh thu, áo bán chạy
 import { getDashboard } from '../../../api/admin.ts'
+import { Loading } from '../../../components/common/Loading.tsx'
 import { useLoad } from '../../../hooks/useLoad.ts'
 import { formatPrice } from '../../../utils/format.ts'
 import { MetricCard } from '../overview/MetricCard.tsx'
@@ -11,7 +12,7 @@ export function OverviewTab({ openOrders }: { openOrders: () => void }) {
   const { data, error } = useLoad(getDashboard)
 
   if (error) return <p className="admin-error">{error}</p>
-  if (!data) return <p className="tab-note">Loading...</p>
+  if (!data) return <Loading small text="Loading..." />
 
   return (
     <>

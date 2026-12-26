@@ -9,6 +9,8 @@ import { createOrder } from '../../api/orders.ts'
 import { AddressForm } from '../../components/common/AddressForm.tsx'
 import { FormField } from '../../components/common/FormField.tsx'
 import { Icon } from '../../components/common/Icon.tsx'
+import { Loading } from '../../components/common/Loading.tsx'
+import { Spinner } from '../../components/common/Spinner.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import type { Order, PaymentMethod } from '../../types/order.ts'
 import { CouponForm } from './CouponForm.tsx'
@@ -38,7 +40,7 @@ export function CheckoutForm({
   const [sending, setSending] = useState(false)
 
   if (loadError) return <p className="field-error">{loadError}</p>
-  if (!addresses) return <p className="tab-note">Loading your addresses...</p>
+  if (!addresses) return <Loading small text="Loading your addresses..." />
 
   // Khách chưa bấm chọn thì dùng địa chỉ mặc định (backend xếp lên đầu)
   const addressId = selectedId || addresses[0]?.id || ''
@@ -122,7 +124,8 @@ export function CheckoutForm({
 
         {error && <small className="field-error">{error}</small>}
         <button className="btn red-btn" disabled={sending || addressId === ''}>
-          {sending ? 'PLACING ORDER...' : 'PLACE ORDER'} <Icon name="arrow" />
+          {sending ? 'PLACING ORDER...' : 'PLACE ORDER'}{' '}
+          {sending ? <Spinner /> : <Icon name="arrow" />}
         </button>
       </form>
     </div>

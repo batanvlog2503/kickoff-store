@@ -16,9 +16,10 @@ export class PaymentTransaction {
   @PrimaryGeneratedColumn({ type: 'bigint' })
   id: string;
 
-  // UNIQUE: SePay có thể gửi lại cùng một giao dịch, database sẽ chặn lần thứ hai
-  @Column({ name: 'sepay_transaction_id', type: 'bigint', unique: true })
-  sepayTransactionId: string;
+  // Mã giao dịch của ngân hàng. UNIQUE: cùng một khoản có thể đọc được nhiều lần,
+  // database sẽ chặn từ lần thứ hai
+  @Column({ type: 'varchar', length: 100, unique: true })
+  reference: string;
 
   @Column({ name: 'payment_id', type: 'bigint', nullable: true })
   paymentId: string | null;
@@ -55,7 +56,7 @@ export class PaymentTransaction {
 
 // CREATE TABLE payment_transactions (
 //   id BIGSERIAL PRIMARY KEY,
-//   sepay_transaction_id BIGINT NOT NULL UNIQUE,
+//   reference VARCHAR(100) NOT NULL UNIQUE,
 //   payment_id BIGINT NULL REFERENCES payments(id) ON DELETE SET NULL,
 //   amount DECIMAL(15,2) NOT NULL,
 //   content TEXT NOT NULL,

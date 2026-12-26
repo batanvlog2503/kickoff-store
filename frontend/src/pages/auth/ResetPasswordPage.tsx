@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { resetPassword } from '../../api/auth.ts'
 import { getError } from '../../api/errors.ts'
+import { Spinner } from '../../components/common/Spinner.tsx'
 import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
 
@@ -13,6 +14,7 @@ export function ResetPasswordPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+  const [sending, setSending] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -20,11 +22,14 @@ export function ResetPasswordPage() {
       setError('Use at least 8 characters')
       return
     }
+    setSending(true)
     try {
       await resetPassword(token, password)
       setDone(true)
     } catch (failure) {
       setError(getError(failure).message)
+    } finally {
+      setSending(false)
     }
   }
 
@@ -49,7 +54,9 @@ export function ResetPasswordPage() {
             error={error || undefined}
             hint="At least 8 characters"
           />
-          <button className="btn dark">CHANGE PASSWORD</button>
+          <button className="btn dark" disabled={sending}>
+            CHANGE PASSWORD {sending && <Spinner />}
+          </button>
         </form>
       )}
     </AuthLayout>

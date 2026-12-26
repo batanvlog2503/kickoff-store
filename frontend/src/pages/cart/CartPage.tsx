@@ -1,7 +1,7 @@
 // Giỏ hàng
 import type { Cart } from '../../api/cart.ts'
 import { EmptyState } from '../../components/common/EmptyState.tsx'
-import { PageMessage } from '../../components/common/PageMessage.tsx'
+import { Loading } from '../../components/common/Loading.tsx'
 import type { Page } from '../../types/navigation.ts'
 import { CartItemRow } from './CartItemRow.tsx'
 import { CartSummary } from './CartSummary.tsx'
@@ -19,7 +19,7 @@ export function CartPage({
   remove: (itemId: string) => void
   updateQty: (itemId: string, quantity: number) => void
 }) {
-  if (!isLoaded) return <PageMessage text="LOADING YOUR BAG..." />
+  if (!isLoaded) return <Loading text="LOADING YOUR BAG..." />
   if (cart.items.length === 0) {
     return (
       <EmptyState
@@ -45,11 +45,7 @@ export function CartPage({
             <CartItemRow key={item.id} item={item} remove={remove} updateQty={updateQty} />
           ))}
         </div>
-        <CartSummary
-          subtotal={cart.subtotal}
-          hasIssues={cart.hasIssues}
-          onCheckout={() => go('checkout')}
-        />
+        <CartSummary cart={cart} onCheckout={() => go('checkout')} />
       </div>
     </main>
   )

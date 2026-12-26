@@ -68,45 +68,49 @@
 .qty span {
   font-size: 10px;
 }
+/* Nút xóa: rê chuột thì đổi đỏ, thùng rác lắc nhẹ */
 .remove {
-  border: 0;
-  background: none;
-  color: #888;
-  font-size: 8px;
   display: flex;
   align-items: center;
-  gap: 7px;
   justify-self: end;
-  margin-top: 50px;
-}
-.summary {
-  background: #f3f3f1;
-  padding: 35px;
-  position: sticky;
-  top: 110px;
-}
-.summary h2 {
-  font: 800 23px "Barlow Condensed";
-  margin: 0 0 28px;
-}
-.summary > div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  margin: 15px 0;
-}
-.summary .total {
-  border-top: 1px solid #ccc;
-  padding-top: 20px;
-  margin-top: 22px;
+  gap: 8px;
+  height: 37px; /* cao bằng ô số lượng bên cạnh */
+  margin-top: 45px;
+  padding: 0 14px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #555;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s;
 }
-.summary .btn {
-  width: 100%;
-  margin-top: 15px;
+.remove:hover {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
 }
-.summary > p {
-  text-align: center;
-  color: #888;
-  font-size: 8px;
+.remove:hover svg {
+  animation: trash-shake 0.4s;
+}
+.remove:active {
+  transform: scale(0.96); /* bấm thì lún xuống */
+}
+@keyframes trash-shake {
+  25% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(-8deg);
+  }
+}
+/* Giá thẳng hàng với mép phải của nút xóa */
+.cart-data > strong {
+  justify-self: end;
 }

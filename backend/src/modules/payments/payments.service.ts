@@ -7,7 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, MoreThan, Repository } from 'typeorm';
 import { Order } from '../../entities/order.entity.js';
 import { Payment } from '../../entities/payment.entity.js';
 import { PaymentTransaction } from '../../entities/payment-transaction.entity.js';
@@ -15,6 +15,8 @@ import { isDuplicateError } from '../../common/utils/db-error.util.js';
 import { OrderStatus } from '../orders/enums/order-status.enum.js';
 import { PaymentMethod } from '../orders/enums/payment-method.enum.js';
 import { PaymentStatus } from '../orders/enums/payment-status.enum.js';
+import { findPaymentCode } from './find-payment-code.js';
+import type { IBankTransfer } from './sepay-api.service.js';
 import { SepayWebhookDto } from './dto/sepay-webhook.dto.js';
 import {
   PaymentResponseDto,
@@ -25,8 +27,11 @@ import {
   TransactionStatus,
 } from './enums/payment.enum.js';
 
-// Mã đơn có dạng KO + 6 số ngày + 6 ký tự, xem genOrderCode trong orders.service.ts
-const PAYMENT_CODE_PATTERN = /KO\d{6}[0-9A-F]{6}/;
+// Một khoản tiền cần ghi lại, dù biết được từ webhook hay do web tự hỏi SePay
+type Transfer = IBankTransfer & {
+  isIncoming: boolean; // tiền vào hay tiền ra
+  rawPayload: object;
+};
 
 type MatchResult = {
   status: TransactionStatus;
@@ -87,21 +92,62 @@ export class PaymentsService {
     return this.toDto(payment);
   }
 
-  // SePay báo có giao dịch
+  // Cách 1: SePay tự gọi vào báo có giao dịch (webhook)
   async handleWebhook(dto: SepayWebhookDto): Promise<void> {
+    await this.saveTransfer({
+      reference: dto.referenceCode || String(dto.id),
+      isIncoming: dto.transferType === 'in',
+      amount: dto.transferAmount,
+      content: dto.content,
+      rawPayload: { ...dto },
+    });
+  }
+
+  // Cách 2: web tự hỏi SePay (sepay-sync.service.ts)
+  async saveNewTransfers(transfers: IBankTransfer[]): Promise<void> {
+    // Bước 1: tài khoản còn nhận tiền của việc khác, chỉ giữ khoản có mã đơn KickOff
+    const ours = transfers.filter((item) => findPaymentCode(item.content));
+    if (ours.length === 0) return;
+
+    // Bước 2: bỏ những khoản đã ghi ở lần hỏi trước
+    const saved = await this.transactionRepo.findBy({
+      reference: In(ours.map((item) => item.reference)),
+    });
+    const savedReferences = saved.map((item) => item.reference);
+
+    // Bước 3: ghi từng khoản còn lại
+    for (const item of ours) {
+      if (savedReferences.includes(item.reference)) continue;
+      await this.saveTransfer({
+        ...item,
+        isIncoming: true,
+        rawPayload: { ...item },
+      });
+    }
+  }
+
+  // Từ lúc "since" có khoản nào còn chờ tiền không
+  hasPendingSince(since: Date): Promise<boolean> {
+    return this.paymentRepo.existsBy({
+      status: PaymentRecordStatus.PENDING,
+      createdAt: MoreThan(since),
+    });
+  }
+
+  private async saveTransfer(transfer: Transfer): Promise<void> {
     try {
       // Transaction: ghi giao dịch và cập nhật đơn phải cùng thành công
       await this.dataSource.transaction(async (manager) => {
-        const result = await this.matchPayment(manager, dto);
+        const result = await this.matchPayment(manager, transfer);
 
         await manager.insert(PaymentTransaction, {
-          sepayTransactionId: String(dto.id),
+          reference: transfer.reference,
           paymentId: result.paymentId,
-          amount: dto.transferAmount,
-          content: dto.content,
+          amount: transfer.amount,
+          content: transfer.content,
           status: result.status,
           note: result.note,
-          rawPayload: { ...dto },
+          rawPayload: transfer.rawPayload,
         });
 
         if (result.status === TransactionStatus.MATCHED) {
@@ -109,7 +155,7 @@ export class PaymentsService {
         }
       });
     } catch (error) {
-      // Trùng sepay_transaction_id nghĩa là đã xử lý rồi: coi như thành công
+      // Trùng reference nghĩa là đã xử lý rồi: coi như thành công
       // để SePay không gửi lại nữa
       if (isDuplicateError(error)) return;
       throw error;
@@ -119,7 +165,7 @@ export class PaymentsService {
   // Quyết định giao dịch này là gì. Không chắc chắn thì để admin xem lại
   private async matchPayment(
     manager: EntityManager,
-    dto: SepayWebhookDto,
+    transfer: Transfer,
   ): Promise<MatchResult> {
     const needReview = (note: string, paymentId: string | null = null) => ({
       status: TransactionStatus.REVIEW_REQUIRED,
@@ -127,7 +173,7 @@ export class PaymentsService {
       note,
     });
 
-    if (dto.transferType === 'out') {
+    if (!transfer.isIncoming) {
       return {
         status: TransactionStatus.IGNORED,
         paymentId: null,
@@ -136,7 +182,7 @@ export class PaymentsService {
     }
 
     // Bước 1: Tìm mã đơn trong nội dung chuyển khoản
-    const code = dto.content.toUpperCase().match(PAYMENT_CODE_PATTERN)?.[0];
+    const code = findPaymentCode(transfer.content);
     if (!code) return needReview('Nội dung không có mã đơn');
 
     const payment = await manager.findOne(Payment, {
@@ -158,9 +204,9 @@ export class PaymentsService {
     }
 
     // Bước 3: Thiếu hay thừa tiền đều không tự xác nhận
-    if (dto.transferAmount !== payment.amount) {
+    if (transfer.amount !== payment.amount) {
       return needReview(
-        `Nhận ${dto.transferAmount}, cần ${payment.amount}`,
+        `Nhận ${transfer.amount}, cần ${payment.amount}`,
         payment.id,
       );
     }

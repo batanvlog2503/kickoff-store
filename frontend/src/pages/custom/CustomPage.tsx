@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createDesign, deleteDesign, getMyDesigns, updateDesign } from '../../api/designs.ts'
 import { FormField } from '../../components/common/FormField.tsx'
 import { Icon } from '../../components/common/Icon.tsx'
+import { Spinner } from '../../components/common/Spinner.tsx'
 import { JerseyPreview } from '../../components/product/JerseyPreview.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { useProductChoice } from '../../hooks/useProductChoice.ts'
@@ -177,7 +178,8 @@ export function CustomPage({
               disabled={busy || !canBuy}
               onClick={() => void handleAddToBag()}
             >
-              {canBuy ? 'ADD TO BAG' : 'OUT OF STOCK'} <Icon name="bag" />
+              {canBuy ? 'ADD TO BAG' : 'OUT OF STOCK'}{' '}
+              {busy ? <Spinner /> : <Icon name="bag" />}
             </button>
             <button className="btn dark" disabled={busy} onClick={() => void handleSave()}>
               SAVE

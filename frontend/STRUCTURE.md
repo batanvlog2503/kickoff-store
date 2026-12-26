@@ -89,7 +89,10 @@ src/
 |---|---|
 | `common/Icon.tsx` | Các biểu tượng SVG |
 | `common/EmptyState.tsx` | Màn hình trống |
-| `common/PageMessage.tsx`, `common/Toast.tsx` | Báo đang tải, báo lỗi |
+| `common/PageMessage.tsx`, `common/Toast.tsx` | Thông báo, báo lỗi |
+| `common/Loading.tsx`, `common/Spinner.tsx` | Vòng xoay đang tải |
+| `common/LoadingBar.tsx` | Vạch đỏ trên cùng khi chờ backend, đếm ở `utils/loadingStatus.ts` |
+| `product/ProductsLoading.tsx` | Khung xám giữ chỗ khi đang tải áo |
 | `common/AddressForm.tsx` | Form địa chỉ |
 | `common/Pager.tsx` | Nút chuyển trang |
 | `common/OrderLine.tsx` | Một món trong đơn hàng |
@@ -134,6 +137,8 @@ src/
 | `cart/CartPage.tsx` | Giỏ hàng |
 | `cart/CartItemRow.tsx` | Một dòng sản phẩm trong giỏ |
 | `cart/CartSummary.tsx` | Tóm tắt tiền |
+| `cart/SummaryItems.tsx` | Danh sách ngắn các món trong Order Summary |
+| `cart/FreeDeliveryBar.tsx` | Thanh "còn mua bao nhiêu thì miễn phí ship" |
 | `checkout/CheckoutPage.tsx` | Thanh toán |
 | `checkout/CheckoutForm.tsx` | Form thanh toán |
 | `checkout/CouponForm.tsx` | Ô nhập mã giảm giá |
@@ -144,7 +149,8 @@ src/
 | `auth/PasswordInput.tsx` | Ô mật khẩu có nút hiện, ẩn |
 | `auth/GoogleButton.tsx` | Nút đăng nhập Google, tải bằng `utils/googleScript.ts` |
 | `auth/validateAuth.ts` | Kiểm tra form đăng nhập |
-| `account/ProfilePage.tsx` | Hồ sơ, menu chọn mục |
+| `account/ProfilePage.tsx` | Hồ sơ, nội dung của mục đang mở |
+| `account/ProfileMenu.tsx` | Menu bên trái: các mục, nút đăng xuất |
 | `account/tabs/` | Nội dung từng mục của hồ sơ |
 | `account/WishlistPage.tsx` | Danh sách yêu thích |
 | `admin/DashboardPage.tsx` | Trang quản trị, mở mục theo URL `?tab=` |

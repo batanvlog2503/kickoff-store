@@ -4,7 +4,8 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { getError } from '../../api/errors.ts'
 import { Icon } from '../../components/common/Icon.tsx'
-import { PageMessage } from '../../components/common/PageMessage.tsx'
+import { Loading } from '../../components/common/Loading.tsx'
+import { Spinner } from '../../components/common/Spinner.tsx'
 import type { useAuth } from '../../hooks/useAuth.ts'
 import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
@@ -27,7 +28,7 @@ export function LoginPage({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
 
-  if (!auth.ready) return <PageMessage text="LOADING..." />
+  if (!auth.ready) return <Loading text="LOADING..." />
 
   // Đăng nhập xong thì quay lại trang đang xem dở
   if (auth.user) {
@@ -132,7 +133,7 @@ export function LoginPage({ auth }: { auth: ReturnType<typeof useAuth> }) {
         )}
         <button className="btn dark" disabled={sending}>
           {sending ? 'PLEASE WAIT...' : register ? 'CREATE ACCOUNT' : 'SIGN IN'}{' '}
-          <Icon name="arrow" />
+          {sending ? <Spinner /> : <Icon name="arrow" />}
         </button>
       </form>
       <GoogleButton

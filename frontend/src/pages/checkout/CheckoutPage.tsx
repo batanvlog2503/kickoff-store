@@ -4,7 +4,7 @@ import { Navigate, useNavigate } from 'react-router'
 import type { Cart } from '../../api/cart.ts'
 import type { AppliedCoupon } from '../../api/coupons.ts'
 import { Icon } from '../../components/common/Icon.tsx'
-import { PageMessage } from '../../components/common/PageMessage.tsx'
+import { Loading } from '../../components/common/Loading.tsx'
 import { photos } from '../../mocks/photos.ts'
 import type { Page } from '../../types/navigation.ts'
 import type { Order } from '../../types/order.ts'
@@ -35,7 +35,7 @@ export function CheckoutPage({
     navigate(`/orders/${order.id}`, { replace: true, state: { justOrdered: true } })
   }
 
-  if (!isLoaded) return <PageMessage text="LOADING..." />
+  if (!isLoaded) return <Loading text="LOADING..." />
   // Đặt xong thì giỏ trống, lúc đó đang chuyển sang trang đơn hàng nên không về giỏ
   if (cart.items.length === 0 && !ordered) return <Navigate to="/cart" replace />
 

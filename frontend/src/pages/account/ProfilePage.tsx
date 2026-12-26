@@ -1,25 +1,16 @@
-// Hồ sơ: menu bên trái, nội dung của từng mục nằm trong thư mục tabs
+// Hồ sơ: menu bên trái (ProfileMenu.tsx), nội dung của từng mục nằm trong thư mục tabs
 import { useState } from 'react'
 import { getMyOrders } from '../../api/orders.ts'
-import { Icon } from '../../components/common/Icon.tsx'
+import { Loading } from '../../components/common/Loading.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import type { Product } from '../../types/product.ts'
 import type { User } from '../../types/user.ts'
+import { ProfileMenu } from './ProfileMenu.tsx'
 import { AddressesTab } from './tabs/AddressesTab.tsx'
 import { OrdersTab } from './tabs/OrdersTab.tsx'
 import { OverviewTab } from './tabs/OverviewTab.tsx'
 import { SavedItemsTab } from './tabs/SavedItemsTab.tsx'
 import { SettingsTab } from './tabs/SettingsTab.tsx'
-
-const tabs = ['OVERVIEW', 'ORDERS', 'SAVED ITEMS', 'ADDRESSES', 'ACCOUNT SETTINGS']
-
-// "Phạm Thanh Tân" -> "PT": chữ đầu của họ và của tên
-function getInitials(fullName: string) {
-  const words = fullName.trim().split(/\s+/)
-  const first = words[0][0]
-  const last = words.length > 1 ? words[words.length - 1][0] : ''
-  return (first + last).toUpperCase()
-}
 
 export function ProfilePage({
   user,
@@ -41,26 +32,16 @@ export function ProfilePage({
   const [tab, setTab] = useState('OVERVIEW')
   const { data: orders, error } = useLoad(getMyOrders)
   const orderList = orders?.items ?? []
+  const needOrders = tab === 'OVERVIEW' || tab === 'ORDERS'
 
   return (
     <main className="profile-page">
-      <aside>
-        <div className="avatar">{getInitials(user.fullName)}</div>
-        <h2>{user.fullName.toUpperCase()}</h2>
-        <p>Member since {new Date(user.createdAt).getFullYear()}</p>
-        {tabs.map((name) => (
-          <button key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>
-            {name}
-            <Icon name="arrow" size={16} />
-          </button>
-        ))}
-        <button className="signout" onClick={signOut}>
-          SIGN OUT
-        </button>
-      </aside>
+      <ProfileMenu user={user} tab={tab} setTab={setTab} signOut={signOut} />
       <div className="profile-main">
         {error && <p className="field-error">{error}</p>}
-        {tab === 'OVERVIEW' && (
+        {/* Chưa tải xong đơn thì đừng vội báo "chưa có đơn nào" */}
+        {needOrders && !orders && !error && <Loading small text="Loading your orders..." />}
+        {tab === 'OVERVIEW' && (orders || error) && (
           <OverviewTab
             user={user}
             orders={orderList}
@@ -68,7 +49,7 @@ export function ProfilePage({
             viewAllOrders={() => setTab('ORDERS')}
           />
         )}
-        {tab === 'ORDERS' && <OrdersTab orders={orderList} />}
+        {tab === 'ORDERS' && orders && <OrdersTab orders={orderList} />}
         {tab === 'SAVED ITEMS' && (
           <SavedItemsTab
             products={products}

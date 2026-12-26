@@ -1,5 +1,5 @@
 import type { Order, OrderSummary, PaymentMethod } from '../types/order.ts'
-import { apiGet, apiPatch, apiPost } from './client.ts'
+import { apiGet, apiGetQuiet, apiPatch, apiPost, apiPostQuiet } from './client.ts'
 
 export type OrderList = { items: OrderSummary[]; total: number; page: number; totalPages: number }
 
@@ -12,7 +12,8 @@ export type BankPayment = {
 }
 
 export const getMyOrders = () => apiGet<OrderList>('/orders?limit=50')
-export const getMyOrder = (id: string) => apiGet<Order>(`/orders/${id}`)
+// Hai hàm Quiet: trang chuyển khoản gọi lại 5 giây một lần để chờ tiền vào
+export const getMyOrder = (id: string) => apiGetQuiet<Order>(`/orders/${id}`)
 export const cancelOrder = (id: string) => apiPatch<Order>(`/orders/${id}/cancel`)
 
 // Không gửi giá tiền: backend tự tính từ giỏ hàng trong database
@@ -24,4 +25,4 @@ export const createOrder = (
 ) => apiPost<Order>('/orders', { addressId, paymentMethod, customerNote, couponCode })
 
 export const getBankPayment = (orderId: string) =>
-  apiPost<BankPayment>(`/payments/orders/${orderId}`)
+  apiPostQuiet<BankPayment>(`/payments/orders/${orderId}`)

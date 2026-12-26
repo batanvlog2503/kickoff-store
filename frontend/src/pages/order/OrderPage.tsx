@@ -4,6 +4,7 @@ import { useLocation, useParams } from 'react-router'
 import { getError } from '../../api/errors.ts'
 import { cancelOrder, getMyOrder } from '../../api/orders.ts'
 import { OrderLine } from '../../components/common/OrderLine.tsx'
+import { Loading } from '../../components/common/Loading.tsx'
 import { PageMessage } from '../../components/common/PageMessage.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { formatDate, formatPrice } from '../../utils/format.ts'
@@ -17,7 +18,8 @@ export function OrderPage() {
   const { data: order, error, reload } = useLoad(() => getMyOrder(id), id)
   const [message, setMessage] = useState('')
 
-  if (!order) return <PageMessage text={error || 'LOADING YOUR ORDER...'} />
+  if (!order && error) return <PageMessage text={error} />
+  if (!order) return <Loading text="LOADING YOUR ORDER..." />
 
   const isPaid = order.paymentStatus === 'PAID'
   const needsTransfer =

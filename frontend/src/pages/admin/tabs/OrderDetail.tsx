@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { getOrderDetail, markOrderPaid, updateOrderStatus } from '../../../api/admin.ts'
 import { getError } from '../../../api/errors.ts'
 import { OrderLine } from '../../../components/common/OrderLine.tsx'
+import { Loading } from '../../../components/common/Loading.tsx'
 import { useLoad } from '../../../hooks/useLoad.ts'
 import { formatDate, formatPrice } from '../../../utils/format.ts'
 import { StatusBadge } from '../common/StatusBadge.tsx'
@@ -25,7 +26,7 @@ export function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () =
   }
 
   if (error) return <p className="admin-error">{error}</p>
-  if (!order) return <p className="tab-note">Loading...</p>
+  if (!order) return <Loading small text="Loading..." />
 
   return (
     <>

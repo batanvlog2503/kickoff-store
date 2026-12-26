@@ -58,28 +58,8 @@
   margin-top: 20px;
 }
 
-/* Màn hình nhỏ: thiết kế ẩn hẳn menu hồ sơ, ở đây đổi thành hàng ngang để vẫn chuyển mục được */
+/* Màn hình nhỏ: menu hồ sơ nằm trên, nội dung nằm dưới */
 @media (max-width: 800px) {
-  .profile-page > aside {
-    display: flex;
-    gap: 22px;
-    padding: 6px 20px;
-    overflow-x: auto;
-  }
-  .profile-page aside .avatar,
-  .profile-page aside h2,
-  .profile-page aside p,
-  .profile-page aside svg {
-    display: none;
-  }
-  .profile-page aside button {
-    width: auto;
-    border: 0;
-    white-space: nowrap;
-  }
-  .profile-page aside .signout {
-    margin: 0;
-  }
   .profile-page {
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);

@@ -80,6 +80,23 @@ export function Icon({
         <path d="M4 7v10l8 4 8-4V7m-8 4v10" />
       </>
     ),
+    // ghim bản đồ (địa chỉ)
+    pin: (
+      <>
+        <path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </>
+    ),
+    // thanh chỉnh (cài đặt)
+    settings: (
+      <>
+        <path d="M4 8h9m6 0h1M4 16h1m6 0h9" />
+        <circle cx="16" cy="8" r="3" />
+        <circle cx="8" cy="16" r="3" />
+      </>
+    ),
+    // cánh cửa và mũi tên đi ra (đăng xuất)
+    logout: <path d="M10 4H5v16h5m5-4 4-4-4-4m4 4H9" />,
     // biểu đồ
     chart: (
       <>

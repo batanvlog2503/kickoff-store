@@ -31,7 +31,7 @@ SePay Developer
 
 Field	Kiểu dữ liệu	Ý nghĩa
 id	BIGINT PK	ID bản ghi nội bộ
-sepay_transaction_id	BIGINT UQ	ID giao dịch do SePay cung cấp
+reference	VARCHAR(100) UQ	Mã giao dịch của ngân hàng (reference_number / referenceCode)
 payment_id	BIGINT FK NULL	Thanh toán được đối soát
 gateway	VARCHAR(100)	Ngân hàng
 account_number	VARCHAR(100)	Tài khoản nhận tiền
@@ -82,7 +82,7 @@ SePay Developer
 - Chỉ nhận tiền vào: bỏ qua giao dịch có transfer_type = OUT.
 - Đúng mã thanh toán: mã trong nội dung chuyển khoản phải khớp với mã của khoản thanh toán hoặc được SePay nhận diện đúng.
 - Đúng số tiền: chỉ tự động xác nhận đã thanh toán khi số tiền đáp ứng quy tắc thanh toán của đơn.
-- Chống webhook trùng: đặt UNIQUE cho sepay_transaction_id.
+- Chống webhook trùng: đặt UNIQUE cho reference.
 - Giao dịch thiếu tiền hoặc thừa tiền: ghi nhận và xử lý theo chính sách, không tự động kết luận đã thanh toán đủ nếu chưa thỏa quy tắc.
 - Bảo mật: ưu tiên xác thực HMAC-SHA256 hoặc phương thức xác thực được SePay hỗ trợ; không dùng webhook không xác thực cho môi trường production. 
   

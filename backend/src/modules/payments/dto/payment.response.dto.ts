@@ -17,7 +17,7 @@ export class PaymentResponseDto {
 
 export class PaymentTransactionResponseDto {
   @Expose() id: string;
-  @Expose() sepayTransactionId: string;
+  @Expose() reference: string;
   @Expose() paymentId: string | null;
   @Expose() amount: number;
   @Expose() content: string;

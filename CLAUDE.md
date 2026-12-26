@@ -57,6 +57,7 @@ The database is PostgreSQL on Supabase (transaction pooler, port 6543; switched 
 
 - `docs/` holds one Vietnamese lesson per project phase (index: `docs/README.md`); update the matching file when a phase changes.
 - Admin routes use guards. New accounts are `CUSTOMER`; promote one with `npm run make-admin -- <email>`. `npm run seed` loads 100 sample products (photos in `scripts/seed/images`, rendered with Blender by `tools/jersey-3d`; team colors in `scripts/seed/colors.mjs`), and `npm run db:rls` enables RLS on new tables.
+- SePay: with `SEPAY_API_TOKEN` set, `sepay-sync.service.ts` polls the SePay API v2 (while a customer has the payment page open, plus once a minute), so it works on localhost. `SEPAY_API_URL` switches to the sandbox. The webhook is optional; both paths go through `PaymentsService.saveTransfer`.
 - SePay webhook (`POST /v1/api/payments/webhooks/sepay`, guarded by `SEPAY_API_KEY`) has only been tested with simulated requests.
 - Coupons (`modules/coupons`): `CouponsService.use` runs inside the order transaction and counts uses with one conditional `UPDATE`; cancelling an order gives the use back.
 - Custom designs (`modules/custom-designs`): only colors/pattern are stored, no image; the frontend draws them (`JerseyPreview.tsx`). Cart rows reference the design (`custom_design_id`, `'0'` = none), order rows keep a copy in `order_items.design`. Price and stock come from the seeded product whose variants are all `CUSTOM`.
@@ -69,4 +70,4 @@ The database is PostgreSQL on Supabase (transaction pooler, port 6543; switched 
 - The frontend loads every active product once and filters in the browser.
 - Unit tests (`src/**/*.spec.ts`) cover guards, pipe, utils and order transitions; order, payment, security and upload flows are covered in `test/*.e2e-spec.ts`.
 - Redis address comes from `REDIS_URL`, else `REDIS_HOST`/`REDIS_PORT` (`common/utils/redis.util.ts`). `DATABASE_SYNC=false` turns off `synchronize`.
-- Planned order rules from `database.txt`: `order_items` stores snapshots (name, size, SKU, price); order creation must check and decrement stock in one transaction; never delete products with order history, archive them instead. For payments, mark paid only after verifying the SePay webhook (amount, payment code, unique `sepay_transaction_id`), never because the frontend says so.
+- Planned order rules from `database.txt`: `order_items` stores snapshots (name, size, SKU, price); order creation must check and decrement stock in one transaction; never delete products with order history, archive them instead. For payments, mark paid only after verifying the SePay webhook (amount, payment code, unique `payment_transactions.reference`), never because the frontend says so.

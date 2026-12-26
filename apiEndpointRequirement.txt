@@ -1030,7 +1030,7 @@ Trong database transaction, ghi giao dịch và cập nhật trạng thái hợp
 
 Các nguyên tắc bắt buộc:
 - Xác thực webhook theo hướng dẫn SePay; dùng cơ chế xác thực/chữ ký phù hợp với cấu hình thực tế.
-- sepay_transaction_id phải unique để webhook gửi lại không làm cộng tiền hoặc cập nhật hai lần.
+- reference phải unique để webhook gửi lại không làm cộng tiền hoặc cập nhật hai lần.
 - Chỉ xử lý giao dịch tiền vào (IN/in) hợp lệ.
 - Đối chiếu mã thanh toán và số tiền theo chính sách rõ ràng.
 - Giao dịch sai mã, sai số tiền hoặc không khớp cần đưa vào trạng thái rà soát, không tự đánh dấu thanh toán thành công.

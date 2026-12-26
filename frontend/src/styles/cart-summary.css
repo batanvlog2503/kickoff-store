@@ -1,0 +1,111 @@
+/* Order Summary trong giỏ hàng (CartSummary.tsx) */
+.summary {
+  position: sticky;
+  top: 100px;
+  padding: 30px;
+  background: #f3f3f1;
+  font-size: 14px;
+}
+.summary h2 {
+  margin: 0 0 18px;
+  font: 800 26px "Barlow Condensed";
+}
+
+/* Các món đang mua. Nhiều món thì cuộn trong khung này */
+.summary-items {
+  max-height: 230px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.summary-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #dcdcd8;
+}
+.summary-items li > b {
+  white-space: nowrap;
+}
+.summary-items span {
+  display: block;
+  margin-top: 3px;
+  color: #666;
+  font-size: 13px;
+}
+
+/* Thanh miễn phí giao hàng */
+.free-delivery {
+  margin-bottom: 20px;
+  padding: 14px;
+  background: #fff;
+  font-size: 13px;
+}
+.free-delivery p {
+  margin: 0 0 10px;
+}
+.free-delivery-track {
+  height: 5px;
+  background: #e4e4e0;
+}
+.free-delivery-track i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transition: width 0.4s; /* đổi số lượng thì thanh chạy từ từ */
+}
+
+/* Từng dòng tiền */
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0;
+}
+.summary-row span {
+  color: #555;
+}
+.summary-row.total {
+  align-items: baseline;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #ccc;
+  font-weight: 700;
+}
+.summary-row.total span {
+  color: #111;
+}
+.summary-row.total b {
+  font-size: 21px;
+}
+.summary .btn {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* Thông tin thêm */
+.summary-notes {
+  margin: 20px 0 0;
+  padding: 0;
+  color: #555;
+  font-size: 13px;
+  list-style: none;
+}
+.summary-notes li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.summary-notes a {
+  text-decoration: underline;
+}
+
+@media (max-width: 800px) {
+  .summary {
+    position: static;
+    padding: 24px 18px;
+  }
+}

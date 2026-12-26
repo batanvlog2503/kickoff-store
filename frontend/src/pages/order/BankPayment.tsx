@@ -1,6 +1,7 @@
 // Mã QR để chuyển khoản, tự kiểm tra xem tiền đã vào chưa
 import { useEffect } from 'react'
 import { getBankPayment } from '../../api/orders.ts'
+import { Loading } from '../../components/common/Loading.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { formatPrice } from '../../utils/format.ts'
 
@@ -12,12 +13,21 @@ export function BankPayment({ orderId, checkPaid }: { orderId: string; checkPaid
   // Trang không tự biết khi nào tiền vào, nên cứ 5 giây hỏi backend một lần.
   // Đơn thành PAID thì component này biến mất và việc hỏi dừng lại
   useEffect(() => {
-    const timer = setInterval(checkPaid, CHECK_EVERY)
+    async function check() {
+      try {
+        await getBankPayment(orderId) // Bước 1: nhắc backend hỏi SePay
+      } catch {
+        // mất mạng một lúc thì bỏ qua, 5 giây sau hỏi lại
+      }
+      checkPaid() // Bước 2: tải lại đơn xem đã PAID chưa
+    }
+
+    const timer = setInterval(() => void check(), CHECK_EVERY)
     return () => clearInterval(timer)
-  }, [checkPaid])
+  }, [orderId, checkPaid])
 
   if (error) return <p className="field-error">{error}</p>
-  if (!data) return <p className="tab-note">Loading payment details...</p>
+  if (!data) return <Loading small text="Loading payment details..." />
 
   return (
     <section className="bank-payment">
@@ -33,6 +43,7 @@ export function BankPayment({ orderId, checkPaid }: { orderId: string; checkPaid
         <p>
           Transfer content: <b>{data.paymentCode}</b>
         </p>
+        <Loading small text="Waiting for your transfer..." />
         <small>Keep the content and amount exactly as shown. This page updates by itself.</small>
       </div>
     </section>

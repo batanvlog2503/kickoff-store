@@ -90,7 +90,7 @@ erDiagram
 | Giá và kho nằm ở `product_variants`, không ở `products` | Size M và L có thể khác giá, chắc chắn khác tồn kho |
 | Tách `kit_designs` khỏi `products` | Một mẫu áo có thể tồn tại mà chưa bán |
 | `order_items` sao chép tên và giá | Đơn cũ không được đổi khi sản phẩm đổi |
-| `UNIQUE` cho `sepay_transaction_id` | SePay gửi lại webhook thì database tự chặn |
+| `UNIQUE` cho `payment_transactions.reference` | SePay gửi lại webhook thì database tự chặn |
 | `order_items.design` là một ô JSON | Bản sao màu và họa tiết lúc mua, không bao giờ cần tìm kiếm bên trong |
 | `orders` lưu `coupon_code` bằng chữ | Đọc đơn cũ là biết đã dùng mã gì |
 | `CHECK (stock_quantity >= 0)` | Lớp bảo vệ cuối nếu code có lỗi |

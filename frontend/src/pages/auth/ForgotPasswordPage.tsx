@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { forgotPassword } from '../../api/auth.ts'
 import { getError } from '../../api/errors.ts'
+import { Spinner } from '../../components/common/Spinner.tsx'
 import { isEmail } from '../../utils/validate.ts'
 import { AuthField } from './AuthField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
@@ -11,6 +12,7 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -18,11 +20,14 @@ export function ForgotPasswordPage() {
       setError('Enter a valid email address')
       return
     }
+    setSending(true)
     try {
       await forgotPassword(email.trim())
       setSent(true)
     } catch (failure) {
       setError(getError(failure).message)
+    } finally {
+      setSending(false)
     }
   }
 
@@ -46,7 +51,9 @@ export function ForgotPasswordPage() {
             onChange={setEmail}
             error={error || undefined}
           />
-          <button className="btn dark">SEND LINK</button>
+          <button className="btn dark" disabled={sending}>
+            SEND LINK {sending && <Spinner />}
+          </button>
         </form>
       )}
     </AuthLayout>

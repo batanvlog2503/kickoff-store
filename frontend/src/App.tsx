@@ -3,10 +3,13 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { getError } from './api/errors.ts'
+import { Loading } from './components/common/Loading.tsx'
+import { LoadingBar } from './components/common/LoadingBar.tsx'
 import { PageMessage } from './components/common/PageMessage.tsx'
 import { Toast } from './components/common/Toast.tsx'
 import { Footer } from './components/layout/Footer.tsx'
 import { Header } from './components/layout/Header.tsx'
+import { ProductsLoading } from './components/product/ProductsLoading.tsx'
 import { QuickView } from './components/product/QuickView.tsx'
 import { SizeGuide } from './components/product/SizeGuide.tsx'
 import { useAuth } from './hooks/useAuth.ts'
@@ -97,16 +100,20 @@ export default function App() {
 
   const toggleWish = (productId: string) => void runForMember(() => wishlist.toggle(productId))
 
-  // Trang cần danh sách sản phẩm: chưa tải xong thì hiện thông báo thay cho trang
+  // Trang cần danh sách sản phẩm: chưa tải xong thì hiện hiệu ứng tải thay cho trang
   function withProducts(page: ReactNode) {
-    if (loading) return <PageMessage text="LOADING JERSEYS..." />
+    if (loading) {
+      // Trang có nhiều áo thì hiện khung xám, trang khác thì hiện vòng xoay
+      const isListPage = pathname === '/shop' || pathname === '/wishlist'
+      return isListPage ? <ProductsLoading /> : <Loading text="LOADING JERSEYS..." />
+    }
     if (error) return <PageMessage text={error} onRetry={() => void reload()} />
     return page
   }
 
   // Trang cần đăng nhập: chờ khôi phục phiên xong rồi mới quyết định
   function forMember(page: ReactNode) {
-    if (!auth.ready) return <PageMessage text="LOADING..." />
+    if (!auth.ready) return <Loading text="LOADING..." />
     if (!auth.user) return <Navigate to="/login" replace state={{ from: pathname }} />
     return page
   }
@@ -134,6 +141,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <LoadingBar />
       {!isAdminPage && <Header bagCount={cart.cart.totalQuantity} wishCount={wishlist.ids.length} />}
 
       <Routes>

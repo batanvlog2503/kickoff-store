@@ -4,6 +4,7 @@ export const APP_PORT = 3997;
 export const DATABASE_PORT = 5497;
 export const BASE_URL = `http://127.0.0.1:${APP_PORT}/v1/api`;
 export const SEPAY_KEY = 'khoa-test';
+export const FAKE_SEPAY_PORT = 5597; // SePay giả, test tự bật khi cần
 export const PASSWORD = 'Abc12345@';
 
 type Options = { token?: string; body?: unknown };

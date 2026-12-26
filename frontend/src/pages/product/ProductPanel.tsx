@@ -1,6 +1,7 @@
 // Cột bên phải trang chi tiết: chọn phiên bản, size, tên in, số lượng rồi thêm vào giỏ
 import { useState } from 'react'
 import { Icon } from '../../components/common/Icon.tsx'
+import { Spinner } from '../../components/common/Spinner.tsx'
 import { QuantityStepper } from '../../components/common/QuantityStepper.tsx'
 import { VersionPicker } from '../../components/product/VersionPicker.tsx'
 import { useProductChoice } from '../../hooks/useProductChoice.ts'
@@ -31,6 +32,7 @@ export function ProductPanel({
   const [customNumber, setCustomNumber] = useState('')
   const [quantity, setQuantity] = useState(1)
 
+  const [adding, setAdding] = useState(false) // đang chờ backend thêm vào giỏ
   // true trong 1,8 giây sau khi thêm vào giỏ, để đổi chữ trên nút
   const [added, setAdded] = useState(false)
 
@@ -41,7 +43,9 @@ export function ProductPanel({
     const options = { variantId: variant.id, customName: customName.trim(), customNumber }
 
     // Bước 2: thêm vào giỏ, không được thì dừng (App đã hiện thông báo lỗi)
+    setAdding(true)
     const success = await addToBag(options, quantity)
+    setAdding(false)
     if (!success) return
 
     // Bước 3: báo đã thêm, rồi trả nút về như cũ
@@ -53,6 +57,8 @@ export function ProductPanel({
   let buttonText = 'ADD TO BAG'
   if (!canBuy) {
     buttonText = 'OUT OF STOCK'
+  } else if (adding) {
+    buttonText = 'ADDING...'
   } else if (added) {
     buttonText = 'ADDED TO BAG'
   }
@@ -99,8 +105,12 @@ export function ProductPanel({
       </div>
 
       <div className="add-row">
-        <button className="btn red-btn" disabled={!canBuy} onClick={() => void handleAddToBag()}>
-          {buttonText} <Icon name={added ? 'check' : 'bag'} />
+        <button
+          className="btn red-btn"
+          disabled={!canBuy || adding}
+          onClick={() => void handleAddToBag()}
+        >
+          {buttonText} {adding ? <Spinner /> : <Icon name={added ? 'check' : 'bag'} />}
         </button>
         <button
           className={`save-btn ${wished ? 'active' : ''}`}

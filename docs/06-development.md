@@ -89,13 +89,19 @@ Nếu chỉ tìm theo `id`, khách đổi số trên URL là sửa được đ�
 
 Vì sao gửi trùng vẫn trả thành công? Vì nếu báo lỗi, SePay tưởng bạn chưa nhận được và tiếp tục gửi lại.
 
-**Việc bạn phải tự làm để nhận tiền thật:**
-1. Đăng ký tài khoản SePay và liên kết ngân hàng.
-2. Tạo webhook, chọn xác thực bằng API Key, địa chỉ `https://<backend>/v1/api/payments/webhooks/sepay`.
-3. Điền `BANK_NAME`, `BANK_ACCOUNT_NUMBER`, `SEPAY_API_KEY` vào `.env`.
-4. Chuyển thử một đơn giá trị nhỏ và xem `GET /v1/api/payments/admin/transactions`.
+**Có hai cách để web biết tiền đã vào.** Cả hai đều đi qua `saveTransfer`, nên cùng một khoản chỉ được tính một lần.
 
-SePay không gọi được vào `localhost`, nên bước này phải chờ có địa chỉ công khai ở giai đoạn 9. Code hiện mới được thử bằng webhook giả lập.
+| Cách | Hoạt động | Cần gì |
+|---|---|---|
+| Web tự hỏi SePay (mặc định) | `sepay-sync.service.ts` hỏi khi khách đang mở trang chuyển khoản, và mỗi phút một lần | `SEPAY_API_TOKEN`, chạy được trên `localhost` |
+| Webhook (không bắt buộc) | SePay tự gọi vào web | `SEPAY_API_KEY` và địa chỉ công khai `https://<backend>/v1/api/payments/webhooks/sepay` |
+
+**Để nhận tiền thật:**
+1. Đăng ký tài khoản SePay và liên kết ngân hàng.
+2. Tạo token ở https://my.sepay.vn/companyapi.
+3. Điền `BANK_NAME`, `BANK_ACCOUNT_NUMBER`, `SEPAY_API_TOKEN` vào `.env` rồi chạy lại backend.
+
+Muốn thử bằng tiền giả: bật Test mode trên SePay, tạo token trong đó và thêm `SEPAY_API_URL=https://userapi-sandbox.sepay.vn/v2`.
 
 ### 2.6. Đánh giá
 
@@ -164,7 +170,7 @@ Các bài kiểm tra này được viết thành test chính thức ở [giai đ
 
 1. Vì sao `POST /coupons/check` nhận `subtotal` từ client mà vẫn an toàn?
 2. Vì sao `@Get('me')` phải đứng trước `@Get(':id')`?
-3. Tắt `UNIQUE` ở `sepay_transaction_id` thì chuyện gì có thể xảy ra?
+3. Tắt `UNIQUE` ở `payment_transactions.reference` thì chuyện gì có thể xảy ra?
 
 <details>
 <summary>Gợi ý trả lời</summary>

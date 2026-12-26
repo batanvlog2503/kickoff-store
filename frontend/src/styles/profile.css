@@ -3,49 +3,6 @@
   grid-template-columns: 320px 1fr;
   min-height: 780px;
 }
-.profile-page > aside {
-  background: #111;
-  color: #fff;
-  padding: 65px 40px;
-}
-.avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--red);
-  display: grid;
-  place-items: center;
-  font: 700 17px "Barlow Condensed";
-}
-.profile-page aside h2 {
-  font: 800 25px "Barlow Condensed";
-  margin: 18px 0 2px;
-}
-.profile-page aside p {
-  color: #777;
-  font-size: 9px;
-  margin-bottom: 40px;
-}
-.profile-page aside button {
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid #292929;
-  background: none;
-  color: #777;
-  padding: 17px 0;
-  display: flex;
-  justify-content: space-between;
-  font-size: 9px;
-  text-align: left;
-}
-.profile-page aside button.active {
-  color: #fff;
-}
-.profile-page aside .signout {
-  color: #fff;
-  margin-top: 50px;
-  border: 0;
-}
 .profile-main {
   padding: 80px 7vw;
 }

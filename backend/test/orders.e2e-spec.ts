@@ -1,5 +1,7 @@
+import { createServer } from 'node:http';
 import {
   BASE_URL,
+  FAKE_SEPAY_PORT,
   SEPAY_KEY,
   call,
   createAddress,
@@ -129,4 +131,82 @@ describe('Đặt hàng và thanh toán', () => {
       expect(matched).toHaveLength(1);
     });
   });
+
+  it('web tự hỏi SePay: đủ tiền thì PAID, không ghi trùng, bỏ qua đơn của web khác', async () => {
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+    // Bước 1: đặt hai đơn chuyển khoản, chỉ đơn đầu có tiền vào
+    async function orderByBank(slug: string) {
+      const { variantId } = await createProduct(admin, slug, 2);
+      const { data } = await placeOrder(
+        customer,
+        addressId,
+        variantId,
+        'BANK_TRANSFER',
+      );
+      return data;
+    }
+    const order = await orderByBank('ao-hoi-sepay');
+    const waiting = await orderByBank('ao-hoi-sepay-2');
+
+    // Bước 2: bật SePay giả, trả về hai khoản tiền vào
+    const requests: { url?: string; token?: string }[] = [];
+    const transfers = [
+      {
+        id: 'uuid-1',
+        reference_number: 'FT-KICKOFF',
+        amount_in: order.totalAmount,
+        transaction_content: `MBVCB.1.${order.orderCode.toLowerCase()}.CT`,
+      },
+      {
+        id: 'uuid-2',
+        reference_number: 'FT-WEB-KHAC',
+        amount_in: 99_000,
+        transaction_content: 'TS261226ABCDE',
+      },
+    ];
+    const fakeSepay = createServer((request, response) => {
+      requests.push({
+        url: request.url,
+        token: request.headers.authorization,
+      });
+      response.end(JSON.stringify({ data: transfers }));
+    });
+    await new Promise<void>((done) => {
+      fakeSepay.listen(FAKE_SEPAY_PORT, '127.0.0.1', done);
+    });
+
+    try {
+      // Bước 3: mở trang chuyển khoản của cả hai đơn cho tới khi web hỏi đủ hai lần
+      for (let i = 0; i < 20 && requests.length < 2; i++) {
+        for (const { id } of [order, waiting]) {
+          await call('POST', `/payments/orders/${id}`, { token: customer });
+        }
+        await wait(700);
+      }
+      await wait(500); // chờ lần hỏi cuối ghi xong
+      expect(requests.length).toBeGreaterThanOrEqual(2);
+      expect(requests[0].token).toBe('Bearer token-test');
+      expect(requests[0].url).toContain('transfer_type=in');
+
+      // Bước 4: chỉ đơn có tiền vào mới PAID
+      const getStatus = async (id: string) =>
+        (await call('GET', `/orders/${id}`, { token: customer })).data
+          .paymentStatus;
+      expect(await getStatus(order.id)).toBe('PAID');
+      expect(await getStatus(waiting.id)).toBe('PENDING');
+
+      // Bước 5: hỏi hai lần nhưng chỉ ghi một lần, không ghi tiền của web khác
+      const { data } = await call('GET', '/payments/admin/transactions', {
+        token: admin,
+      });
+      const references = data.map((item: any) => item.reference);
+      expect(references.filter((x: string) => x === 'FT-KICKOFF')).toHaveLength(
+        1,
+      );
+      expect(references).not.toContain('FT-WEB-KHAC');
+    } finally {
+      fakeSepay.close();
+    }
+  }, 40_000);
 });
