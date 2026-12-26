@@ -83,12 +83,14 @@ Mở `http://localhost:5173`. Cổng này cố định vì backend chỉ cho ph�
 
 ## 3. Script nạp dữ liệu hoạt động thế nào
 
-Ba file trong `backend/scripts/seed/`:
+Các file trong `backend/scripts/seed/`:
 
 | File | Việc |
 |---|---|
 | `data.mjs` | 20 đội, 6 giải đấu |
-| `jersey.mjs` | Vẽ áo bằng SVG theo màu từng đội |
+| `kits.mjs` | Tạo danh sách 5 mẫu áo cho mỗi đội |
+| `colors.mjs` | Màu và họa tiết của từng áo |
+| `images/` | Ảnh áo chụp sẵn bằng Blender, mỗi áo 6 góc |
 | `seed.mjs` | Ghép lại thành 100 sản phẩm và lưu vào database |
 
 20 đội × 5 mẫu (sân nhà, sân khách, áo thứ ba hoặc thủ môn, mùa trước, retro) = 100 sản phẩm.
@@ -100,7 +102,7 @@ Bốn điều đáng học:
 3. **Chạy lại không trùng.** `ON CONFLICT DO NOTHING` bỏ qua dòng đã có. Tính chất này gọi là **idempotent**.
 4. **Tham số `$1, $2`.** Không ghép giá trị vào chuỗi SQL. Ghép chuỗi mở đường cho **SQL injection**.
 
-**Ảnh áo** là hình vẽ SVG, không phải ảnh chụp, và không có logo. Muốn dùng ảnh thật thì upload qua `POST /v1/api/media-assets/products`, rồi gắn vào sản phẩm.
+**Ảnh áo** được dựng 3D bằng Blender rồi chụp lại, không có logo đội. Cách làm ở [tools/jersey-3d](../tools/jersey-3d/README.md). Muốn dùng ảnh chụp thật thì tải lên ở trang admin.
 
 ## 4. Git: cách làm việc hằng ngày
 

@@ -1,13 +1,17 @@
 // Nạp 100 sản phẩm mẫu vào database trong file .env
 // Chạy: npm run seed
 // Chạy lại nhiều lần vẫn an toàn: dòng nào đã có (trùng slug, sku...) thì bỏ qua
-import { mkdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, stat } from 'node:fs/promises'
 import pg from 'pg'
 import { competitions, teams } from './data.mjs'
-import { drawJersey, teamColors } from './jersey.mjs'
+import { getKits, toSlug } from './kits.mjs'
 
 const BASE_URL = process.env.APP_URL || 'http://localhost:3000'
 const IMAGE_FOLDER = 'products/seed' // nằm trong backend/uploads
+const PHOTO_FOLDER = 'scripts/seed/images' // ảnh gốc, chụp bằng Blender (tools/jersey-3d)
+
+// Sáu ảnh của mỗi áo, xếp theo thứ tự hiện trên web
+const VIEWS = ['front', 'back', 'angle', 'angle-back', 'collar', 'sleeve']
 
 const client = new pg.Client({
   host: process.env.DATABASE_HOST,
@@ -17,9 +21,6 @@ const client = new pg.Client({
   database: process.env.DATABASE_NAME,
   ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
 })
-
-// "AC Milan" -> "ac-milan"
-const toSlug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 // Thêm nhiều dòng bằng MỘT câu INSERT cho nhanh, vì database ở xa.
 // Trả về những dòng vừa được thêm mới
@@ -51,33 +52,6 @@ async function getIds(table, column) {
   return new Map(result.rows.map((row) => [row.key, row.id]))
 }
 
-// 5 mẫu áo của một đội
-function getKits(team) {
-  const [name, teamType, , , , competition, manufacturer, retroYear] = team
-  const thirdKit = teamType === 'CLUB' ? ['Third', 'THIRD'] : ['Goalkeeper', 'GOALKEEPER']
-  const kits = [
-    { label: 'Home', kitType: 'HOME', year: 2025 },
-    { label: 'Away', kitType: 'AWAY', year: 2025 },
-    { label: thirdKit[0], kitType: thirdKit[1], year: 2025 },
-    { label: 'Home', kitType: 'HOME', year: 2024 },
-    { label: 'Retro Home', kitType: 'HOME', year: retroYear, retro: true },
-  ]
-  return kits.map((kit) => {
-    const season = `${kit.year}-${kit.year + 1}`
-    const fullName = `${name} ${kit.label} ${season}`
-    return {
-      ...kit,
-      season,
-      team: name,
-      competition,
-      name: fullName,
-      slug: toSlug(fullName),
-      // Chỉ ghi hãng cho mùa mới nhất, các mùa cũ để trống vì chưa kiểm chứng
-      manufacturer: kit.year === 2025 ? manufacturer : null,
-    }
-  })
-}
-
 // Các lựa chọn size, phiên bản, giá, tồn kho của một sản phẩm
 function getVariants(kit, productId, index) {
   const versions = kit.retro ? ['RETRO'] : ['FAN', 'PLAYER']
@@ -102,55 +76,50 @@ function getVariants(kit, productId, index) {
   )
 }
 
-// Vẽ mặt trước, mặt sau cho từng áo, lưu thành file .svg
-// Trả về các dòng để thêm vào bảng media_assets
-async function createImages(kits) {
-  await mkdir(`uploads/${IMAGE_FOLDER}`, { recursive: true })
-  const rows = []
-
-  for (const kit of kits) {
-    const [home, away, third] = teamColors[kit.team]
-    const colors = { HOME: home, AWAY: away }[kit.kitType] ?? third
-
-    for (const side of ['front', 'back']) {
-      const filename = `${kit.slug}-${side}.svg`
-      const svg = drawJersey(colors, {
-        side,
-        retro: kit.retro,
-        lastSeason: kit.year === 2024,
-        number: kit.kitType === 'GOALKEEPER' ? 1 : 10,
-      })
-      await writeFile(`uploads/${IMAGE_FOLDER}/${filename}`, svg)
-      rows.push({
-        storage_key: `${IMAGE_FOLDER}/${filename}`,
-        public_url: `${BASE_URL}/uploads/${IMAGE_FOLDER}/${filename}`,
-        original_filename: filename,
-        mime_type: 'image/svg+xml',
-        file_size: Buffer.byteLength(svg),
-        width: 900,
-        height: 900,
-      })
-    }
+// Chép ảnh mẫu vào uploads, trả về dòng để thêm vào bảng media_assets
+async function copyPhoto(name) {
+  const filename = `${name}.webp`
+  await copyFile(`${PHOTO_FOLDER}/${filename}`, `uploads/${IMAGE_FOLDER}/${filename}`)
+  const { size } = await stat(`${PHOTO_FOLDER}/${filename}`)
+  return {
+    storage_key: `${IMAGE_FOLDER}/${filename}`,
+    public_url: `${BASE_URL}/uploads/${IMAGE_FOLDER}/${filename}`,
+    original_filename: filename,
+    mime_type: 'image/webp',
+    file_size: size,
+    width: 1000,
+    height: 1000,
   }
-  return rows
+}
+
+// Áo nền trước đây chỉ có một hình nên tên file không có chữ -front
+const getOldName = (name) =>
+  name.replace('ao-thiet-ke-rieng-front', 'ao-thiet-ke-rieng').replace('.webp', '.svg')
+
+// Bản cũ dùng hình vẽ .svg. Đổi các dòng đó sang ảnh .webp cùng tên,
+// nhờ vậy sản phẩm đang có tự nhận ảnh mới. Ảnh admin tự tải lên không bị đụng tới
+async function replaceOldDrawings(photos) {
+  const result = await client.query(
+    'SELECT storage_key FROM media_assets WHERE storage_key LIKE $1',
+    [`${IMAGE_FOLDER}/%.svg`],
+  )
+  const oldNames = new Set(result.rows.map((row) => row.storage_key))
+
+  for (const photo of photos) {
+    if (!oldNames.has(getOldName(photo.storage_key))) continue
+    await client.query(
+      `UPDATE media_assets
+       SET storage_key = $1, public_url = $2, original_filename = $3,
+           mime_type = $4, file_size = $5, width = $6, height = $7
+       WHERE storage_key = $8`,
+      [...Object.values(photo), getOldName(photo.storage_key)],
+    )
+  }
 }
 
 // Một sản phẩm phiên bản CUSTOM. Giá và tồn kho của áo khách tự thiết kế lấy từ đây
 async function insertCustomProduct() {
   const slug = 'ao-thiet-ke-rieng'
-  const storageKey = `${IMAGE_FOLDER}/${slug}.svg`
-  const svg = drawJersey(['#111111', '#e21b2d', '#e21b2d', 'sash'])
-  await writeFile(`uploads/${storageKey}`, svg)
-  await insertMany('media_assets', [{
-    storage_key: storageKey,
-    public_url: `${BASE_URL}/uploads/${storageKey}`,
-    original_filename: `${slug}.svg`,
-    mime_type: 'image/svg+xml',
-    file_size: Buffer.byteLength(svg),
-    width: 900,
-    height: 900,
-  }])
-
   const [product] = await insertMany('products', [{
     name: 'Áo thiết kế riêng',
     slug,
@@ -170,7 +139,7 @@ async function insertCustomProduct() {
   const mediaIds = await getIds('media_assets', 'storage_key')
   await insertMany('product_images', [{
     product_id: product.id,
-    media_asset_id: mediaIds.get(storageKey),
+    media_asset_id: mediaIds.get(`${IMAGE_FOLDER}/${slug}-front.webp`),
     image_type: 'MAIN',
     sort_order: 0,
     is_primary: true,
@@ -191,7 +160,14 @@ async function seed() {
   await insertMany('seasons', seasonNames.map((name) => ({
     name, start_year: Number(name.slice(0, 4)), end_year: Number(name.slice(5)),
   })))
-  await insertMany('media_assets', await createImages(kits))
+
+  // Ảnh: mỗi áo sáu góc, áo nền của trang tự thiết kế chỉ cần mặt trước
+  const names = kits.flatMap((kit) => VIEWS.map((view) => `${kit.slug}-${view}`))
+  names.push('ao-thiet-ke-rieng-front')
+  await mkdir(`uploads/${IMAGE_FOLDER}`, { recursive: true })
+  const photos = await Promise.all(names.map(copyPhoto))
+  await replaceOldDrawings(photos)
+  await insertMany('media_assets', photos)
 
   // Bước 2: Mẫu áo, cần id của đội, mùa, giải
   const teamIds = await getIds('teams', 'slug')
@@ -230,22 +206,28 @@ async function seed() {
   })
   await insertMany('product_variants', variants)
 
-  // Bước 5: Gắn ảnh cho sản phẩm mẫu nào chưa có ảnh
+  // Bước 5: Gắn ảnh. Chỉ thêm ảnh còn thiếu cho áo đang dùng ảnh mẫu.
+  // Áo mà admin đã gỡ hết ảnh mẫu để thay ảnh thật thì để yên
   const mediaIds = await getIds('media_assets', 'storage_key')
   const productIds = await getIds('products', 'slug')
-  const hasImage = new Set((await getIds('product_images', 'product_id')).keys())
-  const images = kits
-    .map((kit) => ({ kit, productId: productIds.get(`ao-${kit.slug}`) }))
-    .filter(({ productId }) => !hasImage.has(productId))
-    .flatMap(({ kit, productId }) =>
-      ['front', 'back'].map((side, i) => ({
-        product_id: productId,
-        media_asset_id: mediaIds.get(`${IMAGE_FOLDER}/${kit.slug}-${side}.svg`),
-        image_type: i === 0 ? 'MAIN' : 'GALLERY',
-        sort_order: i,
-        is_primary: i === 0,
-      })),
-    )
+  const links = await client.query('SELECT product_id, media_asset_id FROM product_images')
+  const linked = new Set(links.rows.map((row) => `${row.product_id}-${row.media_asset_id}`))
+  const hasImage = new Set(links.rows.map((row) => row.product_id))
+
+  const images = kits.flatMap((kit) => {
+    const productId = productIds.get(`ao-${kit.slug}`)
+    const mediaId = (view) => mediaIds.get(`${IMAGE_FOLDER}/${kit.slug}-${view}.webp`)
+    const usesSample = VIEWS.some((view) => linked.has(`${productId}-${mediaId(view)}`))
+    if (hasImage.has(productId) && !usesSample) return []
+
+    return VIEWS.map((view, i) => ({
+      product_id: productId,
+      media_asset_id: mediaId(view),
+      image_type: ['MAIN', 'GALLERY', 'GALLERY', 'GALLERY', 'DETAIL', 'DETAIL'][i],
+      sort_order: i,
+      is_primary: i === 0 && !hasImage.has(productId),
+    })).filter((image) => !linked.has(`${productId}-${image.media_asset_id}`))
+  })
   await insertMany('product_images', images)
 
   // Bước 6: Sản phẩm nền cho trang tự thiết kế áo

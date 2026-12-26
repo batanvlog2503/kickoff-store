@@ -123,6 +123,7 @@ src/
 | `product/ProductDetailPage.tsx` | Tìm áo theo id trên URL |
 | `product/ProductPanel.tsx` | Cột bên phải, giữ các lựa chọn của khách |
 | `product/ProductGallery.tsx` | Ảnh bên trái |
+| `product/RelatedProducts.tsx` | Các áo khác cùng đội |
 | `product/ProductReviews.tsx` | Đánh giá của khách |
 | `product/SizePicker.tsx` | Chọn size |
 | `product/CustomPrintFields.tsx` | Ô nhập tên và số in |

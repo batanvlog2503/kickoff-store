@@ -56,7 +56,7 @@ The database is PostgreSQL on Supabase (transaction pooler, port 6543; switched 
 ## Current state and known gaps (verify before relying on these)
 
 - `docs/` holds one Vietnamese lesson per project phase (index: `docs/README.md`); update the matching file when a phase changes.
-- Admin routes use guards. New accounts are `CUSTOMER`; promote one with `npm run make-admin -- <email>`. `npm run seed` loads 100 sample products (images are SVGs drawn by `scripts/seed/jersey.mjs`), and `npm run db:rls` enables RLS on new tables.
+- Admin routes use guards. New accounts are `CUSTOMER`; promote one with `npm run make-admin -- <email>`. `npm run seed` loads 100 sample products (photos in `scripts/seed/images`, rendered with Blender by `tools/jersey-3d`; team colors in `scripts/seed/colors.mjs`), and `npm run db:rls` enables RLS on new tables.
 - SePay webhook (`POST /v1/api/payments/webhooks/sepay`, guarded by `SEPAY_API_KEY`) has only been tested with simulated requests.
 - Coupons (`modules/coupons`): `CouponsService.use` runs inside the order transaction and counts uses with one conditional `UPDATE`; cancelling an order gives the use back.
 - Custom designs (`modules/custom-designs`): only colors/pattern are stored, no image; the frontend draws them (`JerseyPreview.tsx`). Cart rows reference the design (`custom_design_id`, `'0'` = none), order rows keep a copy in `order_items.design`. Price and stock come from the seeded product whose variants are all `CUSTOM`.

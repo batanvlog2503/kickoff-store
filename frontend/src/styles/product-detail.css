@@ -17,7 +17,7 @@
   background: white;
 }
 .gallery > div {
-  height: 680px;
+  aspect-ratio: 1; /* ảnh vuông nên khung cũng vuông, không cắt mất tay áo */
   background: #eee;
   position: relative;
   overflow: hidden;
@@ -167,4 +167,13 @@
   color: #777;
   font-size: 11px;
   line-height: 1.7;
+}
+
+/* Các áo khác cùng đội */
+.related {
+  padding: 60px 4vw 0;
+}
+.related h2 {
+  margin: 0 0 24px;
+  font: 800 28px "Barlow Condensed";
 }

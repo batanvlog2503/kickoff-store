@@ -5,6 +5,7 @@ import type { Product, ProductOptions } from '../../types/product.ts'
 import { ProductGallery } from './ProductGallery.tsx'
 import { ProductPanel } from './ProductPanel.tsx'
 import { ProductReviews } from './ProductReviews.tsx'
+import { RelatedProducts } from './RelatedProducts.tsx'
 
 export function ProductDetailPage({
   products,
@@ -54,6 +55,12 @@ export function ProductDetailPage({
           openSizeGuide={openSizeGuide}
         />
       </div>
+      <RelatedProducts
+        product={product}
+        products={products}
+        wishlist={wishlist}
+        toggleWish={toggleWish}
+      />
       <ProductReviews productId={product.id} />
     </main>
   )

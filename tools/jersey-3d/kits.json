@@ -1,0 +1,1214 @@
+[
+ {
+  "slug": "arsenal-home-2025-2026",
+  "colors": [
+   "#d7141f",
+   "#ffffff",
+   "#ffffff",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "arsenal-away-2025-2026",
+  "colors": [
+   "#f2d64b",
+   "#1c2c5b",
+   "#f2d64b",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "arsenal-third-2025-2026",
+  "colors": [
+   "#1b2a41",
+   "#7fd1c7",
+   "#1b2a41",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "arsenal-home-2024-2025",
+  "colors": [
+   "#d7141f",
+   "#ffffff",
+   "#ffffff",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "arsenal-retro-home-2003-2004",
+  "colors": [
+   "#d7141f",
+   "#ffffff",
+   "#ffffff",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "chelsea-home-2025-2026",
+  "colors": [
+   "#1b49a5",
+   "#ffffff",
+   "#1b49a5",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "chelsea-away-2025-2026",
+  "colors": [
+   "#f4f1e6",
+   "#1b49a5",
+   "#f4f1e6",
+   "band"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "chelsea-third-2025-2026",
+  "colors": [
+   "#15171c",
+   "#e8663c",
+   "#15171c",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "chelsea-home-2024-2025",
+  "colors": [
+   "#1b49a5",
+   "#ffffff",
+   "#1b49a5",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "chelsea-retro-home-2011-2012",
+  "colors": [
+   "#1b49a5",
+   "#ffffff",
+   "#1b49a5",
+   "pinstripe"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "liverpool-home-2025-2026",
+  "colors": [
+   "#c0102a",
+   "#f4d8a8",
+   "#c0102a",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "liverpool-away-2025-2026",
+  "colors": [
+   "#f5f3ec",
+   "#c0102a",
+   "#f5f3ec",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "liverpool-third-2025-2026",
+  "colors": [
+   "#13816d",
+   "#f5f3ec",
+   "#13816d",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "liverpool-home-2024-2025",
+  "colors": [
+   "#c0102a",
+   "#f4d8a8",
+   "#c0102a",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "liverpool-retro-home-2004-2005",
+  "colors": [
+   "#c0102a",
+   "#f4d8a8",
+   "#c0102a",
+   "pinstripe"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-city-home-2025-2026",
+  "colors": [
+   "#79b7e3",
+   "#ffffff",
+   "#79b7e3",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-city-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#79b7e3",
+   "#ffffff",
+   "sash"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-city-third-2025-2026",
+  "colors": [
+   "#14213d",
+   "#d6f04a",
+   "#14213d",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-city-home-2024-2025",
+  "colors": [
+   "#79b7e3",
+   "#ffffff",
+   "#79b7e3",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "manchester-city-retro-home-2011-2012",
+  "colors": [
+   "#79b7e3",
+   "#ffffff",
+   "#79b7e3",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-united-home-2025-2026",
+  "colors": [
+   "#cf1020",
+   "#141414",
+   "#cf1020",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-united-away-2025-2026",
+  "colors": [
+   "#f7f7f7",
+   "#8f7fc4",
+   "#f7f7f7",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-united-third-2025-2026",
+  "colors": [
+   "#16181d",
+   "#e3c04b",
+   "#16181d",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "manchester-united-home-2024-2025",
+  "colors": [
+   "#cf1020",
+   "#141414",
+   "#cf1020",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "manchester-united-retro-home-1998-1999",
+  "colors": [
+   "#cf1020",
+   "#141414",
+   "#cf1020",
+   "fade"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "real-madrid-home-2025-2026",
+  "colors": [
+   "#fdfdfd",
+   "#c9a24a",
+   "#fdfdfd",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "real-madrid-away-2025-2026",
+  "colors": [
+   "#1d2f6f",
+   "#cfd6ee",
+   "#1d2f6f",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "real-madrid-third-2025-2026",
+  "colors": [
+   "#8a93a3",
+   "#1b1e26",
+   "#8a93a3",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "real-madrid-home-2024-2025",
+  "colors": [
+   "#fdfdfd",
+   "#c9a24a",
+   "#fdfdfd",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "real-madrid-retro-home-2001-2002",
+  "colors": [
+   "#fdfdfd",
+   "#c9a24a",
+   "#fdfdfd",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "barcelona-home-2025-2026",
+  "colors": [
+   "#1c3f94",
+   "#a5123f",
+   "#1c3f94",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "barcelona-away-2025-2026",
+  "colors": [
+   "#f1e2b6",
+   "#1c3f94",
+   "#f1e2b6",
+   "sash"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "barcelona-third-2025-2026",
+  "colors": [
+   "#f0603f",
+   "#1a1a1a",
+   "#f0603f",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "barcelona-home-2024-2025",
+  "colors": [
+   "#1c3f94",
+   "#a5123f",
+   "#1c3f94",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "barcelona-retro-home-2008-2009",
+  "colors": [
+   "#1c3f94",
+   "#a5123f",
+   "#1c3f94",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "atletico-madrid-home-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#c8202f",
+   "#c8202f",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "atletico-madrid-away-2025-2026",
+  "colors": [
+   "#18294d",
+   "#c8202f",
+   "#18294d",
+   "band"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "atletico-madrid-third-2025-2026",
+  "colors": [
+   "#7cc4de",
+   "#18294d",
+   "#7cc4de",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "atletico-madrid-home-2024-2025",
+  "colors": [
+   "#ffffff",
+   "#c8202f",
+   "#c8202f",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "atletico-madrid-retro-home-2013-2014",
+  "colors": [
+   "#ffffff",
+   "#c8202f",
+   "#c8202f",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "bayern-munich-home-2025-2026",
+  "colors": [
+   "#d20f2d",
+   "#a30b22",
+   "#d20f2d",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "bayern-munich-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#d20f2d",
+   "#ffffff",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "bayern-munich-third-2025-2026",
+  "colors": [
+   "#1d1f24",
+   "#e6c04f",
+   "#1d1f24",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "bayern-munich-home-2024-2025",
+  "colors": [
+   "#d20f2d",
+   "#a30b22",
+   "#d20f2d",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "bayern-munich-retro-home-2012-2013",
+  "colors": [
+   "#d20f2d",
+   "#a30b22",
+   "#d20f2d",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "borussia-dortmund-home-2025-2026",
+  "colors": [
+   "#fbe122",
+   "#141414",
+   "#141414",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "borussia-dortmund-away-2025-2026",
+  "colors": [
+   "#17181c",
+   "#fbe122",
+   "#17181c",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "borussia-dortmund-third-2025-2026",
+  "colors": [
+   "#e9e9e6",
+   "#fbe122",
+   "#e9e9e6",
+   "band"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "borussia-dortmund-home-2024-2025",
+  "colors": [
+   "#fbe122",
+   "#141414",
+   "#141414",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "borussia-dortmund-retro-home-1996-1997",
+  "colors": [
+   "#fbe122",
+   "#141414",
+   "#141414",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "juventus-home-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#151515",
+   "#ffffff",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "juventus-away-2025-2026",
+  "colors": [
+   "#1f3c88",
+   "#f3d250",
+   "#1f3c88",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "juventus-third-2025-2026",
+  "colors": [
+   "#f2a7be",
+   "#151515",
+   "#f2a7be",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "juventus-home-2024-2025",
+  "colors": [
+   "#ffffff",
+   "#151515",
+   "#ffffff",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "juventus-retro-home-1995-1996",
+  "colors": [
+   "#ffffff",
+   "#151515",
+   "#ffffff",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "inter-milan-home-2025-2026",
+  "colors": [
+   "#1560bd",
+   "#121212",
+   "#1560bd",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "inter-milan-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#1560bd",
+   "#ffffff",
+   "sash"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "inter-milan-third-2025-2026",
+  "colors": [
+   "#ef7b22",
+   "#121212",
+   "#ef7b22",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "inter-milan-home-2024-2025",
+  "colors": [
+   "#1560bd",
+   "#121212",
+   "#1560bd",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "inter-milan-retro-home-2009-2010",
+  "colors": [
+   "#1560bd",
+   "#121212",
+   "#1560bd",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "ac-milan-home-2025-2026",
+  "colors": [
+   "#c8102e",
+   "#121212",
+   "#c8102e",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "ac-milan-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#c8102e",
+   "#ffffff",
+   "band"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "ac-milan-third-2025-2026",
+  "colors": [
+   "#e9d36c",
+   "#121212",
+   "#e9d36c",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "ac-milan-home-2024-2025",
+  "colors": [
+   "#c8102e",
+   "#121212",
+   "#c8102e",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "ac-milan-retro-home-2006-2007",
+  "colors": [
+   "#c8102e",
+   "#121212",
+   "#c8102e",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "paris-saint-germain-home-2025-2026",
+  "colors": [
+   "#14224a",
+   "#d3172e",
+   "#14224a",
+   "center"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "paris-saint-germain-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#14224a",
+   "#ffffff",
+   "center"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "paris-saint-germain-third-2025-2026",
+  "colors": [
+   "#d3172e",
+   "#14224a",
+   "#d3172e",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "paris-saint-germain-home-2024-2025",
+  "colors": [
+   "#14224a",
+   "#d3172e",
+   "#14224a",
+   "center"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "paris-saint-germain-retro-home-1995-1996",
+  "colors": [
+   "#14224a",
+   "#d3172e",
+   "#14224a",
+   "center"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "brazil-home-2025-2026",
+  "colors": [
+   "#f8d61c",
+   "#1a8a45",
+   "#f8d61c",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "brazil-away-2025-2026",
+  "colors": [
+   "#1d4fa0",
+   "#f8d61c",
+   "#1d4fa0",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "brazil-goalkeeper-2025-2026",
+  "colors": [
+   "#1a8a45",
+   "#ffffff",
+   "#1a8a45",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 1
+ },
+ {
+  "slug": "brazil-home-2024-2025",
+  "colors": [
+   "#f8d61c",
+   "#1a8a45",
+   "#f8d61c",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "brazil-retro-home-2002-2003",
+  "colors": [
+   "#f8d61c",
+   "#1a8a45",
+   "#f8d61c",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "argentina-home-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#7db9e8",
+   "#ffffff",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "argentina-away-2025-2026",
+  "colors": [
+   "#26336b",
+   "#7db9e8",
+   "#26336b",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "argentina-goalkeeper-2025-2026",
+  "colors": [
+   "#41a35a",
+   "#17191d",
+   "#41a35a",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 1
+ },
+ {
+  "slug": "argentina-home-2024-2025",
+  "colors": [
+   "#ffffff",
+   "#7db9e8",
+   "#ffffff",
+   "stripes"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "argentina-retro-home-1986-1987",
+  "colors": [
+   "#ffffff",
+   "#7db9e8",
+   "#ffffff",
+   "stripes"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "france-home-2025-2026",
+  "colors": [
+   "#1b2f6b",
+   "#ffffff",
+   "#1b2f6b",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "france-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#d9263a",
+   "#ffffff",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "france-goalkeeper-2025-2026",
+  "colors": [
+   "#efc636",
+   "#1b2f6b",
+   "#efc636",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 1
+ },
+ {
+  "slug": "france-home-2024-2025",
+  "colors": [
+   "#1b2f6b",
+   "#ffffff",
+   "#1b2f6b",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "france-retro-home-1998-1999",
+  "colors": [
+   "#1b2f6b",
+   "#ffffff",
+   "#1b2f6b",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "germany-home-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#161616",
+   "#ffffff",
+   "band"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "germany-away-2025-2026",
+  "colors": [
+   "#7a2a6b",
+   "#e05a9c",
+   "#7a2a6b",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "germany-goalkeeper-2025-2026",
+  "colors": [
+   "#2f9d8f",
+   "#161616",
+   "#2f9d8f",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 1
+ },
+ {
+  "slug": "germany-home-2024-2025",
+  "colors": [
+   "#ffffff",
+   "#161616",
+   "#ffffff",
+   "band"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "germany-retro-home-1990-1991",
+  "colors": [
+   "#ffffff",
+   "#161616",
+   "#ffffff",
+   "band"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "italy-home-2025-2026",
+  "colors": [
+   "#1f5fb8",
+   "#ffffff",
+   "#1f5fb8",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "italy-away-2025-2026",
+  "colors": [
+   "#ffffff",
+   "#1f5fb8",
+   "#ffffff",
+   "sash"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "italy-goalkeeper-2025-2026",
+  "colors": [
+   "#8b8f98",
+   "#1c1d21",
+   "#8b8f98",
+   "fade"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 1
+ },
+ {
+  "slug": "italy-home-2024-2025",
+  "colors": [
+   "#1f5fb8",
+   "#ffffff",
+   "#1f5fb8",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "italy-retro-home-2006-2007",
+  "colors": [
+   "#1f5fb8",
+   "#ffffff",
+   "#1f5fb8",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "spain-home-2025-2026",
+  "colors": [
+   "#c8102e",
+   "#f5c518",
+   "#c8102e",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "spain-away-2025-2026",
+  "colors": [
+   "#f6efc9",
+   "#c8102e",
+   "#f6efc9",
+   "pinstripe"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "spain-goalkeeper-2025-2026",
+  "colors": [
+   "#2c8a57",
+   "#f5c518",
+   "#2c8a57",
+   "waves"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 1
+ },
+ {
+  "slug": "spain-home-2024-2025",
+  "colors": [
+   "#c8102e",
+   "#f5c518",
+   "#c8102e",
+   "plain"
+  ],
+  "retro": false,
+  "lastSeason": true,
+  "number": 10
+ },
+ {
+  "slug": "spain-retro-home-2010-2011",
+  "colors": [
+   "#c8102e",
+   "#f5c518",
+   "#c8102e",
+   "plain"
+  ],
+  "retro": true,
+  "lastSeason": false,
+  "number": 10
+ },
+ {
+  "slug": "ao-thiet-ke-rieng",
+  "colors": [
+   "#111111",
+   "#e21b2d",
+   "#e21b2d",
+   "sash"
+  ],
+  "retro": false,
+  "lastSeason": false,
+  "number": 10
+ }
+]

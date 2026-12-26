@@ -1,7 +1,8 @@
 // Ảnh bên trái trang chi tiết: hiện tất cả ảnh của sản phẩm
 import type { Product } from '../../types/product.ts'
 
-const labels = ['FRONT', 'BACK']
+// Thứ tự giống VIEWS trong backend/scripts/seed/seed.mjs
+const labels = ['FRONT', 'BACK', 'ANGLE', 'BACK ANGLE', 'COLLAR', 'SLEEVE']
 
 export function ProductGallery({ product }: { product: Product }) {
   return (

@@ -1,3 +1,6 @@
 # Bí mật của máy chủ
 .env
 .env.production
+
+# Ảnh mẫu, npm run seed chép từ backend/scripts/seed/images sang
+backend/uploads/products/seed/

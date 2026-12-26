@@ -70,7 +70,7 @@ Nhờ bước 2, lỗi cũ quay lại là biết ngay.
 
 | Việc | Ghi chú |
 |---|---|
-| Ảnh áo thật | Đang dùng hình vẽ bằng code, thay ở trang admin |
+| Ảnh áo thật | Đang dùng ảnh dựng 3D, thay ở trang admin |
 | Migration | Cần trước khi có dữ liệu khách thật |
 | Hoàn tiền | Đơn trả rồi mà hủy: admin tự chuyển lại tiền |
 | Thử áo bằng AI | Có trong `database.txt`, cần tài khoản dịch vụ AI trả phí |

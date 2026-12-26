@@ -1,5 +1,4 @@
 // Vẽ áo từ màu và họa tiết. Dùng ở trang thiết kế, giỏ hàng và đơn hàng.
-// Hình dáng áo giống file backend/scripts/seed/jersey.mjs
 import { useId } from 'react'
 import type { DesignLook } from '../../types/design.ts'
 import { JerseyPattern } from './JerseyPattern.tsx'
