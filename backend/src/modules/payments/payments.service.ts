@@ -16,6 +16,7 @@ import { OrderStatus } from '../orders/enums/order-status.enum.js';
 import { PaymentMethod } from '../orders/enums/payment-method.enum.js';
 import { PaymentStatus } from '../orders/enums/payment-status.enum.js';
 import { findPaymentCode } from './find-payment-code.js';
+import { getExpiredBefore, getPaymentDeadline } from './payment-deadline.js';
 import type { IBankTransfer } from './sepay-api.service.js';
 import { SepayWebhookDto } from './dto/sepay-webhook.dto.js';
 import {
@@ -69,7 +70,7 @@ export class PaymentsService {
 
     // Bước 2: Lấy khoản thanh toán đã có
     let payment = await this.paymentRepo.findOne({ where: { orderId } });
-    if (payment) return this.toDto(payment);
+    if (payment) return this.toDto(payment, order);
 
     // Bước 3: Chưa có thì tạo. Số tiền lấy từ đơn, không nhận từ client
     if (order.status !== OrderStatus.PENDING) {
@@ -89,7 +90,7 @@ export class PaymentsService {
       .orIgnore()
       .execute();
     payment = await this.paymentRepo.findOneOrFail({ where: { orderId } });
-    return this.toDto(payment);
+    return this.toDto(payment, order);
   }
 
   // Cách 1: SePay tự gọi vào báo có giao dịch (webhook)
@@ -132,6 +133,30 @@ export class PaymentsService {
       status: PaymentRecordStatus.PENDING,
       createdAt: MoreThan(since),
     });
+  }
+
+  // Đơn chuyển khoản quá hạn mà chưa thấy đồng nào.
+  // Khách có chuyển nhưng sai số tiền thì không tự hủy, để admin xử lý
+  async findExpiredOrderIds(): Promise<string[]> {
+    const orders = await this.orderRepo
+      .createQueryBuilder('o')
+      .select('o.id', 'id')
+      .where('o.paymentMethod = :method', {
+        method: PaymentMethod.BANK_TRANSFER,
+      })
+      .andWhere('o.status = :status', { status: OrderStatus.PENDING })
+      .andWhere('o.paymentStatus <> :paid', { paid: PaymentStatus.PAID })
+      .andWhere('o.placedAt < :before', { before: getExpiredBefore() })
+      .andWhere(
+        `NOT EXISTS (
+          SELECT 1 FROM payment_transactions t
+          JOIN payments p ON p.id = t.payment_id
+          WHERE p.order_id = o.id
+        )`,
+      )
+      .orderBy('o.id', 'ASC')
+      .getRawMany<{ id: string }>();
+    return orders.map((order) => order.id);
   }
 
   private async saveTransfer(transfer: Transfer): Promise<void> {
@@ -254,7 +279,7 @@ export class PaymentsService {
     return { bankName, accountNumber };
   }
 
-  private toDto(payment: Payment): PaymentResponseDto {
+  private toDto(payment: Payment, order: Order): PaymentResponseDto {
     const { bankName, accountNumber } = this.getBankInfo();
     const params = new URLSearchParams({
       bank: bankName,
@@ -269,6 +294,7 @@ export class PaymentsService {
         ...payment,
         bankName,
         accountNumber,
+        payBefore: getPaymentDeadline(order.placedAt),
         qrUrl: `https://qr.sepay.vn/img?${params.toString()}`,
       },
       { excludeExtraneousValues: true },

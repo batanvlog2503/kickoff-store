@@ -13,6 +13,7 @@ export class PaymentResponseDto {
   @Expose() bankName: string;
   @Expose() accountNumber: string;
   @Expose() qrUrl: string;
+  @Expose() payBefore: Date; // quá giờ này mà chưa trả tiền thì đơn tự hủy
 }
 
 export class PaymentTransactionResponseDto {

@@ -78,7 +78,8 @@ function toProduct(item: ApiProduct): Product {
   }
 }
 
-const PAGE_SIZE = 100 // backend cho tối đa 100 sản phẩm mỗi trang
+// Phải bằng SHOP_PAGE_SIZE trong products.service.ts: backend tải sẵn đúng trang này nên trả về rất nhanh
+const PAGE_SIZE = 200
 
 // Lấy tất cả sản phẩm đang bán, lần lượt từng trang
 export async function getAllProducts(): Promise<Product[]> {

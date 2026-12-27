@@ -7,7 +7,8 @@ import {
 import { PaymentsService } from './payments.service.js';
 import { SepayApiService } from './sepay-api.service.js';
 
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+// Phải dài hơn hạn trả tiền (24 giờ), để tiền vào sát giờ vẫn được ghi nhận
+const TWO_DAYS_MS = 48 * 60 * 60 * 1000;
 const EVERY_MINUTE_MS = 60 * 1000;
 const MIN_GAP_MS = 5000; // SePay chỉ cho hỏi 3 lần mỗi giây, nên hỏi thưa ra
 
@@ -42,21 +43,31 @@ export class SepaySyncService implements OnModuleInit, OnModuleDestroy {
     void this.check();
   }
 
+  // Hỏi ngay và chờ xong, dùng trước khi hủy đơn quá hạn.
+  // Trả về false nếu không hỏi được. Shop không dùng cách này thì không có gì để hỏi
+  async checkNow(): Promise<boolean> {
+    if (!this.sepayApi.isReady()) return true;
+    this.lastCheck = Date.now();
+    return this.check();
+  }
+
   // SePay hỏng thì chỉ ghi log, web vẫn chạy và lần sau hỏi lại
-  private async check(): Promise<void> {
+  private async check(): Promise<boolean> {
     try {
-      const since = new Date(Date.now() - ONE_DAY_MS);
+      const since = new Date(Date.now() - TWO_DAYS_MS);
 
       // Bước 1: không ai đang chờ trả tiền thì khỏi hỏi
-      if (!(await this.paymentsService.hasPendingSince(since))) return;
+      if (!(await this.paymentsService.hasPendingSince(since))) return true;
 
       // Bước 2: đọc các khoản tiền vào rồi ghi nhận khoản của KickOff
       const transfers = await this.sepayApi.readTransfers(since);
       await this.paymentsService.saveNewTransfers(transfers);
+      return true;
     } catch (error) {
       this.logger.warn(
         `Chưa kiểm tra được tiền vào: ${error instanceof Error ? error.message : 'Không rõ'}`,
       );
+      return false;
     }
   }
 }

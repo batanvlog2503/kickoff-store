@@ -11,7 +11,9 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ClearProductCacheInterceptor } from '../../common/interceptors/clear-product-cache.interceptor.js';
 import type { Request } from 'express';
 import { ApiResponse, TApiResponse } from '../../common/api-response.js';
 import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
@@ -35,6 +37,7 @@ type AuthRequest = Request & { user: { id: string } };
 // Mọi route cần đăng nhập. Đơn luôn lấy theo userId trong JWT, không nhận userId từ client.
 // Route tĩnh (admin) khai báo trước ':id' để không bị ':id' nuốt.
 @UseGuards(JwtAuthGuard)
+@UseInterceptors(ClearProductCacheInterceptor)
 @Controller('v1/api/orders')
 export class OrdersController {
   constructor(private readonly service: OrdersService) {}

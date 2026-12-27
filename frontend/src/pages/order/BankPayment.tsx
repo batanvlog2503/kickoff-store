@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { getBankPayment } from '../../api/orders.ts'
 import { Loading } from '../../components/common/Loading.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
-import { formatPrice } from '../../utils/format.ts'
+import { formatDateTime, formatPrice } from '../../utils/format.ts'
 
 const CHECK_EVERY = 5000 // 5 giây
 
@@ -43,8 +43,14 @@ export function BankPayment({ orderId, checkPaid }: { orderId: string; checkPaid
         <p>
           Transfer content: <b>{data.paymentCode}</b>
         </p>
+        <p>
+          Pay before: <b>{formatDateTime(data.payBefore)}</b>
+        </p>
         <Loading small text="Waiting for your transfer..." />
-        <small>Keep the content and amount exactly as shown. This page updates by itself.</small>
+        <small>
+          Keep the content and amount exactly as shown. This page updates by itself. Unpaid orders
+          are cancelled after this time.
+        </small>
       </div>
     </section>
   )

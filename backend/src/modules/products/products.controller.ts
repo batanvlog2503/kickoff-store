@@ -9,7 +9,9 @@ import {
   Post,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ClearProductCacheInterceptor } from '../../common/interceptors/clear-product-cache.interceptor.js';
 
 import { UserRole } from '../users/enums/user.enum.js';
 import { ProductsService } from './products.service.js';
@@ -26,6 +28,7 @@ import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { RolesGuard } from '../../guard/role.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 
+@UseInterceptors(ClearProductCacheInterceptor)
 @Controller('v1/api/products')
 export class ProductsController {
   constructor(private readonly service: ProductsService) {}
@@ -35,7 +38,7 @@ export class ProductsController {
   async findAll(
     @Query() query: QueryProductsDto,
   ): Promise<TApiResponse<ProductPaginationResponseDto>> {
-    const result = await this.service.findAll(query, true);
+    const result = await this.service.findForShop(query);
     return ApiResponse.ok(
       result,
       'Lấy danh sách sản phẩm thành công',

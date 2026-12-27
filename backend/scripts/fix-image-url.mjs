@@ -23,3 +23,4 @@ const result = await client.query(
 )
 await client.end()
 console.log(`Đã sửa ${result.rowCount} ảnh thành ${baseUrl}/uploads/...`)
+console.log('Backend đang chạy thì chạy lại nó, để web bỏ danh sách áo đã lưu trong Redis')

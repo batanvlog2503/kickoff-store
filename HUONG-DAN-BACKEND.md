@@ -33,7 +33,7 @@ File này trả lời bốn câu cho từng chức năng: **làm gì, nằm ở 
 | NestJS | Khung của backend | Chia sẵn controller, service, module nên biết code nào để ở đâu |
 | TypeORM | Đọc, ghi database bằng class | Ít phải viết SQL, có sẵn transaction và khóa dòng |
 | PostgreSQL (Supabase) | Lưu dữ liệu lâu dài | Đơn hàng cần ràng buộc chặt và transaction |
-| Redis | Phiên đăng nhập, hàng đợi mail | Đọc rất nhanh, tự xóa khi hết hạn |
+| Redis | Phiên đăng nhập, hàng đợi mail, danh sách áo lưu sẵn | Đọc rất nhanh, tự xóa khi hết hạn |
 | Passport, JWT | Xác định ai đang gọi API | Cách làm phổ biến với NestJS |
 | bcrypt | Băm mật khẩu | Lộ database cũng không đọc ra mật khẩu |
 | class-validator | Kiểm tra dữ liệu gửi lên | Ghi luật ngay trên DTO, không viết `if` lặp lại |
@@ -99,6 +99,7 @@ Entity (hình dạng của bảng) nằm chung ở `entities/`, vì nhiều modu
 | Đăng xuất | `modules/auth/auth.service.ts` | `logout` |
 | Quên, đặt lại mật khẩu | `modules/auth/password-reset.service.ts` | `forgotPassword`, `resetPassword` |
 | Danh sách, chi tiết áo | `modules/products/products.service.ts` | `findAll`, `findOne` |
+| Lưu sẵn danh sách áo | `modules/products/product-cache.ts` | `readProductCache`, `clearProductCache` |
 | Size, giá, kho | `modules/product-variants/product-variants.service.ts` | `create`, `adjustStock` |
 | Tải ảnh lên | `modules/media-assets/media-assets.service.ts` | `createMany` |
 | Gắn ảnh vào áo | `modules/product-images/product-images.service.ts` | `create`, `update` |
@@ -109,6 +110,7 @@ Entity (hình dạng của bảng) nằm chung ở `entities/`, vì nhiều modu
 | Đổi trạng thái, hủy đơn | `modules/orders/orders.service.ts` | `changeStatus` |
 | Luật chuyển trạng thái | `modules/orders/transitions/` | |
 | Chuyển khoản | `modules/payments/payments.service.ts` | `getOrCreate`, `saveTransfer` |
+| Tự hủy đơn quá hạn | `modules/payments/unpaid-orders.service.ts` | `run` |
 | Tự hỏi SePay | `modules/payments/sepay-sync.service.ts`, `sepay-api.service.ts` | `checkSoon`, `readTransfers` |
 | Mã giảm giá | `modules/coupons/coupons.service.ts` | `findAvailable`, `check`, `use` |
 | Áo tự thiết kế | `modules/custom-designs/custom-designs.service.ts` | |
@@ -154,6 +156,8 @@ Có ba mã, mỗi mã một việc:
 
 **Vì sao sai email và sai mật khẩu trả cùng một câu?** Nếu khác nhau, người lạ dò được email nào có tài khoản. "Quên mật khẩu" cũng trả lời giống nhau vì lý do đó.
 
+**Tối đa 5 thiết bị mỗi tài khoản:** máy thứ 6 đăng nhập thì máy lâu không dùng nhất bị đăng xuất (`keepNewestSessions`). Mọi chỗ thu hồi phiên đều dùng chung `revokeSavedSession`: đánh dấu phiên đã thu hồi **và** xóa refresh token. Quên bước xóa thì máy bị đá ra vẫn tự xin lại token được.
+
 **Chống dò mật khẩu:** `guard/login-throttler.guard.ts` cho 10 lần mỗi phút, đếm theo IP và email.
 
 ### Google
@@ -184,6 +188,20 @@ team, season, competition → kit_designs → products → product_variants (siz
 ### Lỗi N+1 và cách tránh
 
 `toDtos` trong `products.service.ts` lấy size và ảnh của **cả danh sách** bằng 2 câu truy vấn. Nếu hỏi riêng từng áo thì 100 áo mất 200 câu.
+
+### Lưu sẵn danh sách áo trong Redis
+
+Mỗi câu hỏi tới Supabase mất khoảng 0,13 giây chỉ để đi và về, nên trước đây mở web mất gần 4 giây. Giờ có ba thay đổi:
+
+1. `findAll` hỏi danh sách và tổng số **cùng lúc** bằng `Promise.all`, không chờ nhau.
+2. Kết quả trang đầu được giữ trong Redis (`product-cache.ts`), lần sau trả về trong khoảng 0,02 giây. Backend tải sẵn ngay lúc khởi động.
+3. Kết nối tới Supabase rảnh 5 phút mới đóng, vì mở lại mất khoảng 1 giây.
+
+**Làm sao không hiện giá cũ?** `ClearProductCacheInterceptor` gắn trên các controller làm đổi thông tin áo (sản phẩm, size, ảnh, đội, đơn hàng...). Ghi thành công thì nó bỏ bản lưu, rồi mới trả lời. Dùng interceptor để không phải nhớ gọi hàm xóa ở từng service.
+
+**Vì sao đổi "phiên bản" thay vì xóa key?** Admin sửa giá đúng lúc một request khác đang tải dở thì request đó sẽ ghi giá cũ vào **sau** khi xóa. Có phiên bản thì nó ghi vào phiên bản cũ, không ai đọc nữa.
+
+**Sửa thẳng trong Supabase** thì web không biết, phải chạy lại backend hoặc chờ tối đa 1 giờ.
 
 ### Sửa kho
 
@@ -366,6 +384,18 @@ flowchart TD
 - **Không bao giờ tin trình duyệt nói "đã trả tiền".** Chỉ tin SePay.
 - `find-payment-code.ts` bỏ dấu cách và ký tự lạ rồi mới tìm mã đơn, vì ngân hàng hay thêm chữ vào nội dung.
 
+### Tự hủy đơn quá hạn
+
+Đơn chuyển khoản giữ áo trong kho. Khách không trả tiền trong 24 giờ thì `unpaid-orders.service.ts` tự hủy, 10 phút xem một lần:
+
+1. Tìm đơn chuyển khoản còn `PENDING`, chưa trả, đặt hơn 24 giờ (`payment-deadline.ts`).
+2. Hỏi SePay lần cuối. **Không hỏi được thì chưa hủy**, vì có thể khách đã chuyển mà web chưa biết.
+3. Tìm lại rồi hủy từng đơn bằng `cancelUnpaid`. Hàm này dùng chung `changeStatus` với khách tự hủy, nên kho và mã giảm giá được trả lại như nhau.
+
+Khách có chuyển nhưng **sai số tiền** thì không tự hủy, để admin xử lý. Tiền vào sau khi đơn đã hủy thì cũng được ghi lại cho admin xem.
+
+Backend phải đang chạy thì việc này mới chạy. Tắt máy qua đêm thì sáng bật lên, khoảng 10 phút sau nó sẽ xử lý.
+
 ## 11. Mã giảm giá
 
 | Lúc nào | Hàm | Có tính là đã dùng không |
@@ -417,9 +447,7 @@ Có ba loại thư: chào mừng, báo đăng nhập, đặt lại mật khẩu.
 
 ## 16. Chỗ còn thiếu
 
-- **Giới hạn 5 phiên mỗi tài khoản chưa có tác dụng.** `removeOldestSession` trong `auth.service.ts` đọc `session:<id>:<quyền>`, nhưng phiên được lưu ở `session:<id>`, nên không tìm thấy phiên cũ nào để bỏ.
 - Chưa xác minh email khi đăng ký.
-- Đơn chuyển khoản không trả tiền vẫn giữ hàng trong kho, chưa tự hủy.
 - Chưa gửi mail khi đặt đơn hoặc đơn đổi trạng thái.
 - Chưa có migration: `synchronize` tự sửa bảng theo entity, tiện khi học nhưng nguy hiểm khi có khách thật.
 

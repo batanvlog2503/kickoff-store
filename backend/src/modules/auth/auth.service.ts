@@ -230,48 +230,24 @@ export class AuthService {
     }
 
     try {
-      // userSessions là mảng các sessionId của user này, nếu có thì sẽ duyệt
-      // qua từng sessionId để kiểm tra xem có session nào trùng với deviceId hiện tại
-      // không. Nếu có , sẽ đánh dấu session đó là bị thu hôi (isRevoked = true)
-      // và cập nhật lại danh sách session của user trong cache
-      const userSessions: string[] =
-        (await this.cacheManager.get(`user:${user.id}:sessions`)) || [];
+      const listKey = `user:${user.id}:sessions`;
+      const sessionIds =
+        (await this.cacheManager.get<string[]>(listKey)) ?? [];
+      const keptIds: string[] = [];
 
-      let updateSessions = [...userSessions];
-
-      for (let i = 0; i < updateSessions.length; i++) {
-        const sessionId = userSessions[i];
-
-        const session: ISessionData | null | undefined =
-          await this.cacheManager.get(`session:${sessionId}`);
-        // trả về thông tin ISessionData
-        i;
-        if (session && session.deviceId === deviceId) {
-          //kiếm tra xem session có đúng thiết bị đăng nhập không
-
-          session.isRevoked = true;
-          // biến cái session.isRevoked thành true để đánh dấu
-          // đã thu hồi session này
-          await this.cacheManager.set(
-            `session:${sessionId}`,
-            session,
-            REFRESH_TOKEN_TTL_MS,
-          );
-          // lưu vào trong redis
-
-          updateSessions = updateSessions.filter((id) => id !== sessionId);
-          // loại bỏ cái id session vừa rồi
-
-          this.logger.log(
-            `Đã vô hiệu hóa phiên ${sessionId} trên thiết bị ${deviceId}`,
-          );
+      for (const sessionId of sessionIds) {
+        const session = await this.cacheManager.get<ISessionData>(
+          `session:${sessionId}`,
+        );
+        if (session?.deviceId === deviceId) {
+          await this.revokeSavedSession(sessionId, session);
+          this.logger.log(`Đã thu hồi phiên cũ ${sessionId} của cùng thiết bị`);
+        } else {
+          keptIds.push(sessionId);
         }
+      }
 
-        // kiểm trâ danh sách session có thật sự thay đổi không
-      }
-      if (updateSessions.length !== userSessions.length) {
-        await this.cacheManager.set(`user:${user.id}:sessions`, updateSessions);
-      }
+      await this.cacheManager.set(listKey, keptIds);
       return context;
     } catch (error) {
       this.logger.error(`Lỗi khi thu hồi phiên thiết bị ${deviceId}`, error);
@@ -341,15 +317,13 @@ export class AuthService {
       expiresAt: Date.now() + REFRESH_TOKEN_TIME_TO_LIVE * 1000,
     };
 
-    // lấy danh sách session của user từ redis
-    const userSessions: string[] =
-      (await this.cacheManager.get(`user:${user.id}:sessions`)) || [];
-
-    if (userSessions.length >= MAX_SESSION_PER_USER) {
-      // tối đa chỉ có 4 session nếu vượt quá thì xóa session cữ nhất
-
-      await this.removeOldestSession(user.id, userSessions, context);
-    }
+    // Các phiên khác của user. Làm mới token thì vẫn dùng mã phiên cũ,
+    // nên phải bỏ nó ra trước, nếu không danh sách sẽ có hai dòng giống nhau
+    const listKey = `user:${user.id}:sessions`;
+    const savedIds = (await this.cacheManager.get<string[]>(listKey)) ?? [];
+    const otherIds = await this.keepNewestSessions(
+      savedIds.filter((id) => id !== sessionId),
+    );
 
     await Promise.all([
       // lưu sessionData
@@ -366,10 +340,7 @@ export class AuthService {
       ),
 
       // lưu danh sách id khi thêm session mới
-      this.cacheManager.set(`user:${user.id}:sessions`, [
-        ...userSessions,
-        sessionId, // lưu thêm vào sessionId đó
-      ]),
+      this.cacheManager.set(listKey, [...otherIds, sessionId]),
     ]);
 
     context.sessionId = sessionId; // gắn sessionId vào content
@@ -377,51 +348,44 @@ export class AuthService {
     return context;
   }
 
-  // xóa phiên cũ nhất, chỉ cho tối đa 4 phiên
-  private async removeOldestSession(
-    userId: string,
-    sessions: string[],
-    context: ITokenContext,
-  ): Promise<void> {
-    let oldestSessionId: string | null = null; // lưu sessionId của session cũ nhất
-    let oldestTimeStamp = Infinity;
-
-    for (const sessionId of sessions) {
-      const session: ISessionData | undefined = await this.cacheManager.get(
-        `session:${sessionId}:${context.role}`,
+  // Mỗi tài khoản tối đa MAX_SESSION_PER_USER thiết bị. Sắp thêm một phiên mới
+  // nên các phiên cũ chỉ được giữ nhiều nhất MAX - 1, thu hồi phiên lâu không dùng nhất.
+  // Trả về mã của các phiên được giữ lại
+  private async keepNewestSessions(sessionIds: string[]): Promise<string[]> {
+    // Bước 1: đọc phiên, bỏ những mã đã hết hạn hoặc đã thu hồi
+    const active: { id: string; session: ISessionData }[] = [];
+    for (const id of sessionIds) {
+      const session = await this.cacheManager.get<ISessionData>(
+        `session:${id}`,
       );
-
-      if (session && session.createdAt < oldestTimeStamp) {
-        oldestTimeStamp = session.createdAt; // cập nhật time cũ nhất
-        oldestSessionId = sessionId;
-      }
+      if (session && !session.isRevoked) active.push({ id, session });
     }
 
-    if (oldestSessionId) {
-      const oldestSession: ISessionData | null | undefined =
-        await this.cacheManager.get(`session:${oldestSessionId}`);
+    // Bước 2: mới dùng nhất đứng trước
+    active.sort((a, b) => b.session.lastUsed - a.session.lastUsed);
+    const kept = active.slice(0, MAX_SESSION_PER_USER - 1);
+    const removed = active.slice(MAX_SESSION_PER_USER - 1);
 
-      // lấy dữ liệu oldestSession cũ nhất (sesion cũ nhất)
-      if (oldestSession) {
-        // nếu có thì đánh dấu session là đã thu hồi và lưu lại vào cache
-        // đồng thời cập nhật danh sách sesion của user sau khi loại bỏ
-        oldestSession.isRevoked = true; // đã thu hồi cái cũ
-
-        await this.cacheManager.set(
-          `session:${oldestSessionId}`,
-          oldestSession,
-          REFRESH_TOKEN_TTL_MS,
-        );
-        await this.cacheManager.set(
-          `user:${userId}:sessions`,
-          sessions.filter((id) => id !== oldestSessionId), // lấy sessionId bỏ sessionId cũ nhất ra khỏi danh sách
-        );
-      } else {
-        this.logger.warn(
-          `Không tìm thấy dữ liệu phiên cho sessionId ${oldestSessionId}`,
-        );
-      }
+    // Bước 3: thu hồi phần thừa
+    for (const { id, session } of removed) {
+      await this.revokeSavedSession(id, session);
+      this.logger.log(`Quá ${MAX_SESSION_PER_USER} thiết bị, thu hồi phiên ${id}`);
     }
+    return kept.map(({ id }) => id);
+  }
+
+  // Thu hồi một phiên: access token bị JwtStrategy từ chối ngay,
+  // refresh token bị xóa nên không xin lại token được nữa
+  private async revokeSavedSession(
+    sessionId: string,
+    session: ISessionData,
+  ): Promise<void> {
+    await this.cacheManager.del(`refresh_token:${session.refreshToken}`);
+    await this.cacheManager.set(
+      `session:${sessionId}`,
+      { ...session, isRevoked: true },
+      Math.max(session.expiresAt - Date.now(), 1000),
+    );
   }
 
   // lấy những thông tin cần thiết từ context trả về cho client
@@ -562,9 +526,9 @@ export class AuthService {
     if (session.csrfToken !== context.csrfToken) {
       throw new UnauthorizedException('Csrf token không chính xác');
     }
-    if (session.isRevoked && session.wasUsed) {
+    if (session.isRevoked) {
       throw new UnauthorizedException(
-        'Phát hiện RefreshToken đăng được sử dụng lại, vô hiệu hóa phiên',
+        'Phiên đăng nhập đã bị thu hồi',
       );
     }
 
@@ -772,18 +736,7 @@ export class AuthService {
         const session = await this.cacheManager.get<ISessionData>(
           `session:${sid}`,
         ); // tìm từng session
-        if (!session) return;
-
-        await this.cacheManager.del(`refresh_token:${session.refreshToken}`);
-
-        // xóa refreshToken đi hiểu đơn giản là thay đổi mật khẩu là k có chuyện vào lại
-        // đánh dấu thu hồi để JwtStrategy từ chối access token ngay
-        session.isRevoked = true;
-        await this.cacheManager.set(
-          `session:${sid}`,
-          session,
-          Math.max(session.expiresAt - Date.now(), 1000),
-        );
+        if (session) await this.revokeSavedSession(sid, session);
       }),
     );
   }

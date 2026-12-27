@@ -132,4 +132,59 @@ describe('Bảo mật', () => {
     expect(await refresh(data.csrfToken)).toBeLessThan(300);
     expect(await refresh(data.csrfToken)).toBe(401);
   });
+
+  it('mỗi tài khoản tối đa 5 thiết bị, máy lâu không dùng nhất bị đăng xuất', async () => {
+    const email = 'nhieu-may@example.com';
+    await call('POST', '/users', {
+      body: { email, password: PASSWORD, fullName: 'Nhiều Máy' },
+    });
+
+    // Mỗi user-agent là một thiết bị. Trả về hàm hỏi "còn đăng nhập không" và hàm làm mới
+    async function loginOn(device: string) {
+      const headers = { 'content-type': 'application/json', 'user-agent': device };
+      const login = await fetch(`${BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email, password: PASSWORD }),
+      });
+      let cookie = login.headers.get('set-cookie')!.split(';')[0];
+      let { data }: any = await login.json();
+
+      return {
+        isAlive: async () =>
+          (await call('GET', '/users/me', { token: data.accessToken })).status ===
+          200,
+        refresh: async () => {
+          const response = await fetch(`${BASE_URL}/auth/refresh`, {
+            method: 'POST',
+            headers: { ...headers, cookie, 'x-csrf-token': data.csrfToken },
+          });
+          if (response.ok) {
+            cookie = response.headers.get('set-cookie')!.split(';')[0];
+            data = ((await response.json()) as any).data;
+          }
+          return response.status;
+        },
+      };
+    }
+
+    // Bước 1: 5 máy đều vào được. Làm mới nhiều lần không được đẩy máy khác ra
+    const devices = [];
+    for (let i = 1; i <= 5; i++) devices.push(await loginOn(`may-${i}`));
+    for (let i = 0; i < 6; i++) expect(await devices[0].refresh()).toBe(200);
+    for (const device of devices) expect(await device.isAlive()).toBe(true);
+
+    // Bước 2: máy thứ 6 vào thì máy 2 bị ra, vì máy 1 vừa được dùng
+    const sixth = await loginOn('may-6');
+    expect(await sixth.isAlive()).toBe(true);
+    expect(await devices[0].isAlive()).toBe(true);
+    expect(await devices[1].isAlive()).toBe(false);
+    expect(await devices[1].refresh()).toBe(401);
+
+    // Bước 3: đăng nhập lại trên máy 3 thì phiên cũ của máy 3 hết dùng được
+    const again = await loginOn('may-3');
+    expect(await again.isAlive()).toBe(true);
+    expect(await devices[2].isAlive()).toBe(false);
+    expect(await devices[2].refresh()).toBe(401);
+  });
 });

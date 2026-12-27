@@ -9,6 +9,7 @@ export type BankPayment = {
   bankName: string
   accountNumber: string
   qrUrl: string
+  payBefore: string // quá giờ này mà chưa trả tiền thì đơn tự hủy
 }
 
 export const getMyOrders = () => apiGet<OrderList>('/orders?limit=50')

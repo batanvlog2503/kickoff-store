@@ -9,7 +9,9 @@ import {
   Patch,
   Post,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ClearProductCacheInterceptor } from '../../common/interceptors/clear-product-cache.interceptor.js';
 
 import { UserRole } from '../users/enums/user.enum.js';
 import { SeasonsService } from './seasons.service.js';
@@ -22,6 +24,7 @@ import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { RolesGuard } from '../../guard/role.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 
+@UseInterceptors(ClearProductCacheInterceptor)
 @Controller('v1/api/seasons')
 export class SeasonsController {
   constructor(private readonly service: SeasonsService) {}

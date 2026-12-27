@@ -8,7 +8,9 @@ import {
   Patch,
   Post,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ClearProductCacheInterceptor } from '../../common/interceptors/clear-product-cache.interceptor.js';
 
 import { ProductImagesService } from './product-images.service.js';
 import { CreateProductImageDto } from './dto/create-product-image.dto.js';
@@ -23,6 +25,7 @@ import { RolesGuard } from '../../guard/role.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 import { UserRole } from '../users/enums/user.enum.js';
 
+@UseInterceptors(ClearProductCacheInterceptor)
 @Controller('v1/api/product-images')
 export class ProductImagesController {
   constructor(private readonly service: ProductImagesService) {}

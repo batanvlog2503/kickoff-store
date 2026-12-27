@@ -62,7 +62,8 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
             : { rejectUnauthorized: false },
 
         // Gói miễn phí của Supabase giới hạn số kết nối cùng lúc
-        extra: { max: 5 },
+        // Mở một kết nối mới mất khoảng 1 giây, nên rảnh 5 phút mới đóng (mặc định 10 giây)
+        extra: { max: 5, idleTimeoutMillis: 5 * 60_000, keepAlive: true },
 
         entities: ['dist/entities/**/*.entity{.ts,.js}'],
         autoLoadEntities: true,

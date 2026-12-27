@@ -9,7 +9,9 @@ import {
   Post,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ClearProductCacheInterceptor } from '../../common/interceptors/clear-product-cache.interceptor.js';
 
 import { KitDesignsService } from './kit-designs.service.js';
 import { CreateKitDesignDto } from './dto/create-kit-design.dto.js';
@@ -25,6 +27,7 @@ import { RolesGuard } from '../../guard/role.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 import { UserRole } from '../users/enums/user.enum.js';
 
+@UseInterceptors(ClearProductCacheInterceptor)
 @Controller('v1/api/kit-designs')
 export class KitDesignsController {
   constructor(private readonly service: KitDesignsService) {}

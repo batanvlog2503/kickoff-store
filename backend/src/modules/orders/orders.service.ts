@@ -452,9 +452,15 @@ export class OrdersService {
   async cancelMine(userId: string, id: string) {
     await this.changeStatus(id, OrderStatus.CANCELLED, {
       userId,
-      byCustomer: true,
+      mustBeUnpaid: true,
     });
     return this.getDetail(id, { userId });
+  }
+
+  // Hệ thống tự hủy đơn quá hạn trả tiền (payments/unpaid-orders.service.ts).
+  // Tiền vào đúng lúc này thì đơn đã PAID và hàm báo lỗi, không hủy
+  async cancelUnpaid(id: string): Promise<void> {
+    await this.changeStatus(id, OrderStatus.CANCELLED, { mustBeUnpaid: true });
   }
 
   // Các dòng sản phẩm (order_items) của một đơn.
@@ -549,14 +555,15 @@ export class OrdersService {
   private async changeStatus(
     id: string,
     next: OrderStatus,
-    options: { userId?: string; byCustomer?: boolean } = {},
+    options: { userId?: string; mustBeUnpaid?: boolean } = {},
   ) {
     await this.dataSource.transaction(async (manager) => {
       // Khóa dòng đơn: hai request cùng lúc sẽ xếp hàng, tránh hoàn kho hai lần
       const order = await this.lockOrder(manager, id, options.userId);
 
-      // Khách chỉ được hủy khi đơn chưa xác nhận và chưa trả tiền
-      if (options.byCustomer) {
+      // Khách tự hủy, hoặc hệ thống hủy đơn quá hạn:
+      // chỉ được khi đơn chưa xác nhận và chưa trả tiền
+      if (options.mustBeUnpaid) {
         if (order.status !== OrderStatus.PENDING) {
           // chỉ cho hủy đơn đang chờ xác nhận nghĩa là đơn đang pending
 

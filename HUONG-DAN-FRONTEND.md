@@ -142,7 +142,7 @@ export const getAvailableCoupons = () => apiGet<AvailableCoupon[]>('/coupons/ava
 | Hook | Giữ gì | Điều cần để ý |
 |---|---|---|
 | `useAuth` | Người đang đăng nhập | `ready` là `false` khi đang khôi phục phiên, lúc đó chưa được kết luận là "chưa đăng nhập" |
-| `useProducts` | Mọi áo đang bán | Tải một lần khi mở web |
+| `useProducts` | Mọi áo đang bán | Tải một lần khi mở web. `PAGE_SIZE` trong `api/products.ts` phải bằng `SHOP_PAGE_SIZE` của backend |
 | `useCart` | Giỏ hàng | Nhận lại giỏ mới từ backend sau mỗi thao tác, không tự cộng |
 | `useWishlist` | Id các áo yêu thích | |
 | `useProductChoice` | Phiên bản, size đang chọn | Đổi phiên bản mà size hết hàng thì tự chuyển size |
@@ -253,6 +253,8 @@ return () => clearInterval(timer)
 
 Quên dòng này thì rời trang rồi web vẫn hỏi mãi.
 
+Trang cũng hiện hạn trả tiền (`payBefore`, do backend tính). Quá 24 giờ thì đơn tự hủy.
+
 **Vì sao không dùng WebSocket?** Hỏi 5 giây một lần đơn giản hơn nhiều, và chờ thêm vài giây khi chuyển khoản là chấp nhận được.
 
 ## 13. Tự thiết kế áo
@@ -312,7 +314,7 @@ Màu chung là biến trong `base.css`. Đổi `--red` là đổi màu nhấn c�
 
 ## 18. Chỗ còn thiếu
 
-- Mở web phải tải hết sản phẩm, đo gần đây mất gần 4 giây.
+- Mở web phải tải hết sản phẩm. Có backend lưu sẵn nên hiện rất nhanh, nhưng trên 200 áo thì nên chia trang ở backend.
 - Phí ship và luật chuyển trạng thái viết ở cả hai bên, phải nhớ sửa cả hai.
 - Chưa có test tự động cho frontend, mới có kiểm tra kiểu (`npm run build`) và `npm run lint`.
 

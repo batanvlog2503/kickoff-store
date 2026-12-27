@@ -80,7 +80,7 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 | `GET`, `POST /custom-designs`, `PATCH`, `DELETE /custom-designs/:id` | Khách | Thiết kế áo của tôi |
 | `GET /orders`, `/orders/:id` | Khách | Đơn của tôi |
 | `PATCH /orders/:id/cancel` | Khách | Hủy khi đơn còn `PENDING` |
-| `POST /payments/orders/:orderId` | Khách | Lấy mã QR chuyển khoản |
+| `POST /payments/orders/:orderId` | Khách | Lấy mã QR chuyển khoản và hạn trả tiền `payBefore`. Quá 24 giờ thì đơn tự hủy |
 | `GET /reviews/products/:productId` | — | Đánh giá |
 | `POST /reviews` | Khách | `{ orderItemId, rating, comment }`, đơn phải `DELIVERED` |
 

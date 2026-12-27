@@ -1,9 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  OnApplicationBootstrap,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
 import { FindOptionsRelations, In, Repository } from 'typeorm';
@@ -12,6 +17,7 @@ import { KitDesign } from '../../entities/kit-design.entity.js';
 import { ProductVariant } from '../../entities/product-variant.entity.js';
 import { ProductImage } from '../../entities/product-image.entity.js';
 import { ProductStatus } from './enums/product-status.enum.js';
+import { clearProductCache, readProductCache } from './product-cache.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { QueryProductsDto } from './dto/query-products.dto.js';
@@ -24,13 +30,18 @@ import {
   isReferencedError,
 } from '../../common/utils/db-error.util.js';
 
+// Phải bằng PAGE_SIZE trong frontend/src/api/products.ts thì bản tải sẵn mới được dùng
+const SHOP_PAGE_SIZE = 200;
+
 const RELATIONS: FindOptionsRelations<Product> = {
   kitDesign: { team: { logoAsset: true }, season: true, competition: true },
 };
 
 // à kiểu dữ liệu (TypeScript type) của TypeORM, dùng để quy định những quan hệ (relations) nào của entity Product sẽ được tải khi truy vấn database.
 @Injectable()
-export class ProductsService {
+export class ProductsService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(ProductsService.name);
+
   constructor(
     @InjectRepository(Product)
     private readonly productRepo: Repository<Product>,
@@ -40,7 +51,35 @@ export class ProductsService {
     private readonly variantRepo: Repository<ProductVariant>,
     @InjectRepository(ProductImage)
     private readonly imageRepo: Repository<ProductImage>,
+    @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
+
+  // Backend vừa chạy: bỏ bản lưu cũ và tải sẵn danh sách,
+  // để người đầu tiên mở web không phải chờ
+  async onApplicationBootstrap() {
+    try {
+      await clearProductCache(this.cache);
+      await this.findForShop({ page: 1, limit: SHOP_PAGE_SIZE });
+    } catch (error) {
+      this.logger.warn(
+        `Chưa tải sẵn được danh sách áo: ${error instanceof Error ? error.message : 'Không rõ'}`,
+      );
+    }
+  }
+
+  // Danh sách cho khách. Chỉ lưu sẵn trang đầu không có bộ lọc, là thứ web gọi mỗi lần mở.
+  // Lưu cả các kiểu tìm kiếm thì ai cũng làm đầy Redis được bằng từ khóa bất kỳ
+  findForShop(query: QueryProductsDto): Promise<ProductPaginationResponseDto> {
+    const { page, limit, ...filters } = query;
+    const isPlainFirstPage =
+      Number(page ?? 1) === 1 &&
+      Object.values(filters).every((value) => value === undefined);
+    if (!isPlainFirstPage) return this.findAll(query);
+
+    return readProductCache(this.cache, `limit-${Number(limit ?? 20)}`, () =>
+      this.findAll(query),
+    );
+  }
 
   private async toDto(product: Product): Promise<ProductResponseDto> {
     const [dto] = await this.toDtos([product]);
@@ -107,8 +146,10 @@ export class ProductsService {
       .leftJoinAndSelect('team.logoAsset', 'teamLogo')
       .leftJoinAndSelect('kit.season', 'season')
       .leftJoinAndSelect('kit.competition', 'competition')
-      .skip((page - 1) * limit)
-      .take(limit);
+      // Mỗi áo chỉ có một mẫu, một đội, một mùa nên JOIN không làm nhân dòng,
+      // dùng limit/offset được. skip/take thì TypeORM phải hỏi thêm một câu
+      .offset((page - 1) * limit)
+      .limit(limit);
 
     if (query.sort === 'name') {
       qb.orderBy('p.name', 'ASC');
@@ -138,7 +179,11 @@ export class ProductsService {
       qb.andWhere('p.isFeatured = :f', { f: query.isFeatured });
     if (query.search) qb.andWhere('p.name ILIKE :s', { s: `%${query.search}%` });
 
-    const [items, total] = await qb.getManyAndCount();
+    // Hỏi hai câu cùng lúc: mỗi câu đi tới Supabase mất hơn 0,1 giây
+    const [items, total] = await Promise.all([
+      qb.getMany(),
+      qb.clone().getCount(),
+    ]);
     return { items: await this.toDtos(items), total, page, limit };
   }
 

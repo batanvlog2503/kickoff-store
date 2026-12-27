@@ -242,6 +242,7 @@ try {
   await client.query('BEGIN')
   await seed()
   await client.query('COMMIT')
+  console.log('Backend đang chạy thì chạy lại nó, để web bỏ danh sách áo đã lưu trong Redis')
 } catch (error) {
   await client.query('ROLLBACK')
   console.error('Nạp dữ liệu thất bại, đã hoàn tác:', error.message)
