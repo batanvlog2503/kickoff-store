@@ -41,6 +41,10 @@ export class User {
   })
   googleId: string | null;
 
+  // true: đã bấm link trong thư, hoặc đăng nhập bằng Google. Chưa xác nhận thì chưa đặt hàng được
+  @Column({ name: 'email_verified', type: 'boolean', default: false })
+  emailVerified: boolean;
+
   @Column({ type: 'varchar', length: 30, nullable: true })
   phone: string | null;
 
@@ -74,6 +78,7 @@ export class User {
 //   email VARCHAR(255) NOT NULL UNIQUE,
 //   password_hash VARCHAR(255) NULL,
 //   google_id VARCHAR(255) NULL UNIQUE,
+//   email_verified BOOLEAN NOT NULL DEFAULT FALSE,
 //   phone VARCHAR(30) NULL,
 //   avatar_url VARCHAR(2048) NULL,
 //   role ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',

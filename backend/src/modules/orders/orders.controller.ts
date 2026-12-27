@@ -20,6 +20,7 @@ import { JwtAuthGuard } from '../../guard/jwt-auth.guard.js';
 import { RolesGuard } from '../../guard/role.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 import { UserRole } from '../users/enums/user.enum.js';
+import { VerifiedEmailGuard } from '../../guard/verified-email.guard.js';
 import { OrdersService } from './orders.service.js';
 import { readIdempotencyKey } from './idempotency-key.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
@@ -47,6 +48,7 @@ export class OrdersController {
   // Đặt hàng từ giỏ hiện tại.
   // Header Idempotency-Key: gửi lại cùng mã thì nhận lại đơn cũ, không tạo đơn mới
   @Post()
+  @UseGuards(VerifiedEmailGuard) // chưa xác nhận email thì chưa đặt được
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Req() req: AuthRequest, // trong Auth sẽ có user.id

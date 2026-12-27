@@ -4,6 +4,7 @@ export const APP_PORT = 3997;
 export const DATABASE_PORT = 5497;
 export const BASE_URL = `http://127.0.0.1:${APP_PORT}/v1/api`;
 export const SEPAY_KEY = 'khoa-test';
+export const FAKE_MAIL_PORT = 5596; // máy chủ mail giả, test tự bật khi cần
 export const FAKE_SEPAY_PORT = 5597; // SePay giả, test tự bật khi cần
 export const PASSWORD = 'Abc12345@';
 
@@ -29,7 +30,11 @@ export async function call(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const result: any = await response.json();
-  return { status: response.status, data: result.data, message: result.message };
+  return {
+    status: response.status,
+    data: result.data,
+    message: result.message,
+  };
 }
 
 // Chạy SQL thẳng vào database tạm, chỉ dùng cho việc mà API không cho làm
@@ -47,11 +52,14 @@ export async function runSql(sql: string, params: unknown[] = []) {
   return result.rows;
 }
 
-// Đăng ký rồi đăng nhập, trả về access token
+// Đăng ký, coi như đã xác nhận email, rồi đăng nhập. Trả về access token
 export async function createCustomer(email: string) {
   await call('POST', '/users', {
     body: { email, password: PASSWORD, fullName: 'Khách Test' },
   });
+  await runSql('UPDATE users SET email_verified = true WHERE email = $1', [
+    email,
+  ]);
   const login = await call('POST', '/auth/login', {
     body: { email, password: PASSWORD },
   });
@@ -68,7 +76,11 @@ export async function createAdmin(email: string) {
 }
 
 // Tạo một áo đang bán, trả về id của áo và của size M
-export async function createProduct(token: string, slug: string, stock: number) {
+export async function createProduct(
+  token: string,
+  slug: string,
+  stock: number,
+) {
   const product = await call('POST', '/products', {
     token,
     body: { name: `Áo ${slug}`, slug },

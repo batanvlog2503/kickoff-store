@@ -34,7 +34,9 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 
 | API | Quyền | Việc |
 |---|---|---|
-| `POST /users` | — | Đăng ký `{ fullName, email, password }` |
+| `POST /users` | — | Đăng ký `{ fullName, email, password }`, gửi thư có link xác nhận |
+| `POST /users/verify-email` | — | `{ token }` lấy từ link trong thư |
+| `POST /users/me/resend-verification` | Khách | Gửi lại thư xác nhận. Cách nhau 1 phút, 5 lần mỗi ngày |
 | `POST /auth/login` | — | Trả `accessToken`, `csrfToken`, đặt cookie |
 | `POST /auth/google` | — | `{ credential }`, trả về như `/auth/login` |
 | `POST /auth/refresh` | Cookie và header `x-csrf-token` | Xin token mới |
@@ -74,7 +76,7 @@ Quyền: **—** ai cũng gọi được, **Khách** cần đăng nhập, **Admi
 | `POST /carts/me/items` | Khách | `{ productVariantId, quantity, customName?, customNumber?, customDesignId? }`. Áo `CUSTOM` bắt buộc có `customDesignId` |
 | `PATCH`, `DELETE /carts/me/items/:itemId` | Khách | Đổi số lượng, bỏ món |
 | `GET /wishlists/me`, `POST`, `DELETE /wishlists/me/:productId` | Khách | Yêu thích |
-| `POST /orders` | Khách | `{ addressId, paymentMethod: COD hoặc BANK_TRANSFER, customerNote?, couponCode? }`. Header `Idempotency-Key` (không bắt buộc): gửi lại cùng mã thì nhận lại đơn cũ |
+| `POST /orders` | Khách đã xác nhận email | `{ addressId, paymentMethod: COD hoặc BANK_TRANSFER, customerNote?, couponCode? }`. Header `Idempotency-Key` (không bắt buộc): gửi lại cùng mã thì nhận lại đơn cũ |
 | `GET /coupons/available` | Khách | Các mã đang bật, còn hạn, còn lượt và khách chưa dùng |
 | `POST /coupons/check` | Khách | `{ code, subtotal }`: xem trước số tiền giảm |
 | `GET`, `POST /custom-designs`, `PATCH`, `DELETE /custom-designs/:id` | Khách | Thiết kế áo của tôi |

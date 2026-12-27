@@ -29,6 +29,7 @@ import { OrderStatus } from './enums/order-status.enum.js';
 import { PaymentMethod } from './enums/payment-method.enum.js';
 import { PaymentStatus } from './enums/payment-status.enum.js';
 import { CustomDesign } from '../../entities/custom-design.entity.js';
+import { OrderMailService } from './order-mail.service.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { DesignLookDto } from '../custom-designs/dto/design.response.dto.js';
 import { ALLOWED_TRANSITIONS } from './transitions/order-status.transitions.js';
@@ -71,6 +72,7 @@ export class OrdersService {
     private readonly addressRepo: Repository<UserAddress>,
     private readonly dataSource: DataSource,
     private readonly couponsService: CouponsService,
+    private readonly orderMail: OrderMailService,
   ) {}
 
   // =====================================================================
@@ -99,9 +101,12 @@ export class OrdersService {
     // Trùng idempotency key cũng vào đây: lần thử lại sẽ tìm thấy đơn cũ ở bước 0.
     for (let attempt = 1; attempt <= MAX_CODE_RETRY; attempt++) {
       try {
-        const orderId = await this.dataSource.transaction((manager) =>
-          this.placeOrder(manager, userId, dto, address, idempotencyKey),
+        const { orderId, isNew } = await this.dataSource.transaction(
+          (manager) =>
+            this.placeOrder(manager, userId, dto, address, idempotencyKey),
         );
+        // Gửi lại cùng một lần đặt thì nhận đơn cũ, không gửi thư lần nữa
+        if (isNew) await this.orderMail.sendPlaced(orderId);
         return await this.getDetail(orderId, { userId });
       } catch (error) {
         const canRetry = isDuplicateError(error) && attempt < MAX_CODE_RETRY;
@@ -115,7 +120,7 @@ export class OrdersService {
   }
 
   // Các bước đặt hàng, chạy trong transaction. Trả về id của đơn mới,
-  // hoặc id của đơn cũ nếu lần đặt này đã được xử lý rồi.
+  // hoặc id của đơn cũ (isNew = false) nếu lần đặt này đã được xử lý rồi.
   private async placeOrder(
     // bao gồm 1 EntityManager, userId, createOrderDto, address
     manager: EntityManager,
@@ -123,7 +128,7 @@ export class OrdersService {
     dto: CreateOrderDto,
     address: UserAddress,
     idempotencyKey: string | null,
-  ): Promise<string> {
+  ): Promise<{ orderId: string; isNew: boolean }> {
     // Bước 0: khóa giỏ, rồi xem lần đặt này đã thành đơn chưa.
     // Phải khóa TRƯỚC khi tìm: hai request giống nhau tới cùng lúc thì request sau
     // chờ request trước xong, nên chắc chắn thấy đơn vừa tạo
@@ -133,7 +138,7 @@ export class OrdersService {
         select: { id: true },
         where: { userId, idempotencyKey },
       });
-      if (oldOrder) return oldOrder.id;
+      if (oldOrder) return { orderId: oldOrder.id, isNew: false };
     }
 
     // Bước 1: lấy các dòng sẽ mua
@@ -240,7 +245,7 @@ export class OrdersService {
     // Bước 7: xóa khỏi giỏ đúng những dòng vừa mua, các dòng không chọn vẫn còn nguyên
     await manager.delete(CartItem, { id: In(cartItemIdsRemove) });
 
-    return order.id;
+    return { orderId: order.id, isNew: true };
   }
 
   // Bảng tra: từ id thiết kế ra màu và họa tiết của nó
@@ -453,6 +458,7 @@ export class OrdersService {
     await this.changeStatus(id, OrderStatus.CANCELLED, {
       userId,
       mustBeUnpaid: true,
+      cancelReason: 'Bạn đã hủy đơn hàng này.',
     });
     return this.getDetail(id, { userId });
   }
@@ -460,7 +466,10 @@ export class OrdersService {
   // Hệ thống tự hủy đơn quá hạn trả tiền (payments/unpaid-orders.service.ts).
   // Tiền vào đúng lúc này thì đơn đã PAID và hàm báo lỗi, không hủy
   async cancelUnpaid(id: string): Promise<void> {
-    await this.changeStatus(id, OrderStatus.CANCELLED, { mustBeUnpaid: true });
+    await this.changeStatus(id, OrderStatus.CANCELLED, {
+      mustBeUnpaid: true,
+      cancelReason: 'Đơn đã tự hủy vì quá hạn mà chưa nhận được tiền.',
+    });
   }
 
   // Các dòng sản phẩm (order_items) của một đơn.
@@ -545,6 +554,8 @@ export class OrdersService {
       await manager.update(Order, { id }, { paymentStatus: next });
     });
 
+    if (next === PaymentStatus.PAID) await this.orderMail.sendPaid(id);
+
     return this.getDetail(id, { withUser: true });
   }
 
@@ -555,7 +566,11 @@ export class OrdersService {
   private async changeStatus(
     id: string,
     next: OrderStatus,
-    options: { userId?: string; mustBeUnpaid?: boolean } = {},
+    options: {
+      userId?: string;
+      mustBeUnpaid?: boolean;
+      cancelReason?: string; // ghi trong thư báo hủy
+    } = {},
   ) {
     await this.dataSource.transaction(async (manager) => {
       // Khóa dòng đơn: hai request cùng lúc sẽ xếp hàng, tránh hoàn kho hai lần
@@ -636,6 +651,14 @@ export class OrdersService {
       // Bước 4: ghi vào database (cùng transaction với bước 3, lỗi thì rollback cả hai)
       await manager.update(Order, { id }, fieldsToUpdate); // update trạng thái của Order thông qua id
     });
+
+    // Transaction xong rồi mới báo khách
+    if (next === OrderStatus.CANCELLED) {
+      await this.orderMail.sendCancelled(
+        id,
+        options.cancelReason ?? 'Cửa hàng đã hủy đơn hàng này.',
+      );
+    }
   }
 
   // Lấy đơn và khóa dòng đó đến hết transaction. Truyền userId để chỉ tìm trong đơn của user.

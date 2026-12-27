@@ -12,6 +12,7 @@ import { Order } from '../../entities/order.entity.js';
 import { Payment } from '../../entities/payment.entity.js';
 import { PaymentTransaction } from '../../entities/payment-transaction.entity.js';
 import { isDuplicateError } from '../../common/utils/db-error.util.js';
+import { OrderMailService } from '../orders/order-mail.service.js';
 import { OrderStatus } from '../orders/enums/order-status.enum.js';
 import { PaymentMethod } from '../orders/enums/payment-method.enum.js';
 import { PaymentStatus } from '../orders/enums/payment-status.enum.js';
@@ -51,6 +52,7 @@ export class PaymentsService {
     private readonly orderRepo: Repository<Order>,
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
+    private readonly orderMail: OrderMailService,
   ) {}
 
   // Khách mở trang chuyển khoản. Gọi nhiều lần vẫn chỉ có một khoản thanh toán
@@ -162,7 +164,7 @@ export class PaymentsService {
   private async saveTransfer(transfer: Transfer): Promise<void> {
     try {
       // Transaction: ghi giao dịch và cập nhật đơn phải cùng thành công
-      await this.dataSource.transaction(async (manager) => {
+      const paidOrderId = await this.dataSource.transaction(async (manager) => {
         const result = await this.matchPayment(manager, transfer);
 
         await manager.insert(PaymentTransaction, {
@@ -175,10 +177,11 @@ export class PaymentsService {
           rawPayload: transfer.rawPayload,
         });
 
-        if (result.status === TransactionStatus.MATCHED) {
-          await this.markPaid(manager, result.paymentId!);
-        }
+        if (result.status !== TransactionStatus.MATCHED) return null;
+        return this.markPaid(manager, result.paymentId!);
       });
+
+      if (paidOrderId) await this.orderMail.sendPaid(paidOrderId);
     } catch (error) {
       // Trùng reference nghĩa là đã xử lý rồi: coi như thành công
       // để SePay không gửi lại nữa
@@ -243,7 +246,11 @@ export class PaymentsService {
     };
   }
 
-  private async markPaid(manager: EntityManager, paymentId: string) {
+  // Trả về id của đơn vừa được trả tiền
+  private async markPaid(
+    manager: EntityManager,
+    paymentId: string,
+  ): Promise<string> {
     const payment = await manager.findOneByOrFail(Payment, { id: paymentId });
     await manager.update(
       Payment,
@@ -255,6 +262,7 @@ export class PaymentsService {
       { id: payment.orderId },
       { paymentStatus: PaymentStatus.PAID },
     );
+    return payment.orderId;
   }
 
   // Admin: 100 giao dịch gần nhất

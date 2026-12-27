@@ -148,15 +148,27 @@ So với `database.txt`: bỏ `base_product_id`, `preview_asset_id`, `status` v�
 
 Cách này không cần Client Secret.
 
-**Tài khoản mật khẩu có cùng email:** lần đầu vào bằng Google thì mật khẩu cũ bị xóa và mọi thiết bị bị đăng xuất. Web chưa xác minh email lúc đăng ký, nên người lạ có thể đã đăng ký trước bằng email của người khác. Giữ mật khẩu cũ thì họ vào chung tài khoản được. Muốn có lại mật khẩu thì dùng "Quên mật khẩu".
+**Tài khoản mật khẩu có cùng email:** lần đầu vào bằng Google thì mật khẩu cũ bị xóa và mọi thiết bị bị đăng xuất. Đăng ký xong là đăng nhập được, chưa cần xác nhận email, nên người lạ có thể đã đăng ký trước bằng email của người khác. Giữ mật khẩu cũ thì họ vào chung tài khoản được. Muốn có lại mật khẩu thì dùng "Quên mật khẩu".
 
 ### 2.12. Thư báo tài khoản
 
-Tạo tài khoản thì gửi thư chào mừng, mỗi lần đăng nhập thì gửi thư báo thời gian và thiết bị. Thư đi qua hàng đợi `emails`, nên máy chủ mail chậm hay lỗi cũng không làm hỏng việc đăng nhập.
+Đăng ký thì gửi thư có link xác nhận email (tài khoản Google thì gửi thư chào mừng), mỗi lần đăng nhập thì gửi thư báo thời gian và thiết bị. Thư đi qua hàng đợi `emails`, nên máy chủ mail chậm hay lỗi cũng không làm hỏng việc đăng nhập.
 
 ### 2.13. Chống đặt trùng đơn
 
 Trang thanh toán gửi kèm header `Idempotency-Key`. Bấm lại vì mạng đứt thì khách nhận lại đúng đơn đã tạo. Giải thích đầy đủ: [HUONG-DAN-BACKEND.md, mục 8](../HUONG-DAN-BACKEND.md#8-idempotency-key-chống-đặt-trùng).
+
+### 2.14. Xác nhận email
+
+Khách mới phải bấm link trong thư rồi mới đặt hàng được. Đăng nhập và xem áo thì không cần. Giải thích: [HUONG-DAN-BACKEND.md, mục 4](../HUONG-DAN-BACKEND.md#xác-nhận-email).
+
+### 2.15. Thư về đơn hàng
+
+Khách nhận thư khi đặt đơn, khi cửa hàng nhận được tiền và khi đơn bị hủy. Giải thích: [HUONG-DAN-BACKEND.md, mục 14](../HUONG-DAN-BACKEND.md#thư-về-đơn-hàng).
+
+### 2.16. Migration
+
+Bảng trong database chỉ thay đổi bằng các file trong `src/migrations`. Giải thích: [HUONG-DAN-BACKEND.md, mục 15](../HUONG-DAN-BACKEND.md#15-migration-sửa-bảng-trong-database).
 
 ## 3. Vì sao làm theo cách này
 

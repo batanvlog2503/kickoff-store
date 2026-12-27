@@ -23,3 +23,8 @@ export const forgotPassword = (email: string) => apiPost<void>('/auth/forgot-pas
 
 export const resetPassword = (token: string, newPassword: string) =>
   apiPost<void>('/auth/reset-password', { token, newPassword })
+
+// token nằm trong link của thư xác nhận
+export const verifyEmail = (token: string) => apiPost<void>('/users/verify-email', { token })
+
+export const resendVerification = () => apiPost<void>('/users/me/resend-verification')

@@ -93,6 +93,7 @@ Entity (hình dạng của bảng) nằm chung ở `entities/`, vì nhiều modu
 | Chức năng | File chính | Hàm |
 |---|---|---|
 | Đăng ký | `modules/users/users.service.ts` | `create` |
+| Xác nhận email | `modules/users/email-verification.service.ts`, `guard/verified-email.guard.ts` | `sendLink`, `verify`, `resend` |
 | Đăng nhập | `modules/auth/auth.service.ts` | `authenticate` |
 | Đăng nhập Google | `modules/auth/google-auth.service.ts` | `getProfile`, `findOrCreateUser` |
 | Làm mới token | `modules/auth/auth.service.ts` | `refreshToken` |
@@ -119,6 +120,8 @@ Entity (hình dạng của bảng) nằm chung ở `entities/`, vì nhiều modu
 | Địa chỉ | `modules/user-addresses/user-addresses.service.ts` | |
 | Thống kê | `modules/dashboard/dashboard.service.ts` | `getOverview` |
 | Gửi mail | `modules/queue/queue.service.ts`, `modules/mail/` | |
+| Thư về đơn hàng | `modules/orders/order-mail.service.ts`, `modules/mail/order-mail.template.ts` | `sendPlaced`, `sendPaid`, `sendCancelled` |
+| Tạo, sửa bảng | `src/migrations/`, `src/database/` | |
 
 ## 4. Đăng ký, đăng nhập
 
@@ -127,7 +130,24 @@ Entity (hình dạng của bảng) nằm chung ở `entities/`, vì nhiều modu
 1. Đổi email thành chữ thường, vì PostgreSQL coi `An@x.com` và `an@x.com` là khác nhau.
 2. Email đã có thì trả 409.
 3. Băm mật khẩu bằng bcrypt rồi mới lưu.
-4. Đưa thư chào mừng vào hàng đợi.
+4. Gửi thư có link xác nhận email.
+
+### Xác nhận email
+
+Không có bước này thì ai cũng đăng ký được bằng email của người khác, rồi người đó nhận thư về những đơn hàng họ không đặt.
+
+1. `sendLink` tạo một mã ngẫu nhiên, gửi link `/verify-email?token=...` tới email. Redis chỉ giữ **bản băm** của mã, hết hạn sau 24 giờ.
+2. Khách bấm link, trang web gửi mã về `POST /users/verify-email`.
+3. `verify` băm mã, tìm ra tài khoản trong Redis, đặt `users.email_verified = true`.
+
+**Chưa xác nhận thì sao?** Vẫn đăng nhập, xem áo, bỏ vào giỏ được. Chỉ **đặt hàng** bị `VerifiedEmailGuard` chặn, trả 403.
+
+- **Vì sao không chặn từ lúc đăng nhập?** Thư tới chậm vài phút thì khách bỏ đi luôn. Để họ xem áo trong lúc chờ.
+- **Vì sao guard hỏi database, không đọc trong token?** Token được tạo lúc đăng nhập nên còn ghi "chưa xác nhận". Hỏi database thì khách vừa bấm link là đặt được ngay.
+- **Vì sao dùng xong không xóa mã?** Khách hay bấm link hai lần. Xóa thì lần hai báo lỗi, khách tưởng hỏng. Dùng lại mã cũng không làm được gì thêm.
+- **Vì sao giới hạn gửi lại** (cách 1 phút, 5 lần mỗi ngày)? Để không ai dùng web này gửi thư quấy rầy người khác.
+
+Ba trường hợp được coi là đã xác nhận mà không cần bấm link: đăng nhập Google (Google kiểm tra rồi), đặt lại mật khẩu qua email (đã bấm link trong thư), và tài khoản có từ trước khi có chức năng này.
 
 ### Đăng nhập
 
@@ -167,7 +187,7 @@ Có ba mã, mỗi mã một việc:
 3. Tìm theo `google_id`, rồi theo email, chưa có thì tạo.
 4. Tạo phiên như đăng nhập thường.
 
-Tài khoản mật khẩu có cùng email thì bị **xóa mật khẩu cũ** ở lần đầu vào bằng Google. Web chưa xác minh email lúc đăng ký, nên người lạ có thể đã đăng ký trước bằng email của bạn.
+Tài khoản mật khẩu có cùng email thì bị **xóa mật khẩu cũ** ở lần đầu vào bằng Google. Đăng ký xong là đăng nhập được, chưa cần xác nhận email, nên người lạ có thể đã đăng ký trước bằng email của bạn.
 
 ### Quên mật khẩu
 
@@ -430,9 +450,57 @@ Cả bốn đều tìm theo **id và `userId`**. Đổi số trên URL cũng kh�
 Service → queue.service.ts (bỏ việc vào Redis) → email.processor.ts (lấy ra) → mail.service.ts (gửi)
 ```
 
-Có ba loại thư: chào mừng, báo đăng nhập, đặt lại mật khẩu. Gửi lỗi thì thử lại, tối đa 3 lần. Máy chủ mail hỏng thì khách **vẫn đăng nhập được**, vì gửi thư chạy riêng ở phía sau.
+| Thư | Gửi lúc nào |
+|---|---|
+| Xác nhận email | Đăng ký bằng mật khẩu, hoặc bấm gửi lại |
+| Chào mừng | Tài khoản mới tạo bằng Google |
+| Báo đăng nhập | Mỗi lần đăng nhập |
+| Đặt lại mật khẩu | Khách yêu cầu |
+| Đã nhận đơn | Đặt hàng xong. Đơn chuyển khoản có ghi hạn trả tiền |
+| Đã nhận tiền | SePay báo tiền vào đúng, hoặc admin đánh dấu đã trả |
+| Đơn bị hủy | Khách hủy, cửa hàng hủy, hoặc quá hạn trả tiền. Thư ghi rõ lý do |
 
-## 15. Những quy tắc lặp lại khắp code
+Gửi lỗi thì thử lại, tối đa 3 lần. Máy chủ mail hỏng thì khách **vẫn đăng nhập và đặt hàng được**, vì gửi thư chạy riêng ở phía sau. Riêng khách mới sẽ chưa đặt được, vì cần link trong thư.
+
+### Thư về đơn hàng
+
+Hai file, mỗi file một việc: `order-mail.service.ts` lấy đơn từ database và bỏ vào hàng đợi, `order-mail.template.ts` ghép thành chữ.
+
+- **Luôn gửi sau khi transaction xong.** Gửi ở bên trong mà transaction bị hoàn tác thì khách nhận thư về một đơn không tồn tại.
+- **Không gửi trùng.** Đặt lại cùng idempotency key thì `placeOrder` trả `isNew = false`, không gửi nữa. SePay báo hai lần thì lần sau bị chặn từ trước.
+- **`escapeHtml`** đổi `<` thành `&lt;` cho mọi chữ khách nhập. Không có nó, ai đó đặt tên người nhận là một đoạn HTML thì chèn được link giả vào thư của cửa hàng.
+- Đơn COD giao xong thì không gửi thư "đã nhận tiền", vì khách vừa đưa tiền tận tay.
+
+## 15. Migration: sửa bảng trong database
+
+Migration là file ghi lại **từng lần sửa bảng**, nằm trong `src/migrations`. Trước đây `synchronize` tự sửa bảng theo entity. Cách đó tiện nhưng nguy hiểm: đổi tên một cột thì nó xóa cột cũ, mất luôn dữ liệu.
+
+**Khi backend khởi động**, TypeORM xem bảng `migrations` trong database để biết file nào chạy rồi, rồi chạy những file còn lại theo thứ tự số ở đầu tên. Tất cả nằm trong một transaction, lỗi thì hoàn tác hết.
+
+| File | Việc |
+|---|---|
+| `...InitialSchema` | Tạo mọi bảng. Database đã có bảng thì bỏ qua |
+| `...AddOrderIdempotencyKey` | Thêm cột `orders.idempotency_key` |
+| `...AddUserEmailVerified` | Thêm cột `users.email_verified`, tài khoản cũ được coi là đã xác nhận |
+
+### Muốn thêm hoặc sửa cột thì làm sao
+
+1. Tắt backend, rồi sửa entity trong `src/entities`.
+2. Chạy lệnh dưới. Nó so entity với database rồi viết sẵn file, **chưa sửa gì** trong database:
+
+   ```powershell
+   npm run migration:generate -- src/migrations/AddProductBrand
+   ```
+
+3. **Mở file ra đọc.** Thấy `DROP COLUMN` mà bạn chỉ muốn đổi tên cột thì thay bằng `ALTER TABLE ... RENAME COLUMN ... TO ...`.
+4. Có `CREATE TABLE` thì thêm `ALTER TABLE "ten_bang" ENABLE ROW LEVEL SECURITY`, nếu không API công khai của Supabase đọc được bảng đó.
+5. Bật lại backend, migration tự chạy.
+
+**Đừng sửa file đã chạy**, vì TypeORM không chạy lại nó. Muốn sửa tiếp thì tạo file mới.
+
+`test/migrations.e2e-spec.ts` tạo database chỉ bằng các file này rồi so với entity. Sửa entity mà quên tạo migration, hoặc quên bật RLS, thì test báo lỗi.
+
+## 16. Những quy tắc lặp lại khắp code
 
 | Quy tắc | Vì sao |
 |---|---|
@@ -445,13 +513,13 @@ Có ba loại thư: chào mừng, báo đăng nhập, đặt lại mật khẩu.
 | Chặn trùng bằng `UNIQUE` rồi bắt lỗi | Kiểm tra trước rồi thêm thì hai request cùng lúc vẫn lọt |
 | Một câu `UPDATE` có điều kiện cho số lượng | Không bị ghi đè, không bị âm |
 
-## 16. Chỗ còn thiếu
+## 17. Chỗ còn thiếu
 
-- Chưa xác minh email khi đăng ký.
-- Chưa gửi mail khi đặt đơn hoặc đơn đổi trạng thái.
-- Chưa có migration: `synchronize` tự sửa bảng theo entity, tiện khi học nhưng nguy hiểm khi có khách thật.
+- Chưa gửi mail khi đơn được xác nhận, đang giao, đã giao.
+- Khách chưa đổi được email của tài khoản.
+- Chưa ghi lịch sử nhập, xuất kho.
 
-## 17. Nên đọc code theo thứ tự nào
+## 18. Nên đọc code theo thứ tự nào
 
 1. `modules/coupons`: ngắn, đủ mọi phần của một module.
 2. `modules/carts`: thêm phần nhiều bảng liên quan.

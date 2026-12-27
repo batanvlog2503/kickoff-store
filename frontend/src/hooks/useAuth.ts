@@ -42,6 +42,11 @@ export function useAuth() {
     await signIn(email, password)
   }
 
+  // Tải lại hồ sơ, ví dụ sau khi xác nhận email. Chưa đăng nhập thì không có gì để tải
+  async function reloadUser() {
+    if (hasSession()) setUser(await authApi.getMe())
+  }
+
   async function signOut() {
     try {
       await authApi.logout()
@@ -52,5 +57,5 @@ export function useAuth() {
     setUser(null)
   }
 
-  return { user, ready, setUser, signIn, signInWithGoogle, signUp, signOut }
+  return { user, ready, setUser, signIn, signInWithGoogle, signUp, reloadUser, signOut }
 }

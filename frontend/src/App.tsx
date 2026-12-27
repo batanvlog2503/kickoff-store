@@ -22,6 +22,7 @@ import { DashboardPage } from './pages/admin/DashboardPage.tsx'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage.tsx'
 import { LoginPage } from './pages/auth/LoginPage.tsx'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage.tsx'
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage.tsx'
 import { CartPage } from './pages/cart/CartPage.tsx'
 import { CheckoutPage } from './pages/checkout/CheckoutPage.tsx'
 import { CustomPage } from './pages/custom/CustomPage.tsx'
@@ -142,7 +143,9 @@ export default function App() {
   return (
     <div className="app">
       <LoadingBar />
-      {!isAdminPage && <Header bagCount={cart.cart.totalQuantity} wishCount={wishlist.ids.length} />}
+      {!isAdminPage && (
+        <Header bagCount={cart.cart.totalQuantity} wishCount={wishlist.ids.length} />
+      )}
 
       <Routes>
         <Route
@@ -202,22 +205,27 @@ export default function App() {
         <Route
           path="/checkout"
           element={forMember(
-            <CheckoutPage
-              go={go}
-              cart={cart.cart}
-              isLoaded={cart.isLoaded}
-              onOrdered={() => {
-                // Đặt hàng làm giỏ và tồn kho thay đổi nên phải tải lại cả hai
-                cart.reload().catch(() => undefined)
-                void reload()
-              }}
-            />,
+            auth.user && (
+              <CheckoutPage
+                go={go}
+                user={auth.user}
+                reloadUser={auth.reloadUser}
+                cart={cart.cart}
+                isLoaded={cart.isLoaded}
+                onOrdered={() => {
+                  // Đặt hàng làm giỏ và tồn kho thay đổi nên phải tải lại cả hai
+                  cart.reload().catch(() => undefined)
+                  void reload()
+                }}
+              />
+            ),
           )}
         />
         <Route path="/orders/:id" element={forMember(<OrderPage />)} />
         <Route path="/login" element={<LoginPage auth={auth} />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage onVerified={auth.reloadUser} />} />
         <Route
           path="/wishlist"
           element={forMember(
@@ -239,6 +247,7 @@ export default function App() {
               <ProfilePage
                 user={auth.user}
                 saveUser={auth.setUser}
+                reloadUser={auth.reloadUser}
                 signOut={() => void auth.signOut()}
                 products={products}
                 wishlist={wishlist.ids}

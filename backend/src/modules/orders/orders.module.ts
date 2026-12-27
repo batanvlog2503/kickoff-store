@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OrdersService } from './orders.service.js';
+import { OrderMailService } from './order-mail.service.js';
 import { OrdersController } from './orders.controller.js';
 import { Order } from '../../entities/order.entity.js';
 import { OrderItem } from '../../entities/order-item.entity.js';
 import { Cart } from '../../entities/cart.entity.js';
 import { CartItem } from '../../entities/cart-item.entity.js';
 import { ProductVariant } from '../../entities/product-variant.entity.js';
+import { QueueModule } from '../queue/queue.module.js';
 import { CouponsModule } from '../coupons/coupons.module.js';
 import { UserAddress } from '../../entities/user-address.entity.js';
 
@@ -23,9 +25,10 @@ import { UserAddress } from '../../entities/user-address.entity.js';
       UserAddress,
     ]),
     CouponsModule,
+    QueueModule, // để gửi thư về đơn hàng
   ],
   controllers: [OrdersController],
-  providers: [OrdersService],
-  exports: [OrdersService], // payments sẽ cần để cập nhật trạng thái thanh toán
+  providers: [OrdersService, OrderMailService],
+  exports: [OrdersService, OrderMailService], // payments cần để hủy đơn và báo đã nhận tiền
 })
 export class OrdersModule {}

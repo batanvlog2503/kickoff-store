@@ -22,11 +22,13 @@ const paymentOptions: { value: PaymentMethod; title: string; note: string }[] = 
 
 export function CheckoutForm({
   subtotal,
+  canOrder,
   coupon,
   onCouponChange,
   onOrdered,
 }: {
   subtotal: number
+  canOrder: boolean // false khi chưa xác nhận email. Backend cũng chặn
   coupon: AppliedCoupon | null
   onCouponChange: (coupon: AppliedCoupon | null) => void
   onOrdered: (order: Order) => void
@@ -63,9 +65,7 @@ export function CheckoutForm({
     setSending(true)
     setError('')
     try {
-      onOrdered(
-        await createOrder(addressId, paymentMethod, note, coupon?.code, idempotencyKey),
-      )
+      onOrdered(await createOrder(addressId, paymentMethod, note, coupon?.code, idempotencyKey))
     } catch (failure) {
       setError(getError(failure).message)
       setSending(false)
@@ -129,7 +129,10 @@ export function CheckoutForm({
         />
 
         {error && <small className="field-error">{error}</small>}
-        <button className="btn red-btn" disabled={sending || addressId === ''}>
+        {!canOrder && (
+          <small className="field-error">Verify your email first, then place the order.</small>
+        )}
+        <button className="btn red-btn" disabled={sending || !canOrder || addressId === ''}>
           {sending ? 'PLACING ORDER...' : 'PLACE ORDER'}{' '}
           {sending ? <Spinner /> : <Icon name="arrow" />}
         </button>

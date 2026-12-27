@@ -26,6 +26,7 @@ Field	Kiểu dữ liệu	Ý nghĩa
 id	BIGINT PK	ID người dùng
 full_name	VARCHAR(150)	Họ tên
 email	VARCHAR(255) UQ	Email đăng nhập
+email_verified	BOOLEAN	Đã bấm link xác nhận email chưa
 password_hash	VARCHAR(255) NULL	Mật khẩu đã hash, NULL nếu chỉ dùng Google
 google_id	VARCHAR(255) NULL UQ	Mã người dùng bên Google
 phone	VARCHAR(30) NULL	Số điện thoại

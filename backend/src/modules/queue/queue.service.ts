@@ -11,10 +11,14 @@ export class QueueService {
   constructor(@InjectQueue('emails') private readonly emailQueue: Queue) {}
 
 
-  // Báo cho chủ tài khoản. Thư được gửi ở phía sau nên khách không phải chờ,
-  // máy chủ mail lỗi thì vẫn đăng nhập được. Lỗi thì thử lại, tối đa 3 lần
-  async sendAccountMail<T>(
-    jobName: 'send-welcome-mail' | 'send-login-mail',
+  // Gửi thư. Thư được gửi ở phía sau nên khách không phải chờ,
+  // máy chủ mail lỗi thì vẫn đăng nhập, đặt hàng được. Lỗi thì thử lại, tối đa 3 lần
+  async sendMail<T>(
+    jobName:
+      | 'send-welcome-mail'
+      | 'send-verify-mail'
+      | 'send-login-mail'
+      | 'send-order-mail',
     data: T,
   ) {
     await this.addJob(jobName, data, {

@@ -102,7 +102,7 @@ export class AuthService {
 
     // 3. Tài khoản mới thì gửi thư chào mừng
     if (justCreated) {
-      await this.queueService.sendAccountMail('send-welcome-mail', {
+      await this.queueService.sendMail('send-welcome-mail', {
         email: user.email,
       });
     }
@@ -139,7 +139,7 @@ export class AuthService {
     const accountAge = Date.now() - user.createdAt.getTime();
     if (accountAge < NEW_ACCOUNT_MS) return context;
 
-    await this.queueService.sendAccountMail('send-login-mail', {
+    await this.queueService.sendMail('send-login-mail', {
       email: user.email,
       device: getDeviceName(request?.headers['user-agent']),
       time: new Date().toLocaleString('vi-VN', {

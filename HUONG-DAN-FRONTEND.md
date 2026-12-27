@@ -80,6 +80,7 @@ Backend đổi đường dẫn thì chỉ sửa trong `api/`. Đổi giao diện
 | Đánh giá | `/orders/:id` | `pages/order/ReviewForm.tsx` |
 | Đăng nhập, đăng ký | `/login` | `pages/auth/LoginPage.tsx`, `validateAuth.ts` |
 | Đăng nhập Google | `/login` | `pages/auth/GoogleButton.tsx`, `utils/googleScript.ts` |
+| Xác nhận email | `/verify-email` | `pages/auth/VerifyEmailPage.tsx`, `components/common/VerifyEmailNotice.tsx` |
 | Quên mật khẩu | `/forgot-password`, `/reset-password` | `pages/auth/` |
 | Yêu thích | `/wishlist` | `pages/account/WishlistPage.tsx` |
 | Hồ sơ | `/profile` | `pages/account/ProfilePage.tsx`, `tabs/` |
@@ -174,6 +175,17 @@ Thứ tự khi bấm SIGN IN:
 **Vì sao `refreshSession` dùng chung một Promise?** Refresh token chỉ dùng được một lần. Năm request cùng hết hạn mà mỗi cái tự làm mới thì bốn cái sau sẽ hỏng, khách bị đăng xuất. Vì vậy chúng chờ chung một lần làm mới.
 
 **Google:** `googleScript.ts` tải thư viện của Google một lần, Google tự vẽ nút. Khách chọn xong thì Google đưa một mã, ta chỉ chuyển mã đó cho backend kiểm tra. Để trống `VITE_GOOGLE_CLIENT_ID` thì nút tự ẩn.
+
+### Xác nhận email
+
+Đăng ký xong khách nhận thư có link `/verify-email?token=...`. `VerifyEmailPage` mở ra là gửi mã cho backend luôn, khách không phải bấm gì thêm.
+
+Chưa xác nhận thì `VerifyEmailNotice` hiện ở trang hồ sơ và trang thanh toán, nút PLACE ORDER bị khóa. Khung này có hai nút:
+
+- **SEND AGAIN**: gửi lại thư.
+- **I HAVE VERIFIED**: tải lại hồ sơ. Cần nút này vì khách có thể bấm link trên điện thoại, trang đang mở ở máy tính không tự biết.
+
+Khóa nút chỉ để giao diện rõ ràng. Backend vẫn tự chặn bằng `VerifiedEmailGuard`.
 
 ## 8. Cửa hàng: tìm, lọc, sắp xếp
 

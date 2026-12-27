@@ -1,0 +1,32 @@
+/* Khung nhắc xác nhận email (VerifyEmailNotice.tsx) */
+.verify-notice {
+  margin: 0 0 24px;
+  padding: 18px;
+  border-left: 4px solid var(--red);
+  background: #fdf3f4;
+  font-size: 14px;
+}
+.verify-notice p {
+  margin: 6px 0 12px;
+  overflow-wrap: anywhere; /* email dài không tràn ra ngoài */
+}
+.verify-notice button {
+  margin: 0 18px 0 0;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid currentcolor;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  transition: color 0.2s;
+}
+.verify-notice button:hover:enabled {
+  color: var(--red);
+}
+.verify-notice button:disabled {
+  opacity: 0.5;
+}
+.verify-notice small {
+  display: block;
+  margin-top: 10px;
+}

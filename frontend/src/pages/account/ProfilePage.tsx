@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { getMyOrders } from '../../api/orders.ts'
 import { Loading } from '../../components/common/Loading.tsx'
+import { VerifyEmailNotice } from '../../components/common/VerifyEmailNotice.tsx'
 import { useLoad } from '../../hooks/useLoad.ts'
 import type { Product } from '../../types/product.ts'
 import type { User } from '../../types/user.ts'
@@ -15,6 +16,7 @@ import { SettingsTab } from './tabs/SettingsTab.tsx'
 export function ProfilePage({
   user,
   saveUser,
+  reloadUser,
   signOut,
   products,
   wishlist,
@@ -23,6 +25,7 @@ export function ProfilePage({
 }: {
   user: User
   saveUser: (user: User) => void
+  reloadUser: () => Promise<void>
   signOut: () => void
   products: Product[]
   wishlist: string[]
@@ -38,6 +41,7 @@ export function ProfilePage({
     <main className="profile-page">
       <ProfileMenu user={user} tab={tab} setTab={setTab} signOut={signOut} />
       <div className="profile-main">
+        {!user.emailVerified && <VerifyEmailNotice email={user.email} onCheck={reloadUser} />}
         {error && <p className="field-error">{error}</p>}
         {/* Chưa tải xong đơn thì đừng vội báo "chưa có đơn nào" */}
         {needOrders && !orders && !error && <Loading small text="Loading your orders..." />}

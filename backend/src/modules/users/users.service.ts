@@ -10,13 +10,13 @@ import { User } from '../../entities/user.entity.js';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { plainToInstance } from 'class-transformer';
-import { QueueService } from '../queue/queue.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
-    private readonly queueService: QueueService,
+    private readonly emailVerification: EmailVerificationService,
   ) {}
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
@@ -36,7 +36,7 @@ export class UsersService {
     });
 
     const savedUser = await this.userRepository.save(user);
-    await this.queueService.sendAccountMail('send-welcome-mail', { email });
+    await this.emailVerification.sendLink(savedUser.id, email);
 
     return plainToInstance(UserResponseDto, savedUser, {
       excludeExtraneousValues: true,
@@ -103,11 +103,12 @@ export class UsersService {
   }
 
   async updatePassword(userId: string, newPassword: string): Promise<void> {
+    // Đổi được mật khẩu nghĩa là vừa bấm link trong email, nên email đúng là của họ
     const hashPassword = await bcrypt.hash(newPassword, 10);
 
     await this.userRepository.update(
       { id: userId },
-      { passwordHash: hashPassword },
+      { passwordHash: hashPassword, emailVerified: true },
     );
   }
 

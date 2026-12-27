@@ -93,6 +93,7 @@ src/
 | `common/Loading.tsx`, `common/Spinner.tsx` | Vòng xoay đang tải |
 | `common/LoadingBar.tsx` | Vạch đỏ trên cùng khi chờ backend, đếm ở `utils/loadingStatus.ts` |
 | `product/ProductsLoading.tsx` | Khung xám giữ chỗ khi đang tải áo |
+| `common/VerifyEmailNotice.tsx` | Khung nhắc xác nhận email |
 | `common/AddressForm.tsx` | Form địa chỉ |
 | `common/Pager.tsx` | Nút chuyển trang |
 | `common/OrderLine.tsx` | Một món trong đơn hàng |
@@ -146,6 +147,7 @@ src/
 | `order/OrderPage.tsx` | Chi tiết đơn: hủy, chuyển khoản, đánh giá |
 | `auth/LoginPage.tsx` | Đăng nhập, đăng ký |
 | `auth/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx` | Quên và đặt lại mật khẩu |
+| `auth/VerifyEmailPage.tsx` | Mở từ link trong thư xác nhận email |
 | `auth/AuthField.tsx` | Ô nhập có nhãn và báo lỗi |
 | `auth/PasswordInput.tsx` | Ô mật khẩu có nút hiện, ẩn |
 | `auth/GoogleButton.tsx` | Nút đăng nhập Google, tải bằng `utils/googleScript.ts` |

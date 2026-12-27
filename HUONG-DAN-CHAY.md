@@ -41,7 +41,6 @@ cd ..
 
 ```powershell
 cd backend
-npm run db:rls
 npm run seed
 ```
 
@@ -121,7 +120,6 @@ copy .env.production.example .env.production
 Mở `.env.production` và sửa:
 
 - `DOMAIN=localhost`
-- `DATABASE_SYNC=false`: giữ nguyên, để không tự sửa bảng.
 - Các dòng còn lại chép từ `backend/.env`.
 
 File này chứa mật khẩu, đã được chặn khỏi git. Đừng gửi cho ai.
@@ -166,12 +164,25 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 Làm đủ các bước (tên miền, ảnh, admin, SePay) theo [docs/09-deployment.md](docs/09-deployment.md).
 
+## E. Sửa bảng trong database
+
+Backend khởi động thì tự chạy các file trong `backend/src/migrations`. Sửa entity xong phải tạo file mới, nếu không database không đổi:
+
+```powershell
+cd backend
+npm run migration:generate -- src/migrations/TenThayDoi
+```
+
+Tắt backend trước khi chạy lệnh này, và đọc file vừa tạo trước khi bật lại. Giải thích từng bước: [HUONG-DAN-BACKEND.md, mục 15](HUONG-DAN-BACKEND.md#15-migration-sửa-bảng-trong-database).
+
 ## Gặp lỗi thì xem ở đây
 
 | Hiện tượng | Cách xử lý |
 |---|---|
 | Mất hết ảnh, chỉ còn chữ | Backend chưa chạy hoặc đang khởi động. Chờ 20 giây rồi F5 |
 | "Không kết nối được máy chủ" | Backend chưa chạy, xem terminal 1 |
+| `column ... does not exist` | Đã sửa entity mà chưa tạo migration, xem phần E |
+| Khách mới không đặt được hàng | Chưa bấm link trong thư xác nhận. Không có thư thì xem các dòng `MAIL_` trong `.env` |
 | `ECONNREFUSED 127.0.0.1:6379` | Chưa có Redis, xem phần B |
 | `EADDRINUSE` hoặc `port is already allocated` | Cổng đang bị chương trình khác dùng, tắt chương trình đó |
 | `failed to connect to the docker API` | Chưa mở Docker Desktop |

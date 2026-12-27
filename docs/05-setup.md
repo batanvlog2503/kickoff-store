@@ -53,13 +53,12 @@ npm install
 npm run start:dev
 ```
 
-Lần đầu, TypeORM tự tạo bảng theo entity (`synchronize: true`). Khởi động mất khoảng 20 giây vì database ở xa.
+Lần đầu, backend tự tạo bảng bằng các file trong `src/migrations`. Khởi động mất khoảng 20 giây vì database ở xa.
 
 ### Bước 5: Nạp dữ liệu mẫu
 
 ```bash
 npm run seed      # 100 sản phẩm
-npm run db:rls    # khóa API công khai của Supabase cho bảng mới
 ```
 
 ### Bước 6: Tạo tài khoản admin
@@ -119,8 +118,8 @@ git push -u origin modules/reviews
 
 ## 5. Lưu ý
 
-- **`synchronize: true` chỉ hợp khi học.** Đổi tên cột trong entity có thể khiến TypeORM xóa cột cũ cùng dữ liệu. Trước khi có khách thật, phải chuyển sang **migration**, tức là các file ghi từng bước thay đổi bảng.
-- **Supabase tự mở API cho bảng mới.** Thêm entity xong nhớ chạy `npm run db:rls`.
+- **Sửa entity thì phải tạo migration.** Không dùng `synchronize`, vì đổi tên cột có thể khiến TypeORM xóa cột cũ cùng dữ liệu. Cách làm: [HUONG-DAN-BACKEND.md, mục 15](../HUONG-DAN-BACKEND.md#15-migration-sửa-bảng-trong-database).
+- **Supabase tự mở API cho bảng mới.** Migration nào tạo bảng thì phải bật RLS cho bảng đó. `npm run db:rls` bật cho mọi bảng còn sót.
 - **Cổng 6543, không phải 5432.** Từ máy bạn, 5432 luôn bị ngắt khi đăng nhập.
 
 ## 6. Tự kiểm tra

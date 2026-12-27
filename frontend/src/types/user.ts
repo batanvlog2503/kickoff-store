@@ -2,6 +2,7 @@ export type User = {
   id: string
   fullName: string
   email: string
+  emailVerified: boolean // chưa xác nhận thì chưa đặt hàng được
   phone: string | null
   role: 'CUSTOMER' | 'ADMIN'
   status: string

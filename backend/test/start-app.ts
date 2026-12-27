@@ -4,7 +4,14 @@ import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { spawn } from 'node:child_process';
 import { Redis } from 'ioredis';
-import { APP_PORT, BASE_URL, DATABASE_PORT, FAKE_SEPAY_PORT, SEPAY_KEY } from './helpers.js';
+import {
+  APP_PORT,
+  BASE_URL,
+  DATABASE_PORT,
+  FAKE_MAIL_PORT,
+  FAKE_SEPAY_PORT,
+  SEPAY_KEY,
+} from './helpers.js';
 
 // Ngăn số 15 của Redis, tách khỏi ngăn số 0 mà bạn dùng khi code
 const REDIS_URL = 'redis://127.0.0.1:6379/15';
@@ -37,10 +44,14 @@ export default async function startApp() {
       DATABASE_PASSWORD: 'postgres',
       DATABASE_NAME: 'postgres',
       DATABASE_SSL: 'false',
-      DATABASE_SYNC: 'true',
       JWT_ACCESS_SECRET: 'chi-dung-de-test',
       REDIS_URL,
-      MAIL_HOST: '127.0.0.1', // không có máy chủ mail ở đây nên không gửi thư thật
+      MAIL_HOST: '127.0.0.1', // máy chủ mail giả, không gửi thư thật
+      MAIL_PORT: String(FAKE_MAIL_PORT),
+      MAIL_USER: 'test',
+      MAIL_PASS: 'test',
+      MAIL_FROM: 'shop@example.com',
+      FRONTEND_URL: 'http://localhost:5173',
       SEPAY_API_KEY: SEPAY_KEY,
       SEPAY_API_TOKEN: 'token-test',
       SEPAY_API_URL: `http://127.0.0.1:${FAKE_SEPAY_PORT}`, // không hỏi SePay thật

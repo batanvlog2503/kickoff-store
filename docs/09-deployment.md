@@ -73,7 +73,7 @@ DC exec backend node scripts/make-admin.mjs email-cua-ban@example.com
 
 **Bước 5 sửa link trong database chung.** Nếu máy bạn cũng dùng database đó, ảnh ở máy sẽ lấy từ máy chủ. Cách tốt hơn: tạo **một project Supabase riêng cho production**, để lúc học làm hỏng dữ liệu cũng không ảnh hưởng cửa hàng.
 
-Database mới thì chạy lần đầu với `DATABASE_SYNC=true`, rồi `DC exec backend node scripts/enable-rls.mjs`, xong đổi lại `false`.
+Database mới không cần làm gì thêm: backend khởi động thì tự tạo bảng và bật RLS bằng các file migration.
 
 ### 2.4. SePay
 
@@ -86,12 +86,14 @@ git pull && DC up -d --build                 # cập nhật
 git checkout <commit-cũ> && DC up -d --build  # quay lại
 ```
 
+Quay lại code cũ **không** hoàn tác migration. Thêm cột thì code cũ vẫn chạy. Còn trước khi xóa hoặc đổi tên cột, hãy sao lưu database.
+
 ## 3. Vì sao làm theo cách này
 
 - **Vì sao một tên miền cho cả web và API?** Không vướng CORS và cookie giữa hai trang.
 - **Vì sao Dockerfile có hai giai đoạn?** Giai đoạn build cần TypeScript, giai đoạn chạy thì không. Bỏ đi cho nhẹ.
 - **Vì sao Redis và backend không mở cổng?** Chỉ Caddy cần gọi chúng. Redis mở ra Internet mà không có mật khẩu sẽ bị chiếm rất nhanh.
-- **Vì sao `DATABASE_SYNC=false`?** `synchronize` sửa bảng cho khớp entity. Đổi tên một cột, nó có thể **xóa cột cũ cùng dữ liệu**. Khi có khách thật, dùng migration của TypeORM.
+- **Vì sao dùng migration, không dùng `synchronize`?** `synchronize` sửa bảng cho khớp entity. Đổi tên một cột, nó có thể **xóa cột cũ cùng dữ liệu**. Migration là file đọc và sửa được trước khi chạy.
 - **Vì sao không dùng Vercel hay Render miễn phí?** Dùng được, nhưng ổ đĩa của chúng thường không giữ file, ảnh tải lên sẽ mất. Khi đó phải chuyển ảnh sang nơi lưu riêng như Supabase Storage.
 
 ## 4. Trước khi mở cửa hàng

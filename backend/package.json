@@ -12,6 +12,7 @@
     "seed": "node --env-file=.env scripts/seed/seed.mjs",
     "fix-image-url": "node --env-file=.env scripts/fix-image-url.mjs",
     "db:rls": "node --env-file=.env scripts/enable-rls.mjs",
+    "migration:generate": "nest build && node --env-file=.env node_modules/typeorm/cli.js migration:generate -d dist/database/data-source.js",
     "make-admin": "node --env-file=.env scripts/make-admin.mjs",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

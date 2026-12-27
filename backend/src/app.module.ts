@@ -8,7 +8,7 @@ import { UsersModule } from './modules/users/users.module.js';
 import { TestModule } from './modules/test/test.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { User } from './entities/user.entity.js';
+import { getDatabaseOptions } from './database/database-options.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { createKeyv, type KeyvRedisConnect } from '@keyv/redis';
@@ -43,33 +43,9 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
       inject: [ConfigService],
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-
-        host: configService.get<string>('DATABASE_HOST'),
-
-        port: Number(configService.get<string>('DATABASE_PORT')),
-
-        username: configService.get<string>('DATABASE_USERNAME'),
-
-        password: configService.get<string>('DATABASE_PASSWORD'),
-
-        database: configService.get<string>('DATABASE_NAME'),
-
-        // Supabase bắt buộc SSL. PostgreSQL chạy ở máy thì đặt DATABASE_SSL=false
-        ssl:
-          configService.get<string>('DATABASE_SSL') === 'false'
-            ? false
-            : { rejectUnauthorized: false },
-
-        // Gói miễn phí của Supabase giới hạn số kết nối cùng lúc
-        // Mở một kết nối mới mất khoảng 1 giây, nên rảnh 5 phút mới đóng (mặc định 10 giây)
-        extra: { max: 5, idleTimeoutMillis: 5 * 60_000, keepAlive: true },
-
-        entities: ['dist/entities/**/*.entity{.ts,.js}'],
-        autoLoadEntities: true,
-        // Tự sửa bảng theo entity: tiện lúc học, nhưng có thể xóa cột (mất dữ liệu)
-        // khi đổi tên. Lên production thì đặt DATABASE_SYNC=false
-        synchronize: configService.get<string>('DATABASE_SYNC') !== 'false',
+        ...getDatabaseOptions((name) => configService.get<string>(name)),
+        // Backend khởi động thì chạy các file migration chưa chạy, rồi mới nhận khách
+        migrationsRun: true,
         logging: process.env.NODE_ENV !== 'production',
       }),
     }),

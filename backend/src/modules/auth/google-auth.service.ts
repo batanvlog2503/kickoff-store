@@ -97,7 +97,7 @@ export class GoogleAuthService {
     return this.createUser(profile);
   }
 
-  // Web chưa xác minh email lúc đăng ký, nên người lạ có thể đã đăng ký trước
+  // Chưa xác nhận email vẫn đăng nhập được, nên người lạ có thể đã đăng ký trước
   // bằng email của bạn. Vì vậy khi nối với Google phải bỏ mật khẩu cũ,
   // nếu không họ vẫn vào chung tài khoản được. Đặt mật khẩu mới ở "Quên mật khẩu"
   private async linkUser(user: User, googleId: string): Promise<IGoogleUser> {
@@ -107,12 +107,17 @@ export class GoogleAuthService {
     }
     user.googleId = googleId;
     user.passwordHash = null;
+    user.emailVerified = true; // Google đã kiểm tra email này
     const savedUser = await this.userRepository.save(user);
     return { user: savedUser, justLinked: true, justCreated: false };
   }
 
   private async createUser(profile: IGoogleProfile): Promise<IGoogleUser> {
-    const user = this.userRepository.create({ ...profile, passwordHash: null });
+    const user = this.userRepository.create({
+      ...profile,
+      passwordHash: null,
+      emailVerified: true, // Google đã kiểm tra email này
+    });
     try {
       const savedUser = await this.userRepository.save(user);
       return { user: savedUser, justLinked: false, justCreated: true };

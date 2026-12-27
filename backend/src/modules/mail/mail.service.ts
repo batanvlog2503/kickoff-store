@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import * as nodemailer from 'nodemailer';
+import { buildOrderMail, type IOrderMail } from './order-mail.template.js';
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -29,7 +30,31 @@ export class MailService {
     });
   }
 
-  // Gửi khi vừa tạo tài khoản
+  // Gửi khi vừa đăng ký bằng mật khẩu, hoặc khi khách bấm gửi lại
+  async sendVerifyEmail(to: string, token: string): Promise<void> {
+    const link = `${this.configService.get('FRONTEND_URL')}/verify-email?token=${token}`;
+    await this.transporter.sendMail({
+      from: this.configService.get<string>('MAIL_FROM'),
+      to,
+      subject: 'Xác nhận email của bạn tại KickOff Store',
+      html: `<p>Chào mừng bạn đến với KickOff Store.</p>
+             <p>Bấm vào liên kết để xác nhận email (hiệu lực 24 giờ), sau đó bạn có thể đặt hàng:</p>
+             <p><a href="${link}">${link}</a></p>
+             <p>Nếu bạn không đăng ký, đừng bấm và hãy bỏ qua email này.</p>`,
+    });
+  }
+
+  // Đặt hàng, đã nhận tiền, hủy đơn
+  async sendOrderEmail(order: IOrderMail): Promise<void> {
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') ?? '';
+    await this.transporter.sendMail({
+      from: this.configService.get<string>('MAIL_FROM'),
+      to: order.email,
+      ...buildOrderMail(order, frontendUrl),
+    });
+  }
+
+  // Gửi khi vừa tạo tài khoản bằng Google
   async sendWelcomeEmail(to: string): Promise<void> {
     const shopLink = `${this.configService.get('FRONTEND_URL')}/shop`;
     await this.transporter.sendMail({
