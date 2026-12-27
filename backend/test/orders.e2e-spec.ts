@@ -77,6 +77,78 @@ describe('Đặt hàng và thanh toán', () => {
     expect(await getStock(variantId)).toBe(0);
   });
 
+  // Nhiều request cùng mã tới CÙNG LÚC phải thử bằng PostgreSQL thật:
+  // PGlite chỉ có một phiên nên trả lẫn kết quả giữa các kết nối
+  describe('idempotency key', () => {
+    const addToCart = (token: string, variantId: string) =>
+      call('POST', '/carts/me/items', {
+        token,
+        body: { productVariantId: variantId, quantity: 1 },
+      });
+    const orderWithKey = (token: string, address: string, key: string) =>
+      call('POST', '/orders', {
+        token,
+        body: { addressId: address },
+        headers: { 'idempotency-key': key },
+      });
+
+    it('gửi lại cùng mã thì nhận lại đơn cũ, không trừ kho lần nữa', async () => {
+      const { variantId } = await createProduct(admin, 'ao-gui-lai', 5);
+      const key = crypto.randomUUID();
+
+      await addToCart(customer, variantId);
+      const first = await orderWithKey(customer, addressId, key);
+      expect(first.status).toBe(201);
+
+      // Giỏ có thêm áo mới, nhưng vẫn là lần đặt cũ nên không được mua áo này
+      await addToCart(customer, variantId);
+      const again = await orderWithKey(customer, addressId, key);
+      expect(again.status).toBe(201);
+      expect(again.data.id).toBe(first.data.id);
+      expect(await getStock(variantId)).toBe(4);
+
+      // Mã mới là lần đặt mới
+      const next = await orderWithKey(customer, addressId, crypto.randomUUID());
+      expect(next.status).toBe(201);
+      expect(next.data.id).not.toBe(first.data.id);
+      expect(await getStock(variantId)).toBe(3);
+    });
+
+    it('đặt lỗi thì mã không bị giữ, sửa xong đặt lại được', async () => {
+      const { variantId } = await createProduct(admin, 'ao-dat-loi', 1);
+      const key = crypto.randomUUID();
+      await addToCart(customer, variantId);
+
+      // Người khác vừa mua mất chiếc cuối cùng
+      const setStock = (delta: number) =>
+        call('PATCH', `/product-variants/${variantId}/stock`, {
+          token: admin,
+          body: { delta },
+        });
+      await setStock(-1);
+      expect((await orderWithKey(customer, addressId, key)).status).toBe(409);
+
+      await setStock(1);
+      expect((await orderWithKey(customer, addressId, key)).status).toBe(201);
+    });
+
+    it('hai khách trùng mã vẫn là hai đơn, mã sai dạng thì 400', async () => {
+      const { variantId } = await createProduct(admin, 'ao-trung-ma', 5);
+      const other = await createCustomer('khach-trung-ma@example.com');
+      const otherAddress = await createAddress(other);
+      const key = crypto.randomUUID();
+
+      await addToCart(customer, variantId);
+      await addToCart(other, variantId);
+      expect((await orderWithKey(other, otherAddress, 'abc')).status).toBe(400);
+
+      const mine = await orderWithKey(customer, addressId, key);
+      const theirs = await orderWithKey(other, otherAddress, key);
+      expect([mine.status, theirs.status]).toEqual([201, 201]);
+      expect(theirs.data.id).not.toBe(mine.data.id);
+    });
+  });
+
   describe('webhook SePay', () => {
     async function sendWebhook(body: object, key = SEPAY_KEY) {
       const response = await fetch(`${BASE_URL}/payments/webhooks/sepay`, {

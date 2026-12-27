@@ -60,6 +60,8 @@ The database is PostgreSQL on Supabase (transaction pooler, port 6543; switched 
 - SePay: with `SEPAY_API_TOKEN` set, `sepay-sync.service.ts` polls the SePay API v2 (while a customer has the payment page open, plus once a minute), so it works on localhost. `SEPAY_API_URL` switches to the sandbox. The webhook is optional; both paths go through `PaymentsService.saveTransfer`.
 - SePay webhook (`POST /v1/api/payments/webhooks/sepay`, guarded by `SEPAY_API_KEY`) has only been tested with simulated requests.
 - Coupons (`modules/coupons`): `CouponsService.use` runs inside the order transaction and counts uses with one conditional `UPDATE`; cancelling an order gives the use back.
+- Idempotent checkout: `POST /orders` takes an optional `Idempotency-Key` header, stored in `orders.idempotency_key` (UNIQUE per user). `placeOrder` locks the cart first, then looks for an order with that key and returns it. PGlite shares one session, so test simultaneous requests on a real PostgreSQL.
+- `HUONG-DAN-BACKEND.md` and `HUONG-DAN-FRONTEND.md` explain each feature to the owner in Vietnamese; `HUONG-DAN-CHAY.md` covers running (npm, Docker). Update them when a feature changes.
 - Custom designs (`modules/custom-designs`): only colors/pattern are stored, no image; the frontend draws them (`JerseyPreview.tsx`). Cart rows reference the design (`custom_design_id`, `'0'` = none), order rows keep a copy in `order_items.design`. Price and stock come from the seeded product whose variants are all `CUSTOM`.
 - TypeORM `synchronize` compares UNIQUE constraints by name only: rename the constraint when its columns change.
 - Login is limited to 10 tries per minute per IP + email (`guard/login-throttler.guard.ts`, in memory).

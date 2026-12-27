@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -18,6 +19,7 @@ import { RolesGuard } from '../../guard/role.guard.js';
 import { Roles } from '../../decorators/roles.decorators.js';
 import { UserRole } from '../users/enums/user.enum.js';
 import { OrdersService } from './orders.service.js';
+import { readIdempotencyKey } from './idempotency-key.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { QueryOrdersDto } from './dto/query-orders.dto.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
@@ -39,15 +41,21 @@ export class OrdersController {
 
   // ================= khách hàng =================
 
-  // Đặt hàng từ giỏ hiện tại
+  // Đặt hàng từ giỏ hiện tại.
+  // Header Idempotency-Key: gửi lại cùng mã thì nhận lại đơn cũ, không tạo đơn mới
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Req() req: AuthRequest, // trong Auth sẽ có user.id
     @Body() dto: CreateOrderDto,
+    @Headers('idempotency-key') keyHeader?: string,
   ): Promise<TApiResponse<OrderResponseDto>> {
     // tạo order từ giỏ
-    const result = await this.service.create(req.user.id, dto);
+    const result = await this.service.create(
+      req.user.id,
+      dto,
+      readIdempotencyKey(keyHeader),
+    );
     return ApiResponse.ok(result, 'Đặt hàng thành công', HttpStatus.CREATED);
   }
 

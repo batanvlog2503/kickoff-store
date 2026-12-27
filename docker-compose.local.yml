@@ -1,0 +1,10 @@
+# Chỉ dùng khi chạy thử bản Docker ở máy, ghép thêm vào docker-compose.prod.yml.
+# Cách chạy: xem HUONG-DAN-CHAY.md, phần C
+services:
+  backend:
+    environment:
+      APP_URL: http://localhost:3000 # link ảnh giống lúc chạy npm run start:dev
+    ports:
+      - "3000:3000" # link ảnh trong database trỏ tới cổng này
+    volumes:
+      - ./backend/uploads:/app/uploads # dùng luôn ảnh đang có ở máy

@@ -154,6 +154,10 @@ Cách này không cần Client Secret.
 
 Tạo tài khoản thì gửi thư chào mừng, mỗi lần đăng nhập thì gửi thư báo thời gian và thiết bị. Thư đi qua hàng đợi `emails`, nên máy chủ mail chậm hay lỗi cũng không làm hỏng việc đăng nhập.
 
+### 2.13. Chống đặt trùng đơn
+
+Trang thanh toán gửi kèm header `Idempotency-Key`. Bấm lại vì mạng đứt thì khách nhận lại đúng đơn đã tạo. Giải thích đầy đủ: [HUONG-DAN-BACKEND.md, mục 8](../HUONG-DAN-BACKEND.md#8-idempotency-key-chống-đặt-trùng).
+
 ## 3. Vì sao làm theo cách này
 
 - **Vì sao chặn trùng bằng `UNIQUE` thay vì kiểm tra trước?** Hai request tới cùng lúc đều kiểm tra thấy "chưa có", rồi cả hai cùng thêm. Chỉ database chặn được chắc chắn.

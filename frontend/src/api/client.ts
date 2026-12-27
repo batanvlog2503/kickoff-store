@@ -14,8 +14,14 @@ type ApiResponse<T> = {
 }
 
 // Gửi một request, tự kèm access token nếu đã đăng nhập
-async function send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
-  const headers: Record<string, string> = {}
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+  extraHeaders?: Record<string, string>,
+) {
+  const headers: Record<string, string> = { ...extraHeaders }
   const token = getAccessToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
@@ -38,11 +44,17 @@ async function send(method: string, path: string, body?: unknown, signal?: Abort
 }
 
 // Hàm gọi API chung: thành công thì trả về data, thất bại thì ném ApiError
-async function sendAndRead<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function sendAndRead<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   // Bước 1: gửi request. Token hết hạn (401) thì làm mới rồi gửi lại đúng một lần
-  let response = await send(method, path, body, signal)
+  let response = await send(method, path, body, signal, extraHeaders)
   if (response.status === 401 && getAccessToken() && (await refreshSession())) {
-    response = await send(method, path, body, signal)
+    response = await send(method, path, body, signal, extraHeaders)
   }
 
   // Bước 2: đọc JSON
@@ -67,6 +79,13 @@ const request = <T>(method: string, path: string, body?: unknown, signal?: Abort
 
 export const apiGet = <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal)
 export const apiPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body)
+
+// Như apiPost, kèm mã của lần gửi này. Gửi lại cùng mã thì backend trả kết quả cũ, không làm lần nữa
+export const apiPostOnce = <T>(path: string, body: unknown, idempotencyKey: string) =>
+  trackLoading(
+    sendAndRead<T>('POST', path, body, undefined, { 'Idempotency-Key': idempotencyKey }),
+  )
+
 export const apiPut = <T>(path: string, body?: unknown) => request<T>('PUT', path, body)
 export const apiPatch = <T>(path: string, body?: unknown) => request<T>('PATCH', path, body)
 export const apiDelete = <T>(path: string) => request<T>('DELETE', path)

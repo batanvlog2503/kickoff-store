@@ -39,6 +39,10 @@ export function CheckoutForm({
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
+  // Mã của lần đặt hàng này, tạo một lần khi mở trang và giữ nguyên khi bấm lại.
+  // Đơn đã tạo nhưng mạng đứt trước khi trả lời: khách bấm lại sẽ nhận đúng đơn đó
+  const [idempotencyKey] = useState(() => crypto.randomUUID())
+
   if (loadError) return <p className="field-error">{loadError}</p>
   if (!addresses) return <Loading small text="Loading your addresses..." />
 
@@ -59,7 +63,9 @@ export function CheckoutForm({
     setSending(true)
     setError('')
     try {
-      onOrdered(await createOrder(addressId, paymentMethod, note, coupon?.code))
+      onOrdered(
+        await createOrder(addressId, paymentMethod, note, coupon?.code, idempotencyKey),
+      )
     } catch (failure) {
       setError(getError(failure).message)
       setSending(false)

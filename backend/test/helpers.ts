@@ -7,19 +7,24 @@ export const SEPAY_KEY = 'khoa-test';
 export const FAKE_SEPAY_PORT = 5597; // SePay giả, test tự bật khi cần
 export const PASSWORD = 'Abc12345@';
 
-type Options = { token?: string; body?: unknown };
+type Options = {
+  token?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+};
 
 // Gọi API, trả về mã HTTP và data
 export async function call(
   method: string,
   path: string,
-  { token, body }: Options = {},
+  { token, body, headers }: Options = {},
 ) {
   const response = await fetch(BASE_URL + path, {
     method,
     headers: {
       'content-type': 'application/json',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

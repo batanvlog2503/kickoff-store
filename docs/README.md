@@ -21,7 +21,7 @@ Mỗi giai đoạn có một file, viết theo cùng một khung:
 | 9 | Triển khai | [09-deployment.md](09-deployment.md) | Có đủ file và hướng dẫn, chưa đưa lên Internet |
 | 10 | Tài liệu và bảo trì | [10-documentation.md](10-documentation.md) | Xong |
 
-Danh sách API: [api.md](api.md).
+Danh sách API: [api.md](api.md). Cách chạy dự án: [HUONG-DAN-CHAY.md](../HUONG-DAN-CHAY.md). Giải thích code: [backend](../HUONG-DAN-BACKEND.md), [frontend](../HUONG-DAN-FRONTEND.md).
 
 CI/CD, logging và monitoring được bỏ khỏi lộ trình vì chưa học tới.
 

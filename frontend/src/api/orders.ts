@@ -1,5 +1,5 @@
 import type { Order, OrderSummary, PaymentMethod } from '../types/order.ts'
-import { apiGet, apiGetQuiet, apiPatch, apiPost, apiPostQuiet } from './client.ts'
+import { apiGet, apiGetQuiet, apiPatch, apiPostOnce, apiPostQuiet } from './client.ts'
 
 export type OrderList = { items: OrderSummary[]; total: number; page: number; totalPages: number }
 
@@ -16,13 +16,20 @@ export const getMyOrders = () => apiGet<OrderList>('/orders?limit=50')
 export const getMyOrder = (id: string) => apiGetQuiet<Order>(`/orders/${id}`)
 export const cancelOrder = (id: string) => apiPatch<Order>(`/orders/${id}/cancel`)
 
-// Không gửi giá tiền: backend tự tính từ giỏ hàng trong database
+// Không gửi giá tiền: backend tự tính từ giỏ hàng trong database.
+// idempotencyKey: mã của lần đặt này, xem CheckoutForm.tsx
 export const createOrder = (
   addressId: string,
   paymentMethod: PaymentMethod,
   customerNote: string,
-  couponCode?: string,
-) => apiPost<Order>('/orders', { addressId, paymentMethod, customerNote, couponCode })
+  couponCode: string | undefined,
+  idempotencyKey: string,
+) =>
+  apiPostOnce<Order>(
+    '/orders',
+    { addressId, paymentMethod, customerNote, couponCode },
+    idempotencyKey,
+  )
 
 export const getBankPayment = (orderId: string) =>
   apiPostQuiet<BankPayment>(`/payments/orders/${orderId}`)

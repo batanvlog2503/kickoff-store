@@ -7,6 +7,7 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  Unique,
   UpdateDateColumn,
 } from 'typeorm';
 
@@ -19,6 +20,9 @@ import { OrderItem } from './order-item.entity.js';
 
 @Index('idx_orders_user_date', ['userId', 'placedAt'])
 @Index('idx_orders_status_date', ['status', 'placedAt'])
+// Một khách không thể có hai đơn cùng idempotency key.
+// Nhiều dòng NULL vẫn được, vì PostgreSQL coi các NULL là khác nhau
+@Unique('uq_orders_user_idempotency', ['userId', 'idempotencyKey'])
 @Entity('orders')
 export class Order {
   // Khóa chính tự tăng (bigint nên kiểu string)
@@ -125,6 +129,16 @@ export class Order {
   // Ghi chú của khách khi đặt (có thể không có)
   @Column({ name: 'customer_note', type: 'text', nullable: true })
   customerNote: string | null; // note của khách hàng
+
+  // Mã của lần bấm đặt hàng, frontend tạo. Gửi lại cùng mã thì nhận lại đơn cũ.
+  // NULL là nơi gọi API không gửi mã
+  @Column({
+    name: 'idempotency_key',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  idempotencyKey: string | null;
 
   // Thời điểm đặt đơn, tự điền khi tạo
   @CreateDateColumn({ name: 'placed_at', type: 'timestamptz' })

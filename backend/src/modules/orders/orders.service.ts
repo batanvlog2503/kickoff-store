@@ -79,7 +79,11 @@ export class OrdersService {
   //    kho và giỏ hàng giữ nguyên như trước khi đặt.
   // =====================================================================
 
-  async create(userId: string, dto: CreateOrderDto): Promise<OrderResponseDto> {
+  async create(
+    userId: string,
+    dto: CreateOrderDto,
+    idempotencyKey: string | null = null,
+  ): Promise<OrderResponseDto> {
     // Địa chỉ phải là của chính user này (lọc theo userId để không dùng được địa chỉ người khác)
     const address = await this.addressRepo.findOne({
       where: { id: dto.addressId, userId }, // tìm thông qua addressId và userId
@@ -92,10 +96,11 @@ export class OrdersService {
 
     // Mã đơn sinh ngẫu nhiên nên có xác suất rất nhỏ bị trùng (UNIQUE).
     // Nếu trùng thì cả transaction rollback, ta thử lại với mã mới.
+    // Trùng idempotency key cũng vào đây: lần thử lại sẽ tìm thấy đơn cũ ở bước 0.
     for (let attempt = 1; attempt <= MAX_CODE_RETRY; attempt++) {
       try {
         const orderId = await this.dataSource.transaction((manager) =>
-          this.placeOrder(manager, userId, dto, address),
+          this.placeOrder(manager, userId, dto, address, idempotencyKey),
         );
         return await this.getDetail(orderId, { userId });
       } catch (error) {
@@ -109,19 +114,33 @@ export class OrdersService {
     throw new ConflictException('Không thể tạo mã đơn hàng, vui lòng thử lại');
   }
 
-  // Các bước đặt hàng, chạy trong transaction. Trả về id của đơn mới.
+  // Các bước đặt hàng, chạy trong transaction. Trả về id của đơn mới,
+  // hoặc id của đơn cũ nếu lần đặt này đã được xử lý rồi.
   private async placeOrder(
     // bao gồm 1 EntityManager, userId, createOrderDto, address
     manager: EntityManager,
     userId: string,
     dto: CreateOrderDto,
     address: UserAddress,
+    idempotencyKey: string | null,
   ): Promise<string> {
-    // Bước 1: lấy giỏ (có khóa) và các dòng sẽ mua
+    // Bước 0: khóa giỏ, rồi xem lần đặt này đã thành đơn chưa.
+    // Phải khóa TRƯỚC khi tìm: hai request giống nhau tới cùng lúc thì request sau
+    // chờ request trước xong, nên chắc chắn thấy đơn vừa tạo
+    const cart = await this.lockCart(manager, userId);
+    if (idempotencyKey) {
+      const oldOrder = await manager.findOne(Order, {
+        select: { id: true },
+        where: { userId, idempotencyKey },
+      });
+      if (oldOrder) return oldOrder.id;
+    }
+
+    // Bước 1: lấy các dòng sẽ mua
     // (dto.cartItemIds có thì chỉ lấy các dòng được chọn, không có thì lấy cả giỏ)
-    const { cartItems } = await this.loadCartForCheckout(
+    const cartItems = await this.loadCartItems(
       manager,
-      userId,
+      cart.id,
       dto.cartItemIds,
     );
 
@@ -171,6 +190,7 @@ export class OrdersService {
     const newOrder = manager.create(Order, {
       orderCode: this.genOrderCode(),
       userId,
+      idempotencyKey, // lưu cùng đơn: đặt lỗi thì mã cũng không bị giữ lại
       status: OrderStatus.PENDING,
       paymentMethod,
       paymentStatus,
@@ -260,25 +280,30 @@ export class OrdersService {
     return result;
   }
 
-  // Lấy giỏ của user và khóa lại. Hai lần checkout cùng lúc của một user sẽ phải
-  // xếp hàng: lần sau thấy giỏ đã rỗng nên báo lỗi, không tạo đơn thứ hai.
-
-  // lấy cart và cartItems cho phần trên tạo Order(createOrder)
-  // selectedIds: id các dòng giỏ muốn mua. Bỏ trống là mua cả giỏ.
-  private async loadCartForCheckout(
+  // Lấy giỏ của user và khóa lại tới hết transaction.
+  // Hai lần checkout cùng lúc của một user sẽ phải xếp hàng.
+  private async lockCart(
     manager: EntityManager,
     userId: string,
-    selectedIds?: string[],
-  ) {
+  ): Promise<Cart> {
     // có userId thì lấy cart
     const cart = await manager.findOne(Cart, {
       where: { userId },
       lock: { mode: 'pessimistic_write' }, // khóa
     });
     if (!cart) throw new BadRequestException('Giỏ hàng trống');
+    return cart;
+  }
 
-    // sau đó lấy cartItems. Luôn lọc theo cartId để không ai chọn được dòng của giỏ người khác
-    const where: FindOptionsWhere<CartItem> = { cartId: cart.id };
+  // lấy các cartItems cho phần trên tạo Order(createOrder)
+  // selectedIds: id các dòng giỏ muốn mua. Bỏ trống là mua cả giỏ.
+  private async loadCartItems(
+    manager: EntityManager,
+    cartId: string,
+    selectedIds?: string[],
+  ): Promise<CartItem[]> {
+    // Luôn lọc theo cartId để không ai chọn được dòng của giỏ người khác
+    const where: FindOptionsWhere<CartItem> = { cartId };
     if (selectedIds) {
       where.id = In(selectedIds); // chọn các cartItem có trong selectdedId
     }
@@ -319,7 +344,7 @@ export class OrdersService {
       return 0; // bằng nhau
     });
 
-    return { cart, cartItems };
+    return cartItems;
   }
 
   // Kiểm tra cả giỏ, gom hết lỗi lại báo một lần để khách biết sửa những dòng nào

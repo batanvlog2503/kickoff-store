@@ -11,6 +11,8 @@ Cửa hàng bán áo bóng đá: khách xem áo, in tên và số, đặt hàng,
 
 ## Chạy ở máy
 
+Hướng dẫn từng bước, cả cách chạy bằng Docker: [HUONG-DAN-CHAY.md](HUONG-DAN-CHAY.md).
+
 Cần Node.js 24, một project Supabase, và Redis.
 
 ```bash
@@ -47,6 +49,7 @@ cd frontend && npm run lint && npm run build
 
 ## Tài liệu
 
+- Giải thích code: [backend](HUONG-DAN-BACKEND.md), [frontend](HUONG-DAN-FRONTEND.md)
 - [Lộ trình 10 giai đoạn](docs/README.md)
 - [Danh sách API](docs/api.md), hoặc Swagger tại <http://localhost:3000/docs>
 - [Cấu trúc frontend](frontend/STRUCTURE.md)
